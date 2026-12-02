@@ -152,3 +152,15 @@ export const refundBody = z.object({
   amount: z.number().positive().multipleOf(0.01).optional(),
   reason: z.enum(['requested_by_customer', 'duplicate', 'fraudulent']).optional()
 }).strict();
+
+export const reviewCreateBody = z.object({
+  reviewerName: z.string().trim().min(2, 'Enter your name (at least 2 characters).').max(80),
+  reviewerEmail: z.union([email, z.literal('')]).optional().default(''),
+  rating: z.coerce.number().int().min(1).max(5),
+  title: optionalText(160).default(''),
+  body: z.string().trim().min(5, 'Write a short review (at least 5 characters).').max(2000)
+}).strict();
+
+export const reviewStatusBody = z.object({
+  status: z.enum(['pending', 'published', 'rejected'])
+}).strict();

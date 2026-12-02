@@ -51,11 +51,13 @@ export default function AdminDashboardPage() {
 
   const [products, setProducts] = useState([]);
   const [productSearch, setProductSearch] = useState('');
+  const [productCategoryFilter, setProductCategoryFilter] = useState('All');
   const [productPage, setProductPage] = useState(1);
   const [stockDrafts, setStockDrafts] = useState({});
 
   const [inquiries, setInquiries] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
+  const [reviews, setReviews] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState('');
@@ -94,12 +96,13 @@ export default function AdminDashboardPage() {
   const fetchAdminData = async (page = orderPage) => {
     setLoading(true);
     try {
-      const [statsRes, ordersRes, productsRes, inquiriesRes, subscribersRes] = await Promise.all([
+      const [statsRes, ordersRes, productsRes, inquiriesRes, subscribersRes, reviewsRes] = await Promise.all([
         api.getAdminStats(),
         api.getAdminOrders({ page, limit: 20 }),
         api.getProducts(),
         api.getAdminInquiries({ page: 1, limit: 50 }).catch(() => ({ inquiries: [] })),
-        api.getAdminSubscribers({ page: 1, limit: 100 }).catch(() => ({ subscribers: [] }))
+        api.getAdminSubscribers({ page: 1, limit: 100 }).catch(() => ({ subscribers: [] })),
+        api.getAdminReviews({ page: 1, limit: 50 }).catch(() => ({ reviews: [] }))
       ]);
       if (statsRes.success) setStats(statsRes.stats);
       if (ordersRes.success) {
@@ -111,6 +114,7 @@ export default function AdminDashboardPage() {
       setProducts(productsRes);
       if (inquiriesRes?.inquiries) setInquiries(inquiriesRes.inquiries);
       if (subscribersRes?.subscribers) setSubscribers(subscribersRes.subscribers);
+      if (reviewsRes?.reviews) setReviews(reviewsRes.reviews);
     } catch (error) {
       if (error.status === 401 || error.status === 403) setAccessDenied(true);
       else showToast(error.message || 'Could not load admin data.');
@@ -269,12 +273,20 @@ export default function AdminDashboardPage() {
     });
   }, [orders, orderSearch, orderStatusFilter]);
 
+  const getProductGroup = (p) => {
+    if (p.category === 'Kids Collection' || p.collectionSlug === 'kids-collection') return 'Kids';
+    if (p.category === 'Scarves' || p.collectionSlug === 'scarves') return 'Scarves';
+    if (p.category === 'Unstitched Suits' || p.collectionSlug === 'unstitched-suits') return 'Unstitched';
+    return "Women's";
+  };
+
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
-    return products.filter(
-      (p) => !q || p.title?.toLowerCase().includes(q) || p.handle?.toLowerCase().includes(q) || p.subcategory?.toLowerCase().includes(q)
-    );
-  }, [products, productSearch]);
+    return products.filter((p) => {
+      if (productCategoryFilter !== 'All' && getProductGroup(p) !== productCategoryFilter) return false;
+      return !q || p.title?.toLowerCase().includes(q) || p.handle?.toLowerCase().includes(q) || p.subcategory?.toLowerCase().includes(q);
+    });
+  }, [products, productSearch, productCategoryFilter]);
 
   const PRODUCTS_PER_PAGE = 24;
   const productTotalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
@@ -285,7 +297,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     setProductPage(1);
-  }, [productSearch]);
+  }, [productSearch, productCategoryFilter]);
 
   if (initializing) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-sasta-muted">Checking administrator access...</div>;
@@ -428,6 +440,14 @@ export default function AdminDashboardPage() {
             }`}
           >
             Subscribers ({subscribers.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('reviews')}
+            className={`pb-3 border-b-2 transition-colors ${
+              activeTab === 'reviews' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+            }`}
+          >
+            Reviews ({reviews.length})
           </button>
         </div>
 
@@ -638,15 +658,28 @@ export default function AdminDashboardPage() {
         {activeTab === 'products' && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-lg border border-sasta-border">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-3.5 h-3.5 text-sasta-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={productSearch}
-                  onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Search products by title, handle, or subcategory..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-sasta-border rounded-md focus:border-sasta-gold outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                <div className="relative flex-1 min-w-[200px] max-w-md">
+                  <Search className="w-3.5 h-3.5 text-sasta-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Search products by title, handle, or subcategory..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-sasta-border rounded-md focus:border-sasta-gold outline-none"
+                  />
+                </div>
+                <select
+                  value={productCategoryFilter}
+                  onChange={(e) => setProductCategoryFilter(e.target.value)}
+                  className="text-xs border border-sasta-border rounded-md px-3 py-1.5 bg-white font-semibold"
+                >
+                  <option value="All">All Categories ({products.length})</option>
+                  <option value="Women's">Women&apos;s</option>
+                  <option value="Kids">Kids</option>
+                  <option value="Scarves">Scarves / Hijabs</option>
+                  <option value="Unstitched">Unstitched</option>
+                </select>
               </div>
               <a
                 href="/admin/blog"
@@ -657,7 +690,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {paginatedProducts.map((p) => (
+              {paginatedProducts.map((p) => {
+                const groupLabel = getProductGroup(p);
+                return (
                 <div key={p.id} className="bg-white rounded-lg border border-sasta-border p-3 flex flex-col justify-between shadow-2xs">
                   <div className="space-y-2">
                     <img
@@ -665,9 +700,22 @@ export default function AdminDashboardPage() {
                       alt={p.title}
                       className="w-full aspect-[3/4] object-cover rounded bg-neutral-100"
                     />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sasta-gold-dark block">
-                      {p.subcategory || p.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        groupLabel === 'Kids'
+                          ? 'bg-purple-100 text-purple-800'
+                          : groupLabel === 'Scarves'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : groupLabel === 'Unstitched'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-sasta-yellow-soft text-sasta-heading'
+                      }`}>
+                        {groupLabel}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-sasta-gold-dark truncate">
+                        {p.subcategory || p.category}
+                      </span>
+                    </div>
                     <h4 className="font-medium text-xs text-sasta-heading line-clamp-2" title={p.title}>
                       {p.title}
                     </h4>
@@ -704,7 +752,8 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {productTotalPages > 1 && (
@@ -810,6 +859,103 @@ export default function AdminDashboardPage() {
                 {subscribers.length === 0 && (
                   <tr>
                     <td colSpan={3} className="py-10 text-center text-sasta-muted">No newsletter subscribers yet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* TAB 5: REVIEWS */}
+        {activeTab === 'reviews' && (
+          <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-sasta-yellow-cream/60 border-b border-sasta-border font-serif text-[11px] uppercase tracking-wider text-sasta-heading">
+                <tr>
+                  <th className="py-3 px-4">Product</th>
+                  <th className="py-3 px-4">Reviewer</th>
+                  <th className="py-3 px-4">Rating &amp; Review</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sasta-border/60">
+                {reviews.map((rev) => (
+                  <tr key={rev.id} className="hover:bg-neutral-50">
+                    <td className="py-3 px-4 max-w-[180px]">
+                      {rev.productHandle ? (
+                        <Link to={`/product/${rev.productHandle}`} target="_blank" className="font-semibold text-sasta-gold-dark hover:underline line-clamp-2">
+                          {rev.productTitle}
+                        </Link>
+                      ) : (
+                        <span className="text-sasta-muted">{rev.productTitle || 'Store Product'}</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <strong>{rev.reviewerName}</strong>
+                      {rev.reviewerEmail && <div className="text-[11px] text-sasta-muted">{rev.reviewerEmail}</div>}
+                    </td>
+                    <td className="py-3 px-4 max-w-md">
+                      <div className="font-bold text-sasta-gold-dark">{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</div>
+                      {rev.title && <div className="font-semibold text-sasta-heading">{rev.title}</div>}
+                      <p className="text-[11px] text-sasta-body mt-0.5">{rev.body}</p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                        rev.status === 'published'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : rev.status === 'rejected'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {rev.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right space-x-1">
+                      {rev.status !== 'published' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.updateAdminReviewStatus(rev.id, 'published');
+                            showToast('Review published');
+                            fetchAdminData();
+                          }}
+                          className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded"
+                        >
+                          Publish
+                        </button>
+                      )}
+                      {rev.status !== 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.updateAdminReviewStatus(rev.id, 'rejected');
+                            showToast('Review hidden');
+                            fetchAdminData();
+                          }}
+                          className="border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-bold px-2 py-1 rounded"
+                        >
+                          Hide
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm('Delete this review permanently?')) return;
+                          await api.deleteAdminReview(rev.id);
+                          showToast('Review deleted');
+                          fetchAdminData();
+                        }}
+                        className="border border-rose-300 bg-rose-50 text-rose-700 text-[10px] font-bold px-2 py-1 rounded"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {reviews.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-sasta-muted">No customer reviews submitted yet.</td>
                   </tr>
                 )}
               </tbody>

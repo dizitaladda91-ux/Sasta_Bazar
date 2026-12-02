@@ -217,7 +217,7 @@ export default function Footer() {
             </ul>
             <div className="pt-2 text-xs text-sasta-body">
               <span className="font-semibold block text-sasta-heading">Store Enquiries:</span>
-              <span>support@sastabazaarclothing.com</span>
+              <span>sastabazaarclothing@gmail.com</span>
             </div>
           </div>
         </div>

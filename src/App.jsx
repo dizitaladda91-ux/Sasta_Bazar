@@ -9,6 +9,7 @@ import AnnouncementBar from './components/layout/AnnouncementBar';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import CartDrawer from './components/layout/CartDrawer';
+import SubscribePopup from './components/common/SubscribePopup';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -94,6 +95,7 @@ function MainLayout() {
       </main>
       <Footer />
       <CartDrawer />
+      <SubscribePopup pathname={pathname} />
       <ToastAlert />
     </div>
   );

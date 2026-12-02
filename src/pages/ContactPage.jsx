@@ -48,7 +48,7 @@ export default function ContactPage() {
                 <Mail className="w-5 h-5 text-sasta-gold-dark shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-sasta-heading text-sm font-semibold">Email Us</strong>
-                  <span>support@sastabazaarclothing.com</span>
+                  <span>sastabazaarclothing@gmail.com</span>
                   <p className="text-[11px] text-sasta-muted mt-0.5">Average reply time: within 12-24 hours</p>
                 </div>
               </div>

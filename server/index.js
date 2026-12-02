@@ -19,7 +19,7 @@ import { validate } from './middleware/validate.js';
 import {
   checkoutBody, contactBody, customizationBody, loginBody, newsletterBody, orderIdParams,
   orderStatusBody, pageQuery, productCreateBody, productIdParams, productUpdateBody,
-  productsQuery, profileBody, refundBody, registerBody, trackingQuery
+  productsQuery, profileBody, refundBody, registerBody, reviewCreateBody, reviewStatusBody, trackingQuery
 } from './validators/index.js';
 import { getStripe } from './services/stripe.js';
 import { releaseStaleOrders, restoreOrderReservation, syncProductStock } from './services/orders.js';
@@ -406,6 +406,66 @@ app.get('/api/products/:handle', route(async (req, res) => {
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
   res.json({ success: true, product });
+}));
+
+app.get('/api/products/:handle/reviews', route(async (req, res) => {
+  const { rows: productRows } = await query(
+    'SELECT id FROM products WHERE (handle = $1 OR external_id = $1) AND is_active = TRUE',
+    [req.params.handle]
+  );
+  if (!productRows.length) {
+    return res.status(404).json({ success: false, message: 'Product not found.' });
+  }
+  const productId = productRows[0].id;
+  const { rows } = await query(
+    `SELECT id, reviewer_name AS "reviewerName", rating, title, body, created_at AS "createdAt"
+     FROM reviews
+     WHERE product_id = $1 AND status = 'published'
+     ORDER BY created_at DESC
+     LIMIT 100`,
+    [productId]
+  );
+  const totalReviews = rows.length;
+  const averageRating = totalReviews
+    ? Number((rows.reduce((sum, r) => sum + Number(r.rating), 0) / totalReviews).toFixed(1))
+    : 0;
+  const breakdown = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: rows.filter((r) => Number(r.rating) === star).length
+  }));
+  res.json({ success: true, reviews: rows, summary: { totalReviews, averageRating, breakdown } });
+}));
+
+app.post('/api/products/:handle/reviews', contactLimiter, optionalAuth, validate({ body: reviewCreateBody }), route(async (req, res) => {
+  const { rows: productRows } = await query(
+    'SELECT id FROM products WHERE (handle = $1 OR external_id = $1) AND is_active = TRUE',
+    [req.params.handle]
+  );
+  if (!productRows.length) {
+    return res.status(404).json({ success: false, message: 'Product not found.' });
+  }
+  const productId = productRows[0].id;
+  const { reviewerName, reviewerEmail, rating, title, body } = req.validated.body;
+  const { rows } = await query(
+    `INSERT INTO reviews (product_id, user_id, reviewer_name, reviewer_email, rating, title, body, status)
+     VALUES ($1, $2, $3, LOWER($4), $5, $6, $7, 'published')
+     RETURNING id, reviewer_name AS "reviewerName", rating, title, body, created_at AS "createdAt"`,
+    [productId, req.user?.id || null, reviewerName, reviewerEmail || req.user?.email || '', rating, title || '', body]
+  );
+  res.status(201).json({ success: true, message: 'Thank you for your review!', review: rows[0] });
+}));
+
+app.get('/api/reviews/featured', route(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT r.id, r.reviewer_name AS "reviewerName", r.rating, r.title, r.body, r.created_at AS "createdAt",
+            p.title AS "productTitle", p.handle AS "productHandle"
+     FROM reviews r
+     JOIN products p ON p.id = r.product_id
+     WHERE r.status = 'published' AND p.is_active = TRUE
+     ORDER BY r.rating DESC, r.created_at DESC
+     LIMIT 6`
+  );
+  res.json({ success: true, reviews: rows });
 }));
 
 app.get('/api/categories', route(async (_req, res) => {
@@ -1294,6 +1354,39 @@ app.get('/api/admin/subscribers', validate({ query: pageQuery }), route(async (r
     [limit, (page - 1) * limit]
   );
   res.json({ success: true, subscribers: rows, total, page, pages: Math.max(1, Math.ceil(total / limit)) });
+}));
+
+app.get('/api/admin/reviews', validate({ query: pageQuery }), route(async (req, res) => {
+  const { page, limit } = req.validated.query;
+  const count = await query('SELECT COUNT(*)::int AS total FROM reviews');
+  const total = count.rows[0].total;
+  const { rows } = await query(
+    `SELECT r.id, r.reviewer_name AS "reviewerName", r.reviewer_email AS "reviewerEmail",
+            r.rating, r.title, r.body, r.status, r.created_at AS "createdAt",
+            p.title AS "productTitle", p.handle AS "productHandle"
+     FROM reviews r
+     LEFT JOIN products p ON p.id = r.product_id
+     ORDER BY r.created_at DESC
+     LIMIT $1 OFFSET $2`,
+    [limit, (page - 1) * limit]
+  );
+  res.json({ success: true, reviews: rows, total, page, pages: Math.max(1, Math.ceil(total / limit)) });
+}));
+
+app.patch('/api/admin/reviews/:id', validate({ params: productIdParams, body: reviewStatusBody }), route(async (req, res) => {
+  const { rows } = await query(
+    `UPDATE reviews SET status = $2 WHERE id = $1
+     RETURNING id, status`,
+    [req.validated.params.id, req.validated.body.status]
+  );
+  if (!rows.length) return res.status(404).json({ success: false, message: 'Review not found.' });
+  res.json({ success: true, review: rows[0] });
+}));
+
+app.delete('/api/admin/reviews/:id', validate({ params: productIdParams }), route(async (req, res) => {
+  const { rowCount } = await query('DELETE FROM reviews WHERE id = $1', [req.validated.params.id]);
+  if (!rowCount) return res.status(404).json({ success: false, message: 'Review not found.' });
+  res.json({ success: true, message: 'Review deleted.' });
 }));
 
 app.use((error, _req, res, _next) => {

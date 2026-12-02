@@ -84,6 +84,7 @@ export default function BlogAdminClient() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  const [productCategoryFilter, setProductCategoryFilter] = useState('All');
 
   const [mode, setMode] = useState('list'); // 'list' | 'editor' | 'products'
   const [form, setForm] = useState(EMPTY_FORM);
@@ -339,10 +340,20 @@ export default function BlogAdminClient() {
     }
   };
 
+  const getStoreProductGroup = (p) => {
+    if (p.category === 'Kids Collection' || p.collectionSlug === 'kids-collection') return 'Kids';
+    if (p.category === 'Scarves' || p.collectionSlug === 'scarves') return 'Scarves';
+    if (p.category === 'Unstitched Suits' || p.collectionSlug === 'unstitched-suits') return 'Unstitched';
+    return "Women's";
+  };
+
   const filteredAllProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
-    return storeProducts.filter((p) => !q || p.title.toLowerCase().includes(q) || p.handle.toLowerCase().includes(q));
-  }, [storeProducts, productSearch]);
+    return storeProducts.filter((p) => {
+      if (productCategoryFilter !== 'All' && getStoreProductGroup(p) !== productCategoryFilter) return false;
+      return !q || p.title.toLowerCase().includes(q) || p.handle.toLowerCase().includes(q);
+    });
+  }, [storeProducts, productSearch, productCategoryFilter]);
 
   const filteredProducts = useMemo(() => filteredAllProducts.slice(0, 30), [filteredAllProducts]);
 
@@ -361,7 +372,7 @@ export default function BlogAdminClient() {
   }, [filteredAllProducts, productsPage]);
 
   useEffect(() => { setPostsPage(1); }, [statusFilter, searchTerm]);
-  useEffect(() => { setProductsPage(1); }, [productSearch]);
+  useEffect(() => { setProductsPage(1); }, [productSearch, productCategoryFilter]);
 
   const customSchemaStatus = useMemo(() => {
     const raw = (form.customSchema || '').trim();
@@ -612,21 +623,36 @@ export default function BlogAdminClient() {
         {mode === 'products' ? (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between rounded-2xl border border-sasta-border bg-white p-4">
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sasta-muted" />
-                <input
-                  type="search"
-                  value={productSearch}
-                  onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Search store products by name or handle..."
-                  className="w-full rounded-lg border border-sasta-border pl-9 pr-3 py-2 text-sm focus:border-sasta-gold focus:outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                <div className="relative flex-1 min-w-[200px] max-w-md">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sasta-muted" />
+                  <input
+                    type="search"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Search store products by name or handle..."
+                    className="w-full rounded-lg border border-sasta-border pl-9 pr-3 py-2 text-sm focus:border-sasta-gold focus:outline-none"
+                  />
+                </div>
+                <select
+                  value={productCategoryFilter}
+                  onChange={(e) => setProductCategoryFilter(e.target.value)}
+                  className="rounded-lg border border-sasta-border bg-white px-3 py-2 text-xs font-semibold text-sasta-heading"
+                >
+                  <option value="All">All ({storeProducts.length})</option>
+                  <option value="Women's">Women&apos;s</option>
+                  <option value="Kids">Kids</option>
+                  <option value="Scarves">Scarves / Hijabs</option>
+                  <option value="Unstitched">Unstitched</option>
+                </select>
               </div>
-              <span className="text-xs text-sasta-muted">Showing {filteredProducts.length} of {storeProducts.length} products</span>
+              <span className="text-xs text-sasta-muted">Showing {filteredAllProducts.length} of {storeProducts.length} products</span>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-sasta-border bg-white shadow-subtle divide-y divide-sasta-border">
-              {paginatedStoreProducts.map((product) => (
+              {paginatedStoreProducts.map((product) => {
+                const groupLabel = getStoreProductGroup(product);
+                return (
                 <div key={product.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 hover:bg-sasta-yellow-cream/40">
                   <div className="flex items-center gap-3 min-w-0">
                     <img
@@ -636,8 +662,19 @@ export default function BlogAdminClient() {
                     />
                     <div className="min-w-0">
                       <h2 className="text-sm font-bold text-sasta-heading truncate">{product.title}</h2>
-                      <p className="text-xs text-sasta-muted">
-                        £{Number(product.price).toFixed(2)} • Stock: {product.stock ?? 0} • <span className="font-semibold text-sasta-gold-dark">{product.subcategory || product.category}</span>
+                      <p className="text-xs text-sasta-muted flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          groupLabel === 'Kids'
+                            ? 'bg-purple-100 text-purple-800'
+                            : groupLabel === 'Scarves'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : groupLabel === 'Unstitched'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-sasta-yellow-soft text-sasta-heading'
+                        }`}>
+                          {groupLabel}
+                        </span>
+                        <span>£{Number(product.price).toFixed(2)} • Stock: {product.stock ?? 0} • <span className="font-semibold text-sasta-gold-dark">{product.subcategory || product.category}</span></span>
                       </p>
                     </div>
                   </div>
@@ -658,7 +695,8 @@ export default function BlogAdminClient() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <Pagination page={productsPage} totalPages={productsTotalPages} onPageChange={setProductsPage} />
           </div>

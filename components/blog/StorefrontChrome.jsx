@@ -8,6 +8,7 @@ import AnnouncementBar from '../../src/components/layout/AnnouncementBar';
 import Header from '../../src/components/layout/Header';
 import Footer from '../../src/components/layout/Footer';
 import CartDrawer from '../../src/components/layout/CartDrawer';
+import SubscribePopup from '../../src/components/common/SubscribePopup';
 
 export default function StorefrontChrome({ children }) {
   return (
@@ -22,6 +23,7 @@ export default function StorefrontChrome({ children }) {
             <main className="flex-1">{children}</main>
             <Footer />
             <CartDrawer />
+            <SubscribePopup />
           </div>
         </WishlistProvider>
       </CartProvider>

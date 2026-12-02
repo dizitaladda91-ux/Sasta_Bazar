@@ -17,6 +17,7 @@ import {
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import ProductCard from '../components/common/ProductCard';
+import ProductReviewsSection from '../components/product/ProductReviewsSection';
 import { api } from '../services/api';
 import { useProducts } from '../hooks/useProducts';
 
@@ -180,13 +181,13 @@ export default function ProductDetailPage() {
               <span className="text-xs font-bold uppercase tracking-widest text-sasta-gold-dark block mb-1.5">
                 {product.subcategory || product.category}
               </span>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-sasta-heading leading-tight">
+              <h1 className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-sasta-heading leading-snug">
                 {product.title}
               </h1>
 
               {/* Pricing */}
-              <div className="flex items-baseline gap-3 mt-3">
-                <span className="text-2xl sm:text-3xl font-extrabold text-sasta-heading">
+              <div className="flex items-baseline gap-3 mt-2.5">
+                <span className="text-xl sm:text-2xl font-extrabold text-sasta-heading">
                   £{product.price.toFixed(2)}
                 </span>
                 {product.compareAtPrice && product.compareAtPrice > product.price && (
@@ -364,6 +365,9 @@ export default function ProductDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Customer Reviews Section */}
+        <ProductReviewsSection handle={product.handle} />
 
         {/* Related Products Carousel / Grid */}
         {relatedProducts.length > 0 && (

@@ -6,6 +6,7 @@ import NewArrivals from '../components/home/NewArrivals';
 import SignatureCollection from '../components/home/SignatureCollection';
 import EditorialBlocks from '../components/home/EditorialBlocks';
 import BestSellersCarousel from '../components/home/BestSellersCarousel';
+import CustomerReviews from '../components/home/CustomerReviews';
 import TrustStrip from '../components/home/TrustStrip';
 
 export default function HomePage() {
@@ -63,6 +64,7 @@ export default function HomePage() {
       <SignatureCollection />
       <EditorialBlocks />
       <BestSellersCarousel />
+      <CustomerReviews />
       <SEORankingContent />
       <TrustStrip />
     </div>

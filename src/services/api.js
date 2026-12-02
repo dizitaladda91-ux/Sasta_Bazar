@@ -26,6 +26,9 @@ export const api = {
     return (await request(`/products${query ? `?${query}` : ''}`)).products.map(withProductImages);
   },
   async getProduct(handle) { return withProductImages((await request(`/products/${encodeURIComponent(handle)}`)).product); },
+  async getProductReviews(handle) { return request(`/products/${encodeURIComponent(handle)}/reviews`); },
+  async submitProductReview(handle, payload) { return request(`/products/${encodeURIComponent(handle)}/reviews`, json('POST', payload)); },
+  async getFeaturedReviews() { return request('/reviews/featured'); },
   async getCart() { return request('/cart'); },
   async addCartItem(item) { return request('/cart/items', json('POST', item)); },
   async updateCartItem(itemKey, quantity) { return request(`/cart/items/${encodeURIComponent(itemKey)}`, json('PATCH', { quantity })); },
@@ -60,6 +63,16 @@ export const api = {
   async getAdminSubscribers(params = {}) {
     const query = new URLSearchParams(params).toString();
     return request(`/admin/subscribers${query ? `?${query}` : ''}`);
+  },
+  async getAdminReviews(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return request(`/admin/reviews${query ? `?${query}` : ''}`);
+  },
+  async updateAdminReviewStatus(id, status) {
+    return request(`/admin/reviews/${encodeURIComponent(id)}`, json('PATCH', { status }));
+  },
+  async deleteAdminReview(id) {
+    return request(`/admin/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
   async updateOrderStatus(orderId, payload) { return request(`/admin/orders/${encodeURIComponent(orderId)}`, json('PATCH', payload)); },
   async refundOrder(orderId, payload = {}) {

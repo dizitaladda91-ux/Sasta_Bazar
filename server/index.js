@@ -1207,6 +1207,96 @@ app.post('/api/admin/products', validate({ body: productCreateBody }), route(asy
   res.status(201).json({ success: true, message: 'Product added successfully', product });
 }));
 
+app.post('/api/admin/products/bulk-stock', validate({ body: bulkStockUpdateBody }), route(async (req, res) => {
+  const { items } = req.validated.body;
+  let updatedCount = 0;
+  let skippedCount = 0;
+
+  await inTransaction(async (client) => {
+    for (const entry of items) {
+      let productRow = null;
+      if (entry.id != null) {
+        const byId = await client.query(
+          'SELECT id, stock, price, compare_at_price FROM products WHERE id::text = $1 OR external_id = $1 FOR UPDATE',
+          [String(entry.id)]
+        );
+        productRow = byId.rows[0] || null;
+      }
+      if (!productRow && entry.handle) {
+        const byHandle = await client.query(
+          'SELECT id, stock, price, compare_at_price FROM products WHERE handle = $1 FOR UPDATE',
+          [entry.handle]
+        );
+        productRow = byHandle.rows[0] || null;
+      }
+      if (!productRow) {
+        skippedCount += 1;
+        continue;
+      }
+
+      const productId = productRow.id;
+      const availText = (entry.availability || '').trim().toLowerCase();
+      let targetStock = entry.stock !== undefined ? Math.max(0, Number(entry.stock) || 0) : Number(productRow.stock || 0);
+      if (['out of stock', 'out_of_stock', 'out', 'unavailable', 'no', 'false', '0'].includes(availText)) {
+        targetStock = 0;
+      } else if (['in stock', 'in_stock', 'available', 'yes', 'true'].includes(availText) && entry.stock === undefined && targetStock <= 0) {
+        targetStock = 10;
+      }
+
+      const variants = await client.query('SELECT id FROM variants WHERE product_id = $1 ORDER BY id FOR UPDATE', [productId]);
+      if (variants.rowCount > 0) {
+        const base = Math.floor(targetStock / variants.rowCount);
+        const rem = targetStock % variants.rowCount;
+        for (let idx = 0; idx < variants.rows.length; idx += 1) {
+          await client.query('UPDATE variants SET stock = $2 WHERE id = $1', [
+            variants.rows[idx].id,
+            base + (idx < rem ? 1 : 0)
+          ]);
+        }
+        await syncProductStock(client, productId);
+      } else {
+        await client.query('UPDATE products SET stock = $2, updated_at = NOW() WHERE id = $1', [productId, targetStock]);
+      }
+
+      const nextPrice = entry.price !== undefined ? Number(entry.price) : Number(productRow.price);
+      const nextCompare = entry.compareAtPrice === undefined
+        ? (productRow.compare_at_price != null ? Number(productRow.compare_at_price) : null)
+        : entry.compareAtPrice;
+      const nextDiscount = nextCompare != null && nextCompare > nextPrice
+        ? Math.round(((nextCompare - nextPrice) / nextCompare) * 100)
+        : 0;
+
+      await client.query(
+        `UPDATE products
+         SET price = $2,
+             compare_at_price = $3,
+             discount_percent = $4,
+             is_active = COALESCE($5, is_active),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [productId, nextPrice, nextCompare, nextDiscount, entry.isActive ?? null]
+      );
+      if (variants.rowCount > 0 && (entry.price !== undefined || entry.compareAtPrice !== undefined)) {
+        await client.query('UPDATE variants SET price = $2, compare_at_price = $3 WHERE product_id = $1', [
+          productId,
+          nextPrice,
+          nextCompare
+        ]);
+      }
+
+      updatedCount += 1;
+    }
+  });
+
+  invalidateCatalogCache();
+  res.json({
+    success: true,
+    updatedCount,
+    skippedCount,
+    message: `Updated ${updatedCount} product(s)${skippedCount ? ` (${skippedCount} skipped)` : ''}.`
+  });
+}));
+
 app.put('/api/admin/products/:id', validate({ params: productIdParams, body: productUpdateBody }), route(async (req, res) => {
   const productResult = await query(
     'SELECT id FROM products WHERE external_id=$1 OR id::text=$1 LIMIT 1', [req.validated.params.id]

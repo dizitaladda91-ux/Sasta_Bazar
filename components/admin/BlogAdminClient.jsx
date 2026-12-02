@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Code2, Copy, Edit3, ExternalLink, Globe, LogOut, Package, Plus, RefreshCw, Search, Trash2, Upload
+  Code2, Copy, Download, Edit3, ExternalLink, Globe, LogOut, Package, Plus, RefreshCw, Search, Trash2, Upload
 } from 'lucide-react';
 import RichTextEditor from './RichTextEditor';
 import Pagination from '../../src/components/common/Pagination';
 import { getSiteUrl, slugify } from '../../lib/blog-seo';
+import { exportProductsToExcel, parseProductsExcelFile } from '../../src/utils/productExcel';
 
 const PRODUCT_CATEGORY_OPTIONS = [
   { label: 'Casual Everyday Wear Suits', category: 'Ladies Collection', subcategory: 'Casual Everyday Wear Suits', collectionSlug: 'casual-wear' },
@@ -95,6 +96,7 @@ export default function BlogAdminClient() {
   const [newCategoryName, setNewCategoryName] = useState('');
   const [editingProduct, setEditingProduct] = useState(null);
   const [savingProduct, setSavingProduct] = useState(false);
+  const [bulkUploading, setBulkUploading] = useState(false);
   const [postsPage, setPostsPage] = useState(1);
   const [productsPage, setProductsPage] = useState(1);
 
@@ -699,7 +701,46 @@ export default function BlogAdminClient() {
                   ))}
                 </select>
               </div>
-              <span className="text-xs text-sasta-muted">Showing {filteredAllProducts.length} of {storeProducts.length} products</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => exportProductsToExcel(filteredAllProducts)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sasta-border bg-sasta-yellow-cream px-3 py-2 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-light"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download Excel
+                </button>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-sasta-navy px-3 py-2 text-xs font-semibold text-white hover:bg-sasta-navy-light">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{bulkUploading ? 'Updating…' : 'Upload Stock Excel'}</span>
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    disabled={bulkUploading}
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setBulkUploading(true);
+                      try {
+                        const items = await parseProductsExcelFile(file);
+                        const res = await apiJson('/api/admin/products/bulk-stock', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ items })
+                        });
+                        notify(res.message || `Updated ${res.updatedCount} products!`);
+                        await loadDashboard();
+                      } catch (err) {
+                        notify(err.message || 'Could not process Excel file.');
+                      } finally {
+                        setBulkUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <span className="text-xs text-sasta-muted">Showing {filteredAllProducts.length} of {storeProducts.length} products</span>
+              </div>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-sasta-border bg-white shadow-subtle divide-y divide-sasta-border">

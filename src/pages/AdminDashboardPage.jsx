@@ -13,12 +13,14 @@ import {
   FileText,
   Eye,
   Download,
+  Upload,
   X,
   MessageSquare,
   Truck
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { exportProductsToExcel, parseProductsExcelFile } from '../utils/productExcel';
 
 const COURIER_OPTIONS = [
   'Royal Mail Tracked 48',
@@ -61,6 +63,7 @@ export default function AdminDashboardPage() {
   const [reviews, setReviews] = useState([]);
 
   const [loading, setLoading] = useState(false);
+  const [bulkUploading, setBulkUploading] = useState(false);
   const [notification, setNotification] = useState('');
   const [accessDenied, setAccessDenied] = useState(false);
 
@@ -730,12 +733,48 @@ export default function AdminDashboardPage() {
                   ))}
                 </select>
               </div>
-              <a
-                href="/admin/blog"
-                className="text-xs font-semibold text-sasta-gold-dark hover:underline"
-              >
-                Open Full Product Editor (Images, Badges, Categories) &rarr;
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => exportProductsToExcel(filteredProducts)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-sasta-border bg-sasta-yellow-cream px-3 py-1.5 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-light"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Excel</span>
+                </button>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-sasta-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-sasta-navy-light">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{bulkUploading ? 'Updating…' : 'Upload Stock Excel'}</span>
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    disabled={bulkUploading}
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setBulkUploading(true);
+                      try {
+                        const items = await parseProductsExcelFile(file);
+                        const res = await api.bulkUpdateProductStock(items);
+                        showToast(res.message || `Updated ${res.updatedCount} products!`);
+                        await fetchAdminData();
+                      } catch (err) {
+                        showToast(err.message || 'Could not process Excel file.');
+                      } finally {
+                        setBulkUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+                <a
+                  href="/admin/blog"
+                  className="text-xs font-semibold text-sasta-gold-dark hover:underline"
+                >
+                  Full Editor &rarr;
+                </a>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

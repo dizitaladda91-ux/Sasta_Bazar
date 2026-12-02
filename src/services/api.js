@@ -80,6 +80,7 @@ export const api = {
   },
   async createProduct(payload) { return request('/admin/products', json('POST', payload)); },
   async updateProduct(id, payload) { return request(`/admin/products/${encodeURIComponent(id)}`, json('PUT', payload)); },
+  async bulkUpdateProductStock(items) { return request('/admin/products/bulk-stock', json('POST', { items })); },
   async deleteProduct(id) { return request(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
   async register(payload) { return request('/auth/register', json('POST', payload)); },
   async login(payload) { return request('/auth/login', json('POST', payload)); },

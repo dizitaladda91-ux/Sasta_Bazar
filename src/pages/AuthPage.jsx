@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import SEO from '../components/common/SEO';
 import PhoneInput from '../components/common/PhoneInput';
+import AccountPortal from '../components/account/AccountPortal';
 
 export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,6 +75,12 @@ export default function AuthPage() {
   const [twoFaBackupCodes, setTwoFaBackupCodes] = useState([]);
   const [twoFaDisablePassword, setTwoFaDisablePassword] = useState('');
   const [twoFaMessage, setTwoFaMessage] = useState('');
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotStatus, setForgotStatus] = useState('');
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [passwordStatus, setPasswordStatus] = useState({ type: '', message: '' });
+  const [verifyResendMsg, setVerifyResendMsg] = useState('');
 
   // Customer Dashboard State (when logged in)
   const [userOrders, setUserOrders] = useState([]);
@@ -231,481 +238,20 @@ export default function AuthPage() {
   // ==========================================
   if (isAuthenticated && user) {
     return (
-      <div className="bg-neutral-50 min-h-screen py-8 sm:py-14 text-sasta-heading">
+      <>
         <SEO
           title={`My Account | ${user.name} | SASTA BAZAAR UK`}
           description="Manage your Sasta Bazaar customer account, track recent UK ethnic wear orders, view saved delivery addresses and access VIP promo discounts."
           keywords="sasta bazaar account, customer profile, ethnic clothes orders uk, my orders"
           canonical="/account"
         />
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {/* Welcome Header */}
-          <div className="bg-white rounded-xl border border-sasta-border p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-sasta-yellow-cream border-2 border-sasta-gold flex items-center justify-center text-sasta-navy font-serif font-bold text-xl sm:text-2xl shadow-2xs">
-                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="font-serif text-2xl sm:text-3xl font-bold text-sasta-heading">
-                    Welcome back, {user.name}!
-                  </h1>
-                  <span className="hidden sm:inline-block bg-sasta-yellow-light text-sasta-gold-dark text-[10px] font-bold px-2 py-0.5 rounded-full border border-sasta-border uppercase tracking-wider">
-                    VIP Member
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-sasta-muted mt-1 flex items-center gap-2">
-                  <span>{user.email}</span>
-                  {user.phone && <span>&bull; {user.phone}</span>}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Link
-                to="/shop"
-                className="bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-md shadow-xs transition-colors flex items-center gap-2"
-              >
-                <span>Continue Shopping</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <button
-                onClick={logout}
-                className="inline-flex items-center gap-1.5 border border-sasta-border hover:bg-rose-50 hover:text-rose-600 text-sasta-body text-xs font-semibold px-4 py-2.5 rounded-md transition-colors"
-                title="Sign out of your account"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Account Metrics Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-xl border border-sasta-border shadow-2xs">
-              <div className="flex items-center justify-between text-sasta-muted mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider">Total Orders</span>
-                <Package className="w-4 h-4 text-sasta-gold-dark" />
-              </div>
-              <div className="text-2xl font-serif font-bold text-sasta-heading">
-                {userOrders.length}
-              </div>
-              <p className="text-[11px] text-sasta-muted mt-1">
-                Dispatched via Royal Mail UK Tracked
-              </p>
-            </div>
-
-            <div className="bg-white p-5 rounded-xl border border-sasta-border shadow-2xs">
-              <div className="flex items-center justify-between text-sasta-muted mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider">Active Promo Code</span>
-                <Tag className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div className="text-lg font-bold text-sasta-navy font-mono">
-                WELCOME10
-              </div>
-              <p className="text-[11px] text-emerald-700 font-medium mt-1">
-                10% off your purchase at checkout
-              </p>
-            </div>
-
-            <div className="bg-white p-5 rounded-xl border border-sasta-border shadow-2xs">
-              <div className="flex items-center justify-between text-sasta-muted mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider">Store Origin</span>
-                <MapPin className="w-4 h-4 text-sasta-gold-dark" />
-              </div>
-              <div className="text-sm font-bold text-sasta-heading flex items-center gap-1.5">
-                <span>London, United Kingdom</span>
-                <span>🇬🇧</span>
-              </div>
-              <p className="text-[11px] text-sasta-muted mt-1">
-                All prices processed in British Pounds (£)
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left 2 Cols: Order History */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white rounded-xl border border-sasta-border p-6 shadow-xs">
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-sasta-border">
-                  <div>
-                    <h2 className="font-serif text-lg font-bold text-sasta-heading">
-                      Order History &amp; Royal Mail Tracking
-                    </h2>
-                    <p className="text-xs text-sasta-muted mt-0.5">
-                      Review previous purchases and track your parcels in real-time.
-                    </p>
-                  </div>
-                  <Link
-                    to="/track-order"
-                    className="text-xs font-bold text-sasta-navy hover:text-sasta-gold-dark flex items-center gap-1"
-                  >
-                    <span>Courier Portal</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </Link>
-                </div>
-
-                {loadingOrders ? (
-                  <div className="py-10 text-center text-xs text-sasta-muted">
-                    Loading your orders...
-                  </div>
-                ) : userOrders.length > 0 ? (
-                  <div className="space-y-4">
-                    {userOrders.map((order) => (
-                      <div
-                        key={order.orderId}
-                        className="border border-sasta-border rounded-lg p-4 bg-sasta-yellow-cream/20 hover:border-sasta-gold transition-colors"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-sasta-border/60">
-                          <div>
-                            <span className="font-mono font-bold text-xs text-sasta-navy">
-                              {order.orderId}
-                            </span>
-                            <span className="text-[11px] text-sasta-muted ml-3">
-                              {new Date(order.createdAt).toLocaleDateString('en-GB', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric'
-                              })}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                                order.orderStatus === 'Dispatched'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {order.orderStatus}
-                            </span>
-                            <span className="font-bold text-xs text-sasta-heading">
-                              £{order.total?.toFixed(2)}
-                            </span>
-                            <a
-                              href={`/api/orders/${encodeURIComponent(order.orderId)}/invoice`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-[11px] font-bold text-sasta-navy underline hover:text-sasta-gold-dark"
-                            >
-                              Invoice
-                            </a>
-                          </div>
-                        </div>
-
-                        {/* Order Items */}
-                        <div className="py-3 space-y-2">
-                          {order.items?.map((item, idx) => (
-                            <div key={idx} className="flex items-center gap-3 text-xs">
-                              {item.image && (
-                                <img
-                                  src={item.image}
-                                  alt={item.title}
-                                  className="w-10 h-12 object-cover rounded border border-sasta-border"
-                                />
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-sasta-heading truncate">
-                                  {item.title}
-                                </p>
-                                <p className="text-[11px] text-sasta-muted">
-                                  Size: {item.size || 'Standard'} &bull; Qty: {item.quantity}
-                                </p>
-                              </div>
-                              <span className="font-semibold text-sasta-heading">
-                                £{(item.price * item.quantity).toFixed(2)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Tracking Link */}
-                        <div className="pt-2.5 border-t border-sasta-border/60 flex items-center justify-between text-xs">
-                          <span className="text-sasta-muted text-[11px]">
-                            Tracking:{' '}
-                            <strong className="text-sasta-heading font-mono">
-                              {order.trackingNumber || 'Pending Dispatch'}
-                            </strong>
-                          </span>
-                          <Link
-                            to={`/track-order?orderId=${order.orderId}`}
-                            className="inline-flex items-center gap-1 font-bold text-sasta-navy hover:text-sasta-gold-dark"
-                          >
-                            <span>Live Status</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="py-12 text-center space-y-3">
-                    <Package className="w-10 h-10 text-sasta-gold-dark/60 mx-auto" />
-                    <p className="text-sm font-semibold text-sasta-heading">
-                      No orders placed yet
-                    </p>
-                    <p className="text-xs text-sasta-muted max-w-sm mx-auto">
-                      Explore our handcrafted ladies suits, celebratory lehengas, and kids collections.
-                    </p>
-                    <Link
-                      to="/shop"
-                      className="inline-block bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider px-6 py-2.5 rounded shadow-xs"
-                    >
-                      Start Shopping
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right 1 Col: Saved UK Shipping Address */}
-            <div className="space-y-6">
-              <div className="bg-white rounded-xl border border-sasta-border p-6 shadow-xs">
-                <div className="flex items-center justify-between mb-4 pb-2 border-b border-sasta-border">
-                  <h3 className="font-serif text-base font-bold text-sasta-heading">
-                    Delivery Address
-                  </h3>
-                  <button
-                    onClick={() => setIsEditingAddress(!isEditingAddress)}
-                    className="text-xs font-bold text-sasta-gold-dark hover:underline"
-                  >
-                    {isEditingAddress ? 'Cancel' : 'Edit'}
-                  </button>
-                </div>
-
-                {isEditingAddress ? (
-                  <form onSubmit={handleSaveAddress} className="space-y-3 text-xs">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sasta-muted mb-1">
-                        Street Address
-                      </label>
-                      <input
-                        type="text"
-                        value={addressData.street}
-                        onChange={(e) => setAddressData({ ...addressData, street: e.target.value })}
-                        placeholder="e.g. 14 Kensington High St"
-                        className="w-full px-3 py-2 border border-sasta-border rounded focus:outline-none focus:border-sasta-gold"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sasta-muted mb-1">
-                        City / Town
-                      </label>
-                      <input
-                        type="text"
-                        value={addressData.city}
-                        onChange={(e) => setAddressData({ ...addressData, city: e.target.value })}
-                        className="w-full px-3 py-2 border border-sasta-border rounded focus:outline-none focus:border-sasta-gold"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sasta-muted mb-1">
-                        UK Postcode
-                      </label>
-                      <input
-                        type="text"
-                        value={addressData.postalCode}
-                        onChange={(e) => setAddressData({ ...addressData, postalCode: e.target.value })}
-                        placeholder="e.g. W8 4EP"
-                        className="w-full px-3 py-2 border border-sasta-border rounded focus:outline-none focus:border-sasta-gold uppercase"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-sasta-muted mb-1">
-                        Country
-                      </label>
-                      <input
-                        type="text"
-                        disabled
-                        value="United Kingdom"
-                        className="w-full px-3 py-2 border border-sasta-border rounded bg-neutral-100 text-sasta-muted cursor-not-allowed"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full bg-sasta-navy text-white font-bold py-2 rounded text-xs hover:bg-neutral-800 transition-colors mt-2"
-                    >
-                      Save Address
-                    </button>
-                  </form>
-                ) : (
-                  <div className="space-y-2 text-xs text-sasta-body">
-                    <p className="font-semibold text-sasta-heading">{user.name}</p>
-                    <p>{user.address?.street || 'No street address saved'}</p>
-                    <p>
-                      {user.address?.city || 'London'}
-                      {user.address?.postalCode ? `, ${user.address.postalCode}` : ''}
-                    </p>
-                    <p className="font-medium text-sasta-navy">
-                      {user.address?.country || 'United Kingdom 🇬🇧'}
-                    </p>
-                    <p className="text-sasta-muted pt-2 text-[11px]">
-                      Phone: {user.phone || 'Not provided'}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Two-Factor Authentication (2FA) Card */}
-              <div className="bg-white rounded-xl border border-sasta-border p-5 shadow-xs space-y-3 text-xs">
-                <div className="flex items-center justify-between border-b border-sasta-border pb-3">
-                  <h3 className="font-serif font-bold text-sm text-sasta-heading flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-sasta-gold-dark" />
-                    Two-Factor Auth (2FA)
-                  </h3>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                    user.twoFactorEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-100 text-neutral-600'
-                  }`}>
-                    {user.twoFactorEnabled ? 'Enabled' : 'Off'}
-                  </span>
-                </div>
-
-                {twoFaMessage && (
-                  <p className="rounded bg-sasta-yellow-cream border border-sasta-border p-2.5 text-[11px] text-sasta-heading">
-                    {twoFaMessage}
-                  </p>
-                )}
-
-                {twoFaBackupCodes.length > 0 && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-2">
-                    <p className="font-bold text-emerald-900">Save your single-use backup codes:</p>
-                    <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-emerald-950">
-                      {twoFaBackupCodes.map((c) => <span key={c} className="bg-white px-2 py-1 rounded border border-emerald-200">{c}</span>)}
-                    </div>
-                  </div>
-                )}
-
-                {user.twoFactorEnabled ? (
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setTwoFaMessage('');
-                      try {
-                        await api.disable2fa({ password: twoFaDisablePassword });
-                        setTwoFaDisablePassword('');
-                        setTwoFaBackupCodes([]);
-                        await refreshUser();
-                        setTwoFaMessage('2FA disabled for your account.');
-                      } catch (err) {
-                        setTwoFaMessage(err.message);
-                      }
-                    }}
-                    className="space-y-2"
-                  >
-                    <p className="text-[11px] text-sasta-body">Your account is protected with an Authenticator app.</p>
-                    <input
-                      type="password"
-                      required
-                      value={twoFaDisablePassword}
-                      onChange={(e) => setTwoFaDisablePassword(e.target.value)}
-                      placeholder="Current password to disable"
-                      className="w-full p-2 border border-sasta-border rounded text-xs"
-                    />
-                    <button type="submit" className="w-full py-2 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold hover:bg-rose-100">
-                      Disable 2FA
-                    </button>
-                  </form>
-                ) : twoFaSetup ? (
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setTwoFaMessage('');
-                      try {
-                        const res = await api.enable2fa({ secret: twoFaSetup.secret, code: twoFaVerifyCode });
-                        setTwoFaBackupCodes(res.backupCodes || []);
-                        setTwoFaSetup(null);
-                        setTwoFaVerifyCode('');
-                        await refreshUser();
-                        setTwoFaMessage('2FA enabled! Save your backup codes above.');
-                      } catch (err) {
-                        setTwoFaMessage(err.message);
-                      }
-                    }}
-                    className="space-y-2.5"
-                  >
-                    <p className="text-[11px] text-sasta-body">
-                      1. Add this key to Google Authenticator / Authy:
-                    </p>
-                    <div className="rounded bg-sasta-yellow-cream border border-sasta-border p-2 font-mono text-[11px] break-all select-all text-sasta-heading">
-                      {twoFaSetup.secret}
-                    </div>
-                    <a
-                      href={twoFaSetup.otpauthUri}
-                      className="inline-block text-[11px] font-bold text-sasta-gold-dark hover:underline"
-                    >
-                      Open in Authenticator App &rarr;
-                    </a>
-                    <input
-                      type="text"
-                      required
-                      value={twoFaVerifyCode}
-                      onChange={(e) => setTwoFaVerifyCode(e.target.value)}
-                      placeholder="Enter 6-digit code from app"
-                      className="w-full p-2 border border-sasta-border rounded text-xs tracking-widest"
-                    />
-                    <div className="flex gap-2">
-                      <button type="submit" className="flex-1 py-2 rounded bg-sasta-navy text-white font-bold">
-                        Verify &amp; Enable
-                      </button>
-                      <button type="button" onClick={() => setTwoFaSetup(null)} className="px-3 py-2 rounded border border-sasta-border">
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-[11px] text-sasta-body">Add extra security to your login using Google Authenticator or Authy.</p>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setTwoFaMessage('');
-                        try {
-                          const setup = await api.setup2fa();
-                          setTwoFaSetup(setup);
-                        } catch (err) {
-                          setTwoFaMessage(err.message);
-                        }
-                      }}
-                      className="w-full py-2 rounded bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold uppercase tracking-wider"
-                    >
-                      Enable 2FA Security
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Support & Assistance Card */}
-              <div className="bg-sasta-yellow-cream/50 rounded-xl border border-sasta-border p-5 text-xs space-y-3">
-                <div className="flex items-center gap-2 text-sasta-navy font-serif font-bold text-sm">
-                  <ShieldCheck className="w-4 h-4 text-sasta-gold-dark" />
-                  <span>London Customer Concierge</span>
-                </div>
-                <p className="text-sasta-body leading-relaxed text-[11px]">
-                  Need help with custom stitching, sizing adjustments, or an existing order? Our London customer team is available Monday to Saturday.
-                </p>
-                <div className="pt-1 flex flex-col gap-1.5">
-                  <Link
-                    to="/customization"
-                    className="text-sasta-navy hover:text-sasta-gold-dark font-bold inline-flex items-center gap-1"
-                  >
-                    <span>Request Custom Alterations</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                  <Link
-                    to="/contact"
-                    className="text-sasta-navy hover:text-sasta-gold-dark font-bold inline-flex items-center gap-1"
-                  >
-                    <span>Send Support Inquiry</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        <AccountPortal
+          user={user}
+          logout={logout}
+          updateProfile={updateProfile}
+          refreshUser={refreshUser}
+        />
+      </>
     );
   }
 
@@ -968,10 +514,15 @@ export default function AuthPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setError('Password reset is not available yet. Please contact store support.')}
+                    onClick={() => {
+                      setForgotOpen((v) => !v);
+                      setForgotEmail(formData.email || '');
+                      setForgotStatus('');
+                      setError('');
+                    }}
                     className="text-[11px] font-semibold text-sasta-gold-dark hover:underline"
                   >
-                    Forgot password?
+                    {forgotOpen ? 'Close reset' : 'Forgot password?'}
                   </button>
                 </div>
                 <div className="relative">
@@ -1028,6 +579,39 @@ export default function AuthPage() {
                   </>
                 )}
               </button>
+
+              {forgotOpen && (
+                <div className="rounded-xl border border-sasta-border bg-sasta-yellow-cream/50 p-4 space-y-2.5 text-xs">
+                  <p className="font-bold text-sasta-heading">Reset Your Password</p>
+                  <p className="text-[11px] text-sasta-body">Enter your account email and we will send you a password reset link.</p>
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="name@example.co.uk"
+                      className="flex-1 rounded-lg border border-sasta-border bg-white px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!forgotEmail.trim()) return;
+                        setForgotStatus('');
+                        try {
+                          const res = await api.forgotPassword(forgotEmail.trim());
+                          setForgotStatus(res.message || 'Password reset link sent.');
+                        } catch (err) {
+                          setForgotStatus(err.message);
+                        }
+                      }}
+                      className="rounded-lg bg-sasta-navy px-4 py-2 text-xs font-bold text-white hover:bg-sasta-navy-light"
+                    >
+                      Send Link
+                    </button>
+                  </div>
+                  {forgotStatus && <p className="text-[11px] font-medium text-emerald-700">{forgotStatus}</p>}
+                </div>
+              )}
 
               {/* Switch to Register */}
               <div className="pt-4 text-center border-t border-sasta-border">

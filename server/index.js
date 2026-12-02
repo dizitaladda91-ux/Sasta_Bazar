@@ -10,23 +10,30 @@ import bcrypt from 'bcryptjs';
 import { inTransaction, pool, query } from './db.js';
 import {
   clearAuthCookie, optionalAuth, requireAdmin, requireAuth, setAuthCookie,
-  signTwoFactorChallenge, verifyTwoFactorChallenge
+  signEmailVerifyToken, signPasswordResetToken, signTwoFactorChallenge,
+  verifyEmailVerifyToken, verifyPasswordResetToken, verifyTwoFactorChallenge
 } from './middleware/auth.js';
 import {
   buildOtpAuthUri, consumeBackupCode, generateBackupCodes, generateTotpSecret, verifyTotpCode
 } from './services/twoFactor.js';
 import { validate } from './middleware/validate.js';
 import {
-  bulkStockUpdateBody, checkoutBody, contactBody, customizationBody, loginBody, newsletterBody, orderIdParams,
-  orderStatusBody, pageQuery, productCreateBody, productIdParams, productUpdateBody,
-  productsQuery, profileBody, refundBody, registerBody, reviewCreateBody, reviewStatusBody, trackingQuery
+  addressBody, bulkStockUpdateBody, changePasswordBody, checkoutBody, contactBody, customizationBody,
+  forgotPasswordBody, loginBody, newsletterBody, orderIdParams, orderStatusBody, pageQuery,
+  productCreateBody, productIdParams, productUpdateBody, productsQuery, profileBody, refundBody,
+  registerBody, resetPasswordBody, reviewCreateBody, reviewStatusBody, trackingQuery, verifyEmailBody
 } from './validators/index.js';
 import { getStripe } from './services/stripe.js';
 import { releaseStaleOrders, restoreOrderReservation, syncProductStock } from './services/orders.js';
 import { issueOrderRefund } from './services/refunds.js';
 import { processStripeEvent } from './services/stripe-webhook.js';
-import { sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail } from './services/email.js';
+import {
+  sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail,
+  sendPasswordResetEmail, sendVerificationEmail
+} from './services/email.js';
 import { appCache, TTL } from './services/cache.js';
+import { cacheAside, invalidateRedisPrefix } from './services/redisCache.js';
+import { getRedisClient } from './lib/redis.js';
 import { sessionStore } from './services/sessionStore.js';
 import { renderOrderInvoiceHtml } from './services/invoice.js';
 import { cartStore, getCartKey } from './services/cartStore.js';
@@ -337,65 +344,79 @@ const invalidateCatalogCache = () => {
   appCache.invalidatePrefix('products:');
   appCache.invalidatePrefix('product:');
   appCache.invalidatePrefix('categories:');
+  invalidateRedisPrefix('products:').catch(() => {});
+  invalidateRedisPrefix('product:').catch(() => {});
+  invalidateRedisPrefix('categories:').catch(() => {});
 };
 
 app.get('/api/products', validate({ query: productsQuery }), route(async (req, res) => {
   const { page, limit, category, subcategory, search, filter, sort, collection } = req.validated.query;
   const currentPage = page ?? 1;
   const pageSize = limit ?? 250;
+  const cacheKey = `products:${JSON.stringify({
+    page: currentPage, limit: pageSize, category: category || '', subcategory: subcategory || '',
+    search: search || '', filter: filter || '', sort: sort || '', collection: collection || ''
+  })}`;
 
-  const values = [];
-  const filters = [];
-  const addFilter = (sql, value) => {
-    values.push(value);
-    filters.push(sql.replace(/\?/g, `$${values.length}`));
-  };
-  if (search) addFilter(`(p.title ILIKE '%' || ? || '%' OR p.handle ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%')`, search);
-  if (category && category !== 'All') addFilter(`(c.name = ? OR parent.name = ?)`, category);
-  if (subcategory) addFilter(`c.name = ?`, subcategory);
-  if (collection) addFilter(`p.collection_slug = ?`, collection);
-  if (filter === 'sale') filters.push('p.discount_percent > 0');
-  if (filter === 'new') filters.push('p.is_new_arrival = TRUE');
-  if (filter === 'best-seller') filters.push('p.is_best_seller = TRUE');
-  const orderBy = {
-    'price-low': 'ORDER BY p.price ASC, p.id',
-    'price-high': 'ORDER BY p.price DESC, p.id',
-    discount: 'ORDER BY p.discount_percent DESC, p.id',
-    newest: 'ORDER BY p.is_new_arrival DESC, p.created_at DESC, p.id'
-  }[sort] || 'ORDER BY p.created_at DESC, p.id';
-  const where = filters.length ? `AND ${filters.join(' AND ')}` : '';
-  const count = await query(
-    `SELECT COUNT(DISTINCT p.id)::int AS total
-     FROM products p
-     LEFT JOIN categories c ON c.id = p.category_id
-     LEFT JOIN categories parent ON parent.id = c.parent_id
-     WHERE p.is_active = TRUE ${where}`,
-    values
-  );
-  const total = count.rows[0].total;
-  const products = await getProducts(
-    where,
-    values,
-    orderBy,
-    { page: currentPage, limit: pageSize }
-  );
+  const { value: response, hit } = await cacheAside(cacheKey, 300, async () => {
+    const values = [];
+    const filters = [];
+    const addFilter = (sql, value) => {
+      values.push(value);
+      filters.push(sql.replace(/\?/g, `$${values.length}`));
+    };
+    if (search) addFilter(`(p.title ILIKE '%' || ? || '%' OR p.handle ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%')`, search);
+    if (category && category !== 'All') addFilter(`(c.name = ? OR parent.name = ?)`, category);
+    if (subcategory) addFilter(`c.name = ?`, subcategory);
+    if (collection) addFilter(`p.collection_slug = ?`, collection);
+    if (filter === 'sale') filters.push('p.discount_percent > 0');
+    if (filter === 'new') filters.push('p.is_new_arrival = TRUE');
+    if (filter === 'best-seller') filters.push('p.is_best_seller = TRUE');
+    const orderBy = {
+      'price-low': 'ORDER BY p.price ASC, p.id',
+      'price-high': 'ORDER BY p.price DESC, p.id',
+      discount: 'ORDER BY p.discount_percent DESC, p.id',
+      newest: 'ORDER BY p.is_new_arrival DESC, p.created_at DESC, p.id'
+    }[sort] || 'ORDER BY p.created_at DESC, p.id';
+    const where = filters.length ? `AND ${filters.join(' AND ')}` : '';
+    const count = await query(
+      `SELECT COUNT(DISTINCT p.id)::int AS total
+       FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN categories parent ON parent.id = c.parent_id
+       WHERE p.is_active = TRUE ${where}`,
+      values
+    );
+    const total = count.rows[0].total;
+    const products = await getProducts(
+      where,
+      values,
+      orderBy,
+      { page: currentPage, limit: pageSize }
+    );
+    return {
+      success: true,
+      count: products.length,
+      total,
+      page: currentPage,
+      pages: Math.ceil(total / pageSize),
+      products
+    };
+  });
 
   res.setHeader('Cache-Control', 'no-store, max-age=0');
-  res.json({
-    success: true,
-    count: products.length,
-    total,
-    page: currentPage,
-    pages: Math.ceil(total / pageSize),
-    products
-  });
+  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+  res.json(response);
 }));
 
 app.get('/api/products/:handle', route(async (req, res) => {
-  const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
-  const product = products[0] || null;
+  const { value: product, hit } = await cacheAside(`product:${req.params.handle}`, 300, async () => {
+    const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
+    return products[0] || null;
+  });
   if (!product) return res.status(404).json({ success: false, message: `Product "${req.params.handle}" not found` });
   res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
   res.json({ success: true, product });
 }));
 
@@ -1009,10 +1030,18 @@ function safeUser(row, address) {
     email: row.email,
     phone: row.phone,
     role: row.role,
+    emailVerified: Boolean(row.email_verified),
     twoFactorEnabled: Boolean(row.two_factor_enabled),
     joinedAt: row.created_at,
     address: address ? { street: address.street, city: address.city, postalCode: address.postal_code, country: address.country } : null
   };
+}
+
+let emailVerifiedColumnReady = false;
+async function ensureEmailVerifiedColumn() {
+  if (emailVerifiedColumnReady) return;
+  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE');
+  emailVerifiedColumnReady = true;
 }
 
 async function userWithAddress(email) {
@@ -1061,6 +1090,13 @@ app.post('/api/auth/register', registerLimiter, validate({ body: registerBody })
     });
     const { rows } = await userWithAddress(result.email);
     await setAuthCookie(res, result);
+    const verifyToken = signEmailVerifyToken(result);
+    const siteUrl = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').replace(/\/+$/, '');
+    await sendVerificationEmail({
+      name: result.name,
+      email: result.email,
+      verifyUrl: `${siteUrl}/verify-email?token=${encodeURIComponent(verifyToken)}`
+    }).catch(() => {});
     res.status(201).json({ success: true, message: 'Welcome to Sasta Bazaar! Your account has been created.',
       user: safeUser(rows[0], rows[0].street == null ? null : rows[0]), couponCode: 'WELCOME10' });
   } catch (error) {
@@ -1099,6 +1135,85 @@ app.post('/api/auth/login', loginLimiter, validate({ body: loginBody }), route(a
   }
   await setAuthCookie(res, rows[0]);
   res.json({ success: true, message: 'Signed in successfully!', user: safeUser(rows[0], rows[0].street == null ? null : rows[0]) });
+}));
+
+app.post('/api/auth/forgot-password', loginLimiter, validate({ body: forgotPasswordBody }), route(async (req, res) => {
+  const { email } = req.validated.body;
+  const { rows } = await query('SELECT id, public_id, name, email, password_hash FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+  if (rows.length && rows[0].password_hash) {
+    const user = rows[0];
+    const token = signPasswordResetToken(user);
+    const uid = user.public_id || `USR-${user.id}`;
+    const siteUrl = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').replace(/\/+$/, '');
+    await sendPasswordResetEmail({
+      name: user.name,
+      email: user.email,
+      resetUrl: `${siteUrl}/reset-password?uid=${encodeURIComponent(uid)}&token=${encodeURIComponent(token)}`
+    }).catch(() => {});
+  }
+  res.json({ success: true, message: 'If an account exists for that email, a password reset link has been sent.' });
+}));
+
+app.post('/api/auth/reset-password', loginLimiter, validate({ body: resetPasswordBody }), route(async (req, res) => {
+  const { uid, token, newPassword } = req.validated.body;
+  const numericId = /^USR-(\d+)$/i.test(uid) ? Number(uid.slice(4)) : null;
+  const { rows } = await query(
+    'SELECT id, public_id, password_hash FROM users WHERE public_id = $1 OR ($2::bigint IS NOT NULL AND id = $2)',
+    [uid, numericId]
+  );
+  if (!rows.length) {
+    return res.status(400).json({ success: false, message: 'Invalid or expired password reset link.' });
+  }
+  const user = rows[0];
+  try {
+    verifyPasswordResetToken(token, user.password_hash);
+  } catch {
+    return res.status(400).json({ success: false, message: 'Invalid or expired password reset link.' });
+  }
+  const nextHash = await bcrypt.hash(newPassword, 12);
+  await query('UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1', [user.id, nextHash]);
+  await sessionStore.revokeAllUserSessions(user.id).catch(() => {});
+  res.json({ success: true, message: 'Password updated successfully. You can now sign in with your new password.' });
+}));
+
+app.put('/api/auth/password', requireAuth, validate({ body: changePasswordBody }), route(async (req, res) => {
+  const { currentPassword, newPassword } = req.validated.body;
+  const { rows } = await query('SELECT id, password_hash FROM users WHERE id = $1', [req.user.id]);
+  if (!rows.length || !(await verifyPassword(currentPassword, rows[0].password_hash))) {
+    return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+  }
+  const nextHash = await bcrypt.hash(newPassword, 12);
+  await query('UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1', [req.user.id, nextHash]);
+  res.json({ success: true, message: 'Password updated successfully.' });
+}));
+
+app.post('/api/auth/verify-email', loginLimiter, validate({ body: verifyEmailBody }), route(async (req, res) => {
+  let payload;
+  try {
+    payload = verifyEmailVerifyToken(req.validated.body.token);
+  } catch {
+    return res.status(400).json({ success: false, message: 'Invalid or expired verification link.' });
+  }
+  await ensureEmailVerifiedColumn();
+  await query('UPDATE users SET email_verified = TRUE, updated_at = NOW() WHERE id = $1', [payload.sub]);
+  res.json({ success: true, message: 'Email address verified successfully!' });
+}));
+
+app.post('/api/auth/resend-verification', requireAuth, loginLimiter, route(async (req, res) => {
+  await ensureEmailVerifiedColumn();
+  const { rows } = await query('SELECT id, name, email, email_verified FROM users WHERE id = $1', [req.user.id]);
+  if (!rows.length) return res.status(404).json({ success: false, message: 'User not found.' });
+  if (rows[0].email_verified) {
+    return res.json({ success: true, message: 'Your email is already verified.' });
+  }
+  const verifyToken = signEmailVerifyToken(rows[0]);
+  const siteUrl = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').replace(/\/+$/, '');
+  await sendVerificationEmail({
+    name: rows[0].name,
+    email: rows[0].email,
+    verifyUrl: `${siteUrl}/verify-email?token=${encodeURIComponent(verifyToken)}`
+  });
+  res.json({ success: true, message: 'Verification email sent! Please check your inbox.' });
 }));
 
 app.post('/api/auth/2fa/verify-login', loginLimiter, route(async (req, res) => {
@@ -1200,30 +1315,153 @@ app.get('/api/auth/profile', requireAuth, route(async (req, res) => {
 }));
 
 app.put('/api/auth/profile', requireAuth, validate({ body: profileBody }), route(async (req, res) => {
-  const { name, phone, address } = req.validated.body;
-  const updated = await inTransaction(async (client) => {
-    const user = await client.query(
-      `UPDATE users SET name=COALESCE($2,name), phone=COALESCE($3,phone), updated_at=NOW()
-       WHERE id=$1 RETURNING *`, [req.user.id, name ?? null, phone ?? null]
+  const { name, email, phone, address } = req.validated.body;
+  try {
+    const updated = await inTransaction(async (client) => {
+      const current = await client.query('SELECT id, email FROM users WHERE id=$1 FOR UPDATE', [req.user.id]);
+      if (!current.rowCount) return null;
+      const emailChanged = email && email.toLowerCase() !== current.rows[0].email.toLowerCase();
+      if (emailChanged) {
+        await ensureEmailVerifiedColumn();
+      }
+      const user = await client.query(
+        `UPDATE users
+         SET name = COALESCE($2, name),
+             email = COALESCE($3, email),
+             phone = COALESCE($4, phone),
+             email_verified = CASE WHEN $5 THEN FALSE ELSE email_verified END,
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [req.user.id, name ?? null, email ?? null, phone ?? null, Boolean(emailChanged)]
+      );
+      if (address) {
+        await client.query(
+          `UPDATE addresses SET street=COALESCE($2,street), city=COALESCE($3,city),
+             postal_code=COALESCE($4,postal_code), country=COALESCE($5,country)
+           WHERE user_id=$1 AND is_default=TRUE`,
+          [user.rows[0].id, address.street ?? null, address.city ?? null, address.postalCode ?? null, address.country ?? null]
+        );
+      }
+      return user.rows[0];
+    });
+    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+    const { rows } = await userWithAddressById(updated.id);
+    res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: safeUser(rows[0], rows[0].street == null ? null : rows[0])
+    });
+  } catch (error) {
+    if (error.code === '23505') {
+      return res.status(409).json({ success: false, message: 'That email address is already in use.' });
+    }
+    throw error;
+  }
+}));
+
+const mapAddressRow = (row) => ({
+  id: row.id,
+  label: row.label,
+  recipientName: row.recipient_name,
+  phone: row.phone,
+  street: row.street,
+  city: row.city,
+  region: row.region,
+  postalCode: row.postal_code,
+  country: row.country,
+  isDefault: Boolean(row.is_default)
+});
+
+app.get('/api/auth/addresses', requireAuth, route(async (req, res) => {
+  const { rows } = await query(
+    `SELECT * FROM addresses WHERE user_id = $1 ORDER BY is_default DESC, id DESC`,
+    [req.user.id]
+  );
+  res.json({ success: true, addresses: rows.map(mapAddressRow) });
+}));
+
+app.post('/api/auth/addresses', requireAuth, validate({ body: addressBody }), route(async (req, res) => {
+  const { label, recipientName, phone, street, city, region, postalCode, country, isDefault } = req.validated.body;
+  const created = await inTransaction(async (client) => {
+    const existing = await client.query('SELECT COUNT(*)::int AS count FROM addresses WHERE user_id=$1', [req.user.id]);
+    const shouldBeDefault = isDefault || existing.rows[0].count === 0;
+    if (shouldBeDefault) {
+      await client.query('UPDATE addresses SET is_default=FALSE WHERE user_id=$1', [req.user.id]);
+    }
+    const { rows } = await client.query(
+      `INSERT INTO addresses (user_id,label,recipient_name,phone,street,city,region,postal_code,country,is_default)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [req.user.id, label, recipientName, phone || '', street, city, region || '', postalCode, country, shouldBeDefault]
     );
-    if (!user.rowCount) return null;
-    if (address) {
+    return mapAddressRow(rows[0]);
+  });
+  res.status(201).json({ success: true, address: created, message: 'Address saved.' });
+}));
+
+app.put('/api/auth/addresses/:id', requireAuth, validate({ params: productIdParams, body: addressBody }), route(async (req, res) => {
+  const addressId = Number(req.validated.params.id);
+  if (!Number.isInteger(addressId) || addressId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid address ID.' });
+  }
+  const { label, recipientName, phone, street, city, region, postalCode, country, isDefault } = req.validated.body;
+  const updated = await inTransaction(async (client) => {
+    const own = await client.query('SELECT id FROM addresses WHERE id=$1 AND user_id=$2 FOR UPDATE', [addressId, req.user.id]);
+    if (!own.rowCount) return null;
+    if (isDefault) {
+      await client.query('UPDATE addresses SET is_default=FALSE WHERE user_id=$1', [req.user.id]);
+    }
+    const { rows } = await client.query(
+      `UPDATE addresses
+       SET label=$3, recipient_name=$4, phone=$5, street=$6, city=$7, region=$8, postal_code=$9, country=$10,
+           is_default=CASE WHEN $11 THEN TRUE ELSE is_default END
+       WHERE id=$1 AND user_id=$2 RETURNING *`,
+      [addressId, req.user.id, label, recipientName, phone || '', street, city, region || '', postalCode, country, Boolean(isDefault)]
+    );
+    return mapAddressRow(rows[0]);
+  });
+  if (!updated) return res.status(404).json({ success: false, message: 'Address not found.' });
+  res.json({ success: true, address: updated, message: 'Address updated.' });
+}));
+
+app.patch('/api/auth/addresses/:id/default', requireAuth, validate({ params: productIdParams }), route(async (req, res) => {
+  const addressId = Number(req.validated.params.id);
+  if (!Number.isInteger(addressId) || addressId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid address ID.' });
+  }
+  const ok = await inTransaction(async (client) => {
+    const own = await client.query('SELECT id FROM addresses WHERE id=$1 AND user_id=$2 FOR UPDATE', [addressId, req.user.id]);
+    if (!own.rowCount) return false;
+    await client.query('UPDATE addresses SET is_default=FALSE WHERE user_id=$1', [req.user.id]);
+    await client.query('UPDATE addresses SET is_default=TRUE WHERE id=$1 AND user_id=$2', [addressId, req.user.id]);
+    return true;
+  });
+  if (!ok) return res.status(404).json({ success: false, message: 'Address not found.' });
+  res.json({ success: true, message: 'Default address updated.' });
+}));
+
+app.delete('/api/auth/addresses/:id', requireAuth, validate({ params: productIdParams }), route(async (req, res) => {
+  const addressId = Number(req.validated.params.id);
+  if (!Number.isInteger(addressId) || addressId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid address ID.' });
+  }
+  const deleted = await inTransaction(async (client) => {
+    const resDel = await client.query(
+      'DELETE FROM addresses WHERE id=$1 AND user_id=$2 RETURNING is_default',
+      [addressId, req.user.id]
+    );
+    if (!resDel.rowCount) return false;
+    if (resDel.rows[0].is_default) {
       await client.query(
-        `UPDATE addresses SET street=COALESCE($2,street), city=COALESCE($3,city),
-           postal_code=COALESCE($4,postal_code), country=COALESCE($5,country)
-         WHERE user_id=$1 AND is_default=TRUE`,
-        [user.rows[0].id, address.street ?? null, address.city ?? null, address.postalCode ?? null, address.country ?? null]
+        `UPDATE addresses SET is_default=TRUE
+         WHERE id = (SELECT id FROM addresses WHERE user_id=$1 ORDER BY id DESC LIMIT 1)`,
+        [req.user.id]
       );
     }
-    return user.rows[0];
+    return true;
   });
-  if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
-  const { rows } = await userWithAddressById(updated.id);
-  res.json({
-    success: true,
-    message: 'Profile updated successfully',
-    user: safeUser(rows[0], rows[0].street == null ? null : rows[0])
-  });
+  if (!deleted) return res.status(404).json({ success: false, message: 'Address not found.' });
+  res.json({ success: true, message: 'Address removed.' });
 }));
 
 app.get('/api/auth/orders', requireAuth, route(async (req, res) => {
@@ -1514,10 +1752,20 @@ app.delete('/api/admin/products/:id', route(async (req, res) => {
   res.json({ success: true, message: 'Product deleted successfully' });
 }));
 
-app.post('/api/admin/cache/clear', (_req, res) => {
+app.post('/api/admin/cache/clear', async (_req, res) => {
   appCache.clear();
-  res.json({ success: true, message: 'Server cache cleared.' });
+  const clearedRedis = await invalidateRedisPrefix('');
+  res.json({ success: true, clearedRedis, message: 'Server & Redis cache cleared.' });
 });
+
+app.get('/api/health/redis', route(async (_req, res) => {
+  const redis = getRedisClient();
+  if (!redis) {
+    return res.json({ success: true, configured: false, ok: false, backend: 'none' });
+  }
+  const pong = await redis.ping();
+  res.json({ success: true, configured: true, ok: pong === 'PONG', backend: redis.kind });
+}));
 
 app.get('/api/admin/inquiries', validate({ query: pageQuery }), route(async (req, res) => {
   const { page, limit } = req.validated.query;

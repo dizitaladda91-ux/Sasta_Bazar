@@ -87,3 +87,41 @@ export async function sendOrderDispatchedEmail({ orderRef, customerName, custome
     `
   });
 }
+
+export async function sendPasswordResetEmail({ name, email, resetUrl }) {
+  return sendEmail({
+    to: email,
+    subject: 'Reset Your Password — SASTA BAZAAR',
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
+        <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR - Everyday Luxury</p>
+        <h1 style="font-size:20px;margin:0 0 12px;">Password Reset Request</h1>
+        <p style="font-size:14px;line-height:1.6;color:#555555;">Hi ${name || 'Customer'},</p>
+        <p style="font-size:14px;line-height:1.6;color:#555555;">We received a request to reset your password. Click the button below within 15 minutes to choose a new password:</p>
+        <p style="margin:20px 0;">
+          <a href="${resetUrl}" style="display:inline-block;background:#F2C94C;color:#1F1F1F;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">Reset Password</a>
+        </p>
+        <p style="font-size:12px;color:#888888;margin:0;">If you did not request this, you can safely ignore this email.</p>
+      </div>
+    `
+  });
+}
+
+export async function sendVerificationEmail({ name, email, verifyUrl }) {
+  return sendEmail({
+    to: email,
+    subject: 'Verify Your Email — SASTA BAZAAR',
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
+        <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR - Everyday Luxury</p>
+        <h1 style="font-size:20px;margin:0 0 12px;">Welcome to Sasta Bazaar!</h1>
+        <p style="font-size:14px;line-height:1.6;color:#555555;">Hi ${name || 'Customer'},</p>
+        <p style="font-size:14px;line-height:1.6;color:#555555;">Please verify your email address to complete your account setup:</p>
+        <p style="margin:20px 0;">
+          <a href="${verifyUrl}" style="display:inline-block;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">Verify Email Address</a>
+        </p>
+        <p style="font-size:12px;color:#888888;margin:0;">This link expires in 24 hours.</p>
+      </div>
+    `
+  });
+}

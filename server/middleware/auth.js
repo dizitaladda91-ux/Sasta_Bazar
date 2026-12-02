@@ -47,6 +47,38 @@ export function verifyTwoFactorChallenge(token) {
   return payload;
 }
 
+export function signPasswordResetToken(user) {
+  return jwt.sign(
+    { sub: String(user.id), purpose: 'password_reset' },
+    `${JWT_SECRET}:${user.password_hash}`,
+    { expiresIn: '15m' }
+  );
+}
+
+export function verifyPasswordResetToken(token, passwordHash) {
+  const payload = jwt.verify(token, `${JWT_SECRET}:${passwordHash}`);
+  if (!payload || typeof payload !== 'object' || payload.purpose !== 'password_reset' || !payload.sub) {
+    throw Object.assign(new Error('Invalid or expired password reset link.'), { status: 400 });
+  }
+  return payload;
+}
+
+export function signEmailVerifyToken(user) {
+  return jwt.sign(
+    { sub: String(user.id), email: user.email, purpose: 'email_verify' },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+}
+
+export function verifyEmailVerifyToken(token) {
+  const payload = jwt.verify(token, JWT_SECRET);
+  if (!payload || typeof payload !== 'object' || payload.purpose !== 'email_verify' || !payload.sub) {
+    throw Object.assign(new Error('Invalid or expired verification link.'), { status: 400 });
+  }
+  return payload;
+}
+
 export async function clearAuthCookie(res, req = null) {
   const token = req?.cookies?.sb_token;
   if (token) {

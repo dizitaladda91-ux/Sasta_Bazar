@@ -66,14 +66,27 @@ export const loginBody = z.object({
 
 export const profileBody = z.object({
   name: z.string().trim().min(2).max(80).optional(),
+  email: email.optional(),
   phone: optionalText(40),
   address: z.object({
     street: optionalText(240),
     city: optionalText(100),
-    postalCode: optionalText(12),
+    postalCode: optionalText(20),
     country: optionalText(80)
   }).strict().optional()
 }).strict().refine((value) => Object.keys(value).length > 0, 'At least one profile field is required.');
+
+export const addressBody = z.object({
+  label: z.string().trim().min(1).max(40).default('Home'),
+  recipientName: z.string().trim().min(2, 'Recipient name is required.').max(80),
+  phone: optionalText(40).default(''),
+  street: z.string().trim().min(2, 'Street address is required.').max(240),
+  city: z.string().trim().min(1, 'City is required.').max(100),
+  region: optionalText(100).default(''),
+  postalCode: z.string().trim().min(2, 'Postcode is required.').max(20),
+  country: z.string().trim().min(2).max(80).default('United Kingdom'),
+  isDefault: z.boolean().optional().default(false)
+}).strict();
 
 export const checkoutBody = z.object({
   customer: customerSchema,
@@ -175,4 +188,23 @@ export const bulkStockUpdateBody = z.object({
     price: z.coerce.number().min(0).optional(),
     compareAtPrice: z.coerce.number().min(0).nullable().optional()
   }).strict()).min(1).max(1000)
+}).strict();
+
+export const forgotPasswordBody = z.object({
+  email
+}).strict();
+
+export const resetPasswordBody = z.object({
+  uid: z.string().trim().min(1).max(100),
+  token: z.string().trim().min(10).max(2000),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters.').max(128)
+}).strict();
+
+export const changePasswordBody = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters.').max(128)
+}).strict();
+
+export const verifyEmailBody = z.object({
+  token: z.string().trim().min(10).max(2000)
 }).strict();

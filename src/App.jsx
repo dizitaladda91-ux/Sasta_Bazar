@@ -32,6 +32,8 @@ import CareInstructionsPage from './pages/CareInstructionsPage';
 import TrackOrderPage from './pages/TrackOrderPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AuthPage from './pages/AuthPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 
 // Policies
 import PrivacyPolicyPage from './pages/policies/PrivacyPolicyPage';
@@ -84,6 +86,8 @@ function MainLayout() {
   else if (pathname === '/track-order') page = <TrackOrderPage />;
   else if (pathname === '/admin') page = <AdminDashboardPage />;
   else if (['/login', '/register', '/account'].includes(pathname)) page = <AuthPage />;
+  else if (pathname === '/reset-password') page = <ResetPasswordPage />;
+  else if (pathname === '/verify-email') page = <VerifyEmailPage />;
   else if (pathname === '/privacy-policy') page = <PrivacyPolicyPage />;
   else if (pathname === '/shipping-policy') page = <ShippingPolicyPage />;
   else if (pathname === '/refund-policy') page = <RefundPolicyPage />;

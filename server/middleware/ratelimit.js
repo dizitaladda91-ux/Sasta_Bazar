@@ -1,4 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
+import { getRedisClient } from '../lib/redis.js';
 
 function normalizeIp(ip) {
   const raw = String(ip || 'unknown').trim().replace(/^::ffff:/i, '');
@@ -8,11 +9,41 @@ function normalizeIp(ip) {
   return raw;
 }
 
-const makeLimiter = ({ windowMs, limit, message, keyGenerator }) => rateLimit({
+function createRedisRateLimitStore(prefix, windowMs) {
+  return {
+    async increment(key) {
+      const redis = getRedisClient();
+      if (!redis) {
+        return { totalHits: 1, resetTime: new Date(Date.now() + windowMs) };
+      }
+      const fullKey = `sb:v1:rl:${prefix}:${key}`;
+      const totalHits = Number(await redis.incr(fullKey));
+      if (totalHits === 1) {
+        await redis.pexpire(fullKey, windowMs);
+      }
+      const ttlMs = Number(await redis.pttl(fullKey));
+      const resetTime = new Date(Date.now() + (ttlMs > 0 ? ttlMs : windowMs));
+      return { totalHits, resetTime };
+    },
+    async decrement(key) {
+      const redis = getRedisClient();
+      if (!redis) return;
+      await redis.del(`sb:v1:rl:${prefix}:${key}`).catch(() => {});
+    },
+    async resetKey(key) {
+      const redis = getRedisClient();
+      if (!redis) return;
+      await redis.del(`sb:v1:rl:${prefix}:${key}`).catch(() => {});
+    }
+  };
+}
+
+const makeLimiter = ({ name = 'api', windowMs, limit, message, keyGenerator }) => rateLimit({
   windowMs,
   limit,
   standardHeaders: true,
   legacyHeaders: false,
+  ...(getRedisClient() ? { store: createRedisRateLimitStore(name, windowMs) } : {}),
   ...(keyGenerator ? { keyGenerator } : {}),
   handler: (_req, res) => res.status(429).json({ success: false, message })
 });

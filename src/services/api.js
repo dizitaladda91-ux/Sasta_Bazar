@@ -87,6 +87,11 @@ export const api = {
   async deleteProduct(id) { return request(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
   async register(payload) { return request('/auth/register', json('POST', payload)); },
   async login(payload) { return request('/auth/login', json('POST', payload)); },
+  async forgotPassword(email) { return request('/auth/forgot-password', json('POST', { email })); },
+  async resetPassword(payload) { return request('/auth/reset-password', json('POST', payload)); },
+  async changePassword(payload) { return request('/auth/password', json('PUT', payload)); },
+  async verifyEmail(token) { return request('/auth/verify-email', json('POST', { token })); },
+  async resendVerification() { return request('/auth/resend-verification', { method: 'POST' }); },
   async verify2faLogin(payload) { return request('/auth/2fa/verify-login', json('POST', payload)); },
   async setup2fa() { return request('/auth/2fa/setup', { method: 'POST' }); },
   async enable2fa(payload) { return request('/auth/2fa/enable', json('POST', payload)); },
@@ -97,5 +102,12 @@ export const api = {
     const result = await request('/auth/orders');
     return { ...result, orders: (result.orders || []).map(withOrderImages) };
   },
-  async updateProfile(payload) { return request('/auth/profile', json('PUT', payload)); }
+  async updateProfile(payload) { return request('/auth/profile', json('PUT', payload)); },
+  async getAddresses() { return request('/auth/addresses'); },
+  async createAddress(payload) { return request('/auth/addresses', json('POST', payload)); },
+  async updateAddress(id, payload) { return request(`/auth/addresses/${encodeURIComponent(id)}`, json('PUT', payload)); },
+  async setDefaultAddress(id) { return request(`/auth/addresses/${encodeURIComponent(id)}/default`, { method: 'PATCH' }); },
+  async deleteAddress(id) { return request(`/auth/addresses/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
+  async getSessions() { return request('/auth/sessions'); },
+  async logoutAllDevices() { return request('/auth/logout-all', { method: 'POST' }); }
 };

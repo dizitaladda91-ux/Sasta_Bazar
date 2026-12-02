@@ -76,7 +76,7 @@ export async function optionalAuth(req, _res, next) {
       return next();
     }
 
-    if (payload.jti) {
+    if (payload.jti && sessionStore.backendKind !== 'memory') {
       const session = await sessionStore.getSession(payload.jti);
       if (!session) {
         req.user = null;

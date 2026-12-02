@@ -59,7 +59,9 @@ async function apiJson(path, options = {}) {
   const res = await fetch(path, { credentials: 'include', ...options });
   const data = await res.json();
   if (!res.ok || data.success === false) {
-    throw new Error(data.message || 'Request failed');
+    const err = new Error(data.message || 'Request failed');
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -129,7 +131,13 @@ export default function BlogAdminClient() {
 
   useEffect(() => {
     if (authState.user?.role === 'admin') {
-      loadDashboard().catch((err) => notify(err.message));
+      loadDashboard().catch((err) => {
+        if (err.status === 401 || err.status === 403) {
+          setAuthState({ loading: false, user: null });
+          return;
+        }
+        notify(err.message);
+      });
     }
   }, [authState.user, loadDashboard]);
 

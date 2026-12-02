@@ -77,31 +77,6 @@ export default function CollectionPage() {
   return (
     <div className="bg-white min-h-screen py-8 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-sasta-muted mb-6">
-          <Link to="/" className="hover:text-sasta-heading">Home</Link>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/shop" className="hover:text-sasta-heading">Collections</Link>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="font-semibold text-sasta-heading">{collectionInfo.title}</span>
-        </nav>
-
-        {/* Collection Header Banner */}
-        <div className="bg-sasta-yellow-light p-6 sm:p-10 rounded-xl border border-sasta-border mb-10 text-center max-w-4xl mx-auto shadow-2xs">
-          <span className="text-[10px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block mb-1">
-            Everyday Luxury
-          </span>
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-sasta-heading mb-3">
-            {collectionInfo.title}
-          </h1>
-          <p className="text-xs sm:text-sm text-sasta-body max-w-2xl mx-auto leading-relaxed mb-4">
-            {collectionInfo.description}
-          </p>
-          <span className="inline-block text-xs font-semibold text-sasta-navy bg-white/80 border border-sasta-border px-3 py-1 rounded-full">
-            {products.length} Products Available in GBP (£)
-          </span>
-        </div>
-
         {/* Product Grid */}
         {products.length > 0 ? (
           <>

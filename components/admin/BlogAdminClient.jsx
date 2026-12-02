@@ -408,6 +408,7 @@ export default function BlogAdminClient() {
       isNewArrival: Boolean(product.isNewArrival),
       isBestSeller: Boolean(product.isBestSeller),
       isActive: product.isActive !== false,
+      variants: Array.isArray(product.variants) ? product.variants : [],
       description: product.description || ''
     });
   };
@@ -426,6 +427,30 @@ export default function BlogAdminClient() {
         .split(',')
         .map((c) => c.trim())
         .filter(Boolean);
+      const stockChanged = editingProduct.stock !== editingProduct.originalStock;
+      const nextTotalStock = Math.max(0, Number(editingProduct.stock) || 0);
+      const existingVariants = editingProduct.variants || [];
+      let stockPayload = {};
+      if (stockChanged) {
+        if (existingVariants.length > 1) {
+          const base = Math.floor(nextTotalStock / existingVariants.length);
+          const rem = nextTotalStock % existingVariants.length;
+          stockPayload = {
+            variants: existingVariants.map((v, idx) => ({
+              id: v.id,
+              ...(v.externalId != null ? { externalId: v.externalId } : {}),
+              title: v.title || v.size || v.color || `Variant ${idx + 1}`,
+              ...(v.size ? { size: v.size } : {}),
+              ...(v.color ? { color: v.color } : {}),
+              stock: base + (idx < rem ? 1 : 0),
+              price: Number(editingProduct.price),
+              compareAtPrice: editingProduct.compareAtPrice ? Number(editingProduct.compareAtPrice) : null
+            }))
+          };
+        } else {
+          stockPayload = { stock: nextTotalStock };
+        }
+      }
       const payload = {
         title: editingProduct.title.trim(),
         price: Number(editingProduct.price),
@@ -433,7 +458,7 @@ export default function BlogAdminClient() {
         category: editingProduct.category.trim() || 'Ladies Collection',
         subcategory: editingProduct.subcategory.trim() || 'Uncategorized',
         collectionSlug: editingProduct.collectionSlug,
-        ...(editingProduct.stock !== editingProduct.originalStock ? { stock: Number(editingProduct.stock) } : {}),
+        ...stockPayload,
         images: cleanedImages,
         sizes: parsedSizes,
         colors: parsedColors,

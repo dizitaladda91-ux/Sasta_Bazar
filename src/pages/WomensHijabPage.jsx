@@ -15,6 +15,14 @@ export const HIJAB_CATEGORIES = [
     keywords: []
   },
   {
+    id: 'cotton-silk',
+    label: 'Cotton Silk',
+    title: 'Cotton Silk Hijabs',
+    path: '/womens-hijab/cotton-silk',
+    description: 'Smooth cotton silk hijabs with a subtle sheen for festive and formal occasions.',
+    keywords: ['cotton silk', 'cotton-silk', 'silk']
+  },
+  {
     id: 'double-stitched',
     label: 'Double Stitched',
     title: 'Double Stitched Hijabs',
@@ -37,14 +45,6 @@ export const HIJAB_CATEGORIES = [
     path: '/womens-hijab/jersey',
     description: 'Ultra-soft, stretchable jersey hijabs that stay comfortably in place all day.',
     keywords: ['jersey']
-  },
-  {
-    id: 'cotton-silk',
-    label: 'Cotton Silk',
-    title: 'Cotton Silk Hijabs',
-    path: '/womens-hijab/cotton-silk',
-    description: 'Smooth cotton silk hijabs with a subtle sheen for festive and formal occasions.',
-    keywords: ['cotton silk', 'cotton-silk', 'silk']
   }
 ];
 
@@ -95,63 +95,6 @@ export default function WomensHijabPage() {
   return (
     <div className="bg-white min-h-screen py-8 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-sasta-muted mb-6" aria-label="Breadcrumb">
-          <Link to="/" className="hover:text-sasta-heading">Home</Link>
-          <ChevronRight className="w-3.5 h-3.5" />
-          {activeCategory.id === 'all' ? (
-            <span className="font-semibold text-sasta-heading">Women&apos;s Hijab</span>
-          ) : (
-            <>
-              <Link to="/womens-hijab" className="hover:text-sasta-heading">Women&apos;s Hijab</Link>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="font-semibold text-sasta-heading">{activeCategory.label}</span>
-            </>
-          )}
-        </nav>
-
-        {/* Page Banner */}
-        <div className="bg-sasta-yellow-light p-6 sm:p-10 rounded-xl border border-sasta-border mb-8 text-center max-w-4xl mx-auto shadow-2xs">
-          <span className="text-[10px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block mb-1">
-            Everyday Luxury
-          </span>
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-sasta-heading mb-3">
-            {activeCategory.title}
-          </h1>
-          <p className="text-xs sm:text-sm text-sasta-body max-w-2xl mx-auto leading-relaxed mb-4">
-            {activeCategory.description}
-          </p>
-          <span className="inline-block text-xs font-semibold text-sasta-navy bg-white/80 border border-sasta-border px-3 py-1 rounded-full">
-            {filteredProducts.length} Products Available in GBP (£)
-          </span>
-        </div>
-
-        {/* 4 Hijab Categories Filter */}
-        <div className="mb-10">
-          <p className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8862B] mb-4">
-            Shop Hijab By Fabric &amp; Style
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-            {HIJAB_CATEGORIES.map((category) => {
-              const isActive = activeCategory.id === category.id;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  onClick={() => handleSelectCategory(category)}
-                  className={`rounded-full px-5 py-2 text-xs font-semibold tracking-wide transition-all border ${
-                    isActive
-                      ? 'bg-[#B8862B] text-white border-[#B8862B] shadow-sm'
-                      : 'bg-[#FFFCF5] text-[#2B2318] border-[#B8862B]/30 hover:bg-[#F6ECD9]'
-                  }`}
-                >
-                  {category.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Product Grid */}
         {loading ? (
           <div className="min-h-[30vh] grid place-items-center text-sm text-sasta-muted">

@@ -340,71 +340,59 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
   const { page, limit, category, subcategory, search, filter, sort, collection } = req.validated.query;
   const currentPage = page ?? 1;
   const pageSize = limit ?? 250;
-  const cacheKey = `products:${JSON.stringify({
-    page: currentPage, limit: pageSize, category: category || '', subcategory: subcategory || '',
-    search: search || '', filter: filter || '', sort: sort || '', collection: collection || ''
-  })}`;
 
-  const { value: response, hit } = await appCache.getOrSet(cacheKey, TTL.FIVE_MIN, async () => {
-    const values = [];
-    const filters = [];
-    const addFilter = (sql, value) => {
-      values.push(value);
-      filters.push(sql.replace(/\?/g, `$${values.length}`));
-    };
-    if (search) addFilter(`(p.title ILIKE '%' || ? || '%' OR p.handle ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%')`, search);
-    if (category && category !== 'All') addFilter(`(c.name = ? OR parent.name = ?)`, category);
-    if (subcategory) addFilter(`c.name = ?`, subcategory);
-    if (collection) addFilter(`p.collection_slug = ?`, collection);
-    if (filter === 'sale') filters.push('p.discount_percent > 0');
-    if (filter === 'new') filters.push('p.is_new_arrival = TRUE');
-    if (filter === 'best-seller') filters.push('p.is_best_seller = TRUE');
-    const orderBy = {
-      'price-low': 'ORDER BY p.price ASC, p.id',
-      'price-high': 'ORDER BY p.price DESC, p.id',
-      discount: 'ORDER BY p.discount_percent DESC, p.id',
-      newest: 'ORDER BY p.is_new_arrival DESC, p.created_at DESC, p.id'
-    }[sort] || 'ORDER BY p.created_at DESC, p.id';
-    const where = filters.length ? `AND ${filters.join(' AND ')}` : '';
-    const count = await query(
-      `SELECT COUNT(DISTINCT p.id)::int AS total
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       LEFT JOIN categories parent ON parent.id = c.parent_id
-       WHERE p.is_active = TRUE ${where}`,
-      values
-    );
-    const total = count.rows[0].total;
-    const products = await getProducts(
-      where,
-      values,
-      orderBy,
-      { page: currentPage, limit: pageSize }
-    );
-    return {
-      success: true,
-      count: products.length,
-      total,
-      page: currentPage,
-      pages: Math.ceil(total / pageSize),
-      products
-    };
+  const values = [];
+  const filters = [];
+  const addFilter = (sql, value) => {
+    values.push(value);
+    filters.push(sql.replace(/\?/g, `$${values.length}`));
+  };
+  if (search) addFilter(`(p.title ILIKE '%' || ? || '%' OR p.handle ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%')`, search);
+  if (category && category !== 'All') addFilter(`(c.name = ? OR parent.name = ?)`, category);
+  if (subcategory) addFilter(`c.name = ?`, subcategory);
+  if (collection) addFilter(`p.collection_slug = ?`, collection);
+  if (filter === 'sale') filters.push('p.discount_percent > 0');
+  if (filter === 'new') filters.push('p.is_new_arrival = TRUE');
+  if (filter === 'best-seller') filters.push('p.is_best_seller = TRUE');
+  const orderBy = {
+    'price-low': 'ORDER BY p.price ASC, p.id',
+    'price-high': 'ORDER BY p.price DESC, p.id',
+    discount: 'ORDER BY p.discount_percent DESC, p.id',
+    newest: 'ORDER BY p.is_new_arrival DESC, p.created_at DESC, p.id'
+  }[sort] || 'ORDER BY p.created_at DESC, p.id';
+  const where = filters.length ? `AND ${filters.join(' AND ')}` : '';
+  const count = await query(
+    `SELECT COUNT(DISTINCT p.id)::int AS total
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     LEFT JOIN categories parent ON parent.id = c.parent_id
+     WHERE p.is_active = TRUE ${where}`,
+    values
+  );
+  const total = count.rows[0].total;
+  const products = await getProducts(
+    where,
+    values,
+    orderBy,
+    { page: currentPage, limit: pageSize }
+  );
+
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.json({
+    success: true,
+    count: products.length,
+    total,
+    page: currentPage,
+    pages: Math.ceil(total / pageSize),
+    products
   });
-
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
-  res.json(response);
 }));
 
 app.get('/api/products/:handle', route(async (req, res) => {
-  const cacheKey = `product:${req.params.handle}`;
-  const { value: product, hit } = await appCache.getOrSet(cacheKey, TTL.FIVE_MIN, async () => {
-    const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
-    return products[0] || null;
-  });
+  const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
+  const product = products[0] || null;
   if (!product) return res.status(404).json({ success: false, message: `Product "${req.params.handle}" not found` });
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.json({ success: true, product });
 }));
 
@@ -481,8 +469,7 @@ app.get('/api/categories', route(async (_req, res) => {
     `);
     return rows.map(({ name, slug, description, count, subcategories }) => ({ name, slug, description, count, subcategories }));
   });
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=1800');
-  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.json({ success: true, categories });
 }));
 

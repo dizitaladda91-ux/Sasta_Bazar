@@ -230,10 +230,31 @@ export default function AdminDashboardPage() {
   const handleStockSave = async (product) => {
     const stock = Number(stockDrafts[product.id] ?? product.stock);
     if (!Number.isInteger(stock) || stock < 0) return showToast('Stock must be a whole number of zero or more.');
-    const result = await api.updateProduct(product.id, { stock });
-    if (result.success) {
-      setProducts((current) => current.map((item) => (item.id === product.id ? result.product : item)));
-      showToast('Stock quantity updated.');
+    try {
+      let payload;
+      if (Array.isArray(product.variants) && product.variants.length > 1) {
+        const base = Math.floor(stock / product.variants.length);
+        const rem = stock % product.variants.length;
+        payload = {
+          variants: product.variants.map((v, idx) => ({
+            id: v.id,
+            ...(v.externalId != null ? { externalId: v.externalId } : {}),
+            title: v.title || v.size || v.color || `Variant ${idx + 1}`,
+            ...(v.size ? { size: v.size } : {}),
+            ...(v.color ? { color: v.color } : {}),
+            stock: base + (idx < rem ? 1 : 0)
+          }))
+        };
+      } else {
+        payload = { stock };
+      }
+      const result = await api.updateProduct(product.id, payload);
+      if (result.success) {
+        setProducts((current) => current.map((item) => (item.id === product.id ? result.product : item)));
+        showToast('Stock quantity updated.');
+      }
+    } catch (error) {
+      showToast(error.message || 'Could not update stock.');
     }
   };
 

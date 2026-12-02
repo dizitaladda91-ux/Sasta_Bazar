@@ -84,31 +84,7 @@ export const HIJAB_MENU_CATEGORIES = [
     name: "All Women's Hijab",
     slug: 'womens-hijab-all',
     path: '/womens-hijab',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01_-_Light_Grey_4373ac79-46cb-446b-9110-f1f7e79839c2.jpg?v=1791976860',
-    badge: null,
-    group: 'HIJAB BY FABRIC & STYLE'
-  },
-  {
-    name: 'Double Stitched',
-    slug: 'hijab-double-stitched',
-    path: '/womens-hijab/double-stitched',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01_-_Light_Grey_4373ac79-46cb-446b-9110-f1f7e79839c2.jpg?v=1791976860',
-    badge: null,
-    group: 'HIJAB BY FABRIC & STYLE'
-  },
-  {
-    name: 'Linen',
-    slug: 'hijab-linen',
-    path: '/womens-hijab/linen',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01_-_Light_Grey_4373ac79-46cb-446b-9110-f1f7e79839c2.jpg?v=1791976860',
-    badge: null,
-    group: 'HIJAB BY FABRIC & STYLE'
-  },
-  {
-    name: 'Jersey',
-    slug: 'hijab-jersey',
-    path: '/womens-hijab/jersey',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01_-_Light_Grey_4373ac79-46cb-446b-9110-f1f7e79839c2.jpg?v=1791976860',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1_6.png?v=1792735742',
     badge: null,
     group: 'HIJAB BY FABRIC & STYLE'
   },
@@ -116,7 +92,31 @@ export const HIJAB_MENU_CATEGORIES = [
     name: 'Cotton Silk',
     slug: 'hijab-cotton-silk',
     path: '/womens-hijab/cotton-silk',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01_-_Light_Grey_4373ac79-46cb-446b-9110-f1f7e79839c2.jpg?v=1791976860',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/3_5.png?v=1792737209',
+    badge: null,
+    group: 'HIJAB BY FABRIC & STYLE'
+  },
+  {
+    name: 'Double Stitched',
+    slug: 'hijab-double-stitched',
+    path: '/womens-hijab/double-stitched',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/18.png?v=1792643650',
+    badge: null,
+    group: 'HIJAB BY FABRIC & STYLE'
+  },
+  {
+    name: 'Linen',
+    slug: 'hijab-linen',
+    path: '/womens-hijab/linen',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/2_4.png?v=1792744772',
+    badge: null,
+    group: 'HIJAB BY FABRIC & STYLE'
+  },
+  {
+    name: 'Jersey',
+    slug: 'hijab-jersey',
+    path: '/womens-hijab/jersey',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/2_3.png?v=1792735899',
     badge: null,
     group: 'HIJAB BY FABRIC & STYLE'
   }
@@ -144,7 +144,7 @@ export const KIDS_MENU_CATEGORIES = [
     name: 'Sharara',
     slug: 'kids-sharara',
     path: '/collection/kids-collection?style=sharara',
-    image: '/hero-collection-3.png',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/73884843-67b8-447f-a730-d7f475dd6f99.jpg?v=1792822254',
     badge: null,
     group: 'KIDS ETHNIC WEAR',
     featuredTitle: 'Kids Sharara Sets',
@@ -154,7 +154,7 @@ export const KIDS_MENU_CATEGORIES = [
     name: 'Salwar Suit',
     slug: 'kids-salwar-suit',
     path: '/collection/kids-collection?style=salwar-suit',
-    image: '/hero-collection-3.png',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/a3ab9a60-adc8-4b4d-9156-df7d3b8768cb.jpg?v=1792839211',
     badge: null,
     group: 'KIDS ETHNIC WEAR',
     featuredTitle: 'Kids Salwar Suits',
@@ -164,7 +164,7 @@ export const KIDS_MENU_CATEGORIES = [
     name: 'Dresses',
     slug: 'kids-dresses',
     path: '/collection/kids-collection?style=dresses',
-    image: '/hero-collection-2.png',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01c8812d-68ef-4cdb-8c66-358b169a9efd.jpg?v=1792821352',
     badge: null,
     group: 'KIDS OCCASIONS',
     featuredTitle: 'Kids Festive Dresses',
@@ -174,7 +174,7 @@ export const KIDS_MENU_CATEGORIES = [
     name: 'Lehnga',
     slug: 'kids-lehenga',
     path: '/collection/kids-collection?style=lehenga',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/81c960b0-5c23-4f4c-bd88-2b25f5b5a124.jpg?v=1782834977',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/aae0a724-8a1a-49b2-9e32-f06cd08d40f1.jpg?v=1792821054',
     badge: null,
     group: 'KIDS OCCASIONS',
     featuredTitle: 'Kids Lehnga Choli',
@@ -247,7 +247,7 @@ export const MEGA_MENU_CATEGORIES = [
     name: 'Dresses',
     slug: 'dresses',
     path: '/collection/dresses',
-    image: '/hero-collection-2.png',
+    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/f538d757-c6f8-4301-9506-bf3db12c5191.jpg?v=1784394841',
     badge: null,
     group: 'OCCASION WEAR',
     featuredTitle: 'Saree-Drape Gowns & Dresses',

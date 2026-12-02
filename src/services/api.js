@@ -3,7 +3,7 @@ import { withCategoryImages, withContentImages, withOrderImages, withProductImag
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
 
 async function request(path, options) {
-  const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options });
+  const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', cache: 'no-store', ...options });
   const data = await response.json();
   if (!response.ok || data.success === false) {
     const error = new Error(data.message || 'The server could not complete this request.');

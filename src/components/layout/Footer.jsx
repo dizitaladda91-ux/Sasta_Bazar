@@ -1,64 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Instagram, Facebook, Send, ShieldCheck, Check } from 'lucide-react';
+import { Mail, Instagram, Facebook, ShieldCheck } from 'lucide-react';
 
 export default function Footer() {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (!email || !email.includes('@')) return;
-    setSubscribed(true);
-  };
-
   return (
     <footer className="bg-sasta-yellow-light border-t border-sasta-border text-sasta-body transition-colors">
-      {/* Newsletter Strip */}
-      <div className="border-b border-sasta-border/70 py-10 px-4 sm:px-6 bg-sasta-yellow-soft/50">
-        <div className="max-w-4xl mx-auto text-center space-y-3">
-          <span className="text-[11px] font-bold tracking-[0.2em] text-sasta-gold-dark uppercase block">
-            Join the Sasta Bazaar Family
-          </span>
-          <h3 className="font-serif text-2xl sm:text-3xl font-bold text-sasta-heading">
-            Subscribe &amp; Receive 10% Off Your First Order
-          </h3>
-          <p className="text-xs sm:text-sm text-sasta-body max-w-xl mx-auto leading-relaxed">
-            Subscribe to get special offers, free giveaways, exclusive previews, and once-in-a-lifetime deals.
-          </p>
-
-          <form onSubmit={handleSubscribe} className="max-w-md mx-auto pt-2 flex gap-2">
-            {subscribed ? (
-              <div className="w-full bg-emerald-100 text-emerald-800 text-xs font-semibold py-3 px-4 rounded-md flex items-center justify-center gap-2">
-                <Check className="w-4 h-4 text-emerald-600" />
-                <span>Thank you! Check your inbox for your 10% discount code.</span>
-              </div>
-            ) : (
-              <>
-                <div className="relative flex-1">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sasta-muted" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email address..."
-                    required
-                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-sasta-border rounded-md text-xs text-sasta-heading placeholder-sasta-muted focus:outline-none focus:border-sasta-gold"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-md shadow-xs transition-colors shrink-0 flex items-center gap-1.5"
-                >
-                  <span>Subscribe</span>
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-          </form>
-        </div>
-      </div>
-
       {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">

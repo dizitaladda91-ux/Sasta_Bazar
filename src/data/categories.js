@@ -66,8 +66,7 @@ export const NAV_CATEGORIES = [
 
 export const WOMENS_MENU_GROUPS = [
   'SHOP BY STYLE',
-  'OCCASION WEAR',
-  'ACCESSORIES'
+  'OCCASION WEAR'
 ];
 
 export const KIDS_MENU_GROUPS = [
@@ -262,16 +261,6 @@ export const MEGA_MENU_CATEGORIES = [
     group: 'FOR KIDS',
     featuredTitle: 'Little Heritage Festive Wear',
     featuredSubtitle: 'Soft cotton-lined lehengas and kurta sets crafted for kids.'
-  },
-  {
-    name: 'Scarves',
-    slug: 'scarves',
-    path: '/collection/scarves',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/01_-_Light_Grey_4373ac79-46cb-446b-9110-f1f7e79839c2.jpg?v=1791976860',
-    badge: 'Bestseller',
-    group: 'ACCESSORIES',
-    featuredTitle: 'Premium Jersey Hijabs',
-    featuredSubtitle: 'Ultra-soft, double-stitched hijabs in 30+ pastel and earthy shades.'
   }
 ];
 

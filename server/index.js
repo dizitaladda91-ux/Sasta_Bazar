@@ -17,7 +17,7 @@ import {
 } from './services/twoFactor.js';
 import { validate } from './middleware/validate.js';
 import {
-  checkoutBody, contactBody, customizationBody, loginBody, newsletterBody, orderIdParams,
+  bulkStockUpdateBody, checkoutBody, contactBody, customizationBody, loginBody, newsletterBody, orderIdParams,
   orderStatusBody, pageQuery, productCreateBody, productIdParams, productUpdateBody,
   productsQuery, profileBody, refundBody, registerBody, reviewCreateBody, reviewStatusBody, trackingQuery
 } from './validators/index.js';

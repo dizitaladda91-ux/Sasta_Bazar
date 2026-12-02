@@ -85,6 +85,7 @@ export default function BlogAdminClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('All');
+  const [productSubcategoryFilter, setProductSubcategoryFilter] = useState('All');
 
   const [mode, setMode] = useState('list'); // 'list' | 'editor' | 'products'
   const [form, setForm] = useState(EMPTY_FORM);
@@ -347,13 +348,25 @@ export default function BlogAdminClient() {
     return "Women's";
   };
 
+  const availableStoreSubcategories = useMemo(() => {
+    const counts = new Map();
+    storeProducts.forEach((p) => {
+      if (productCategoryFilter !== 'All' && getStoreProductGroup(p) !== productCategoryFilter) return;
+      const sub = p.subcategory || p.category || 'Uncategorized';
+      counts.set(sub, (counts.get(sub) || 0) + 1);
+    });
+    return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [storeProducts, productCategoryFilter]);
+
   const filteredAllProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     return storeProducts.filter((p) => {
       if (productCategoryFilter !== 'All' && getStoreProductGroup(p) !== productCategoryFilter) return false;
+      const sub = p.subcategory || p.category || 'Uncategorized';
+      if (productSubcategoryFilter !== 'All' && sub !== productSubcategoryFilter) return false;
       return !q || p.title.toLowerCase().includes(q) || p.handle.toLowerCase().includes(q);
     });
-  }, [storeProducts, productSearch, productCategoryFilter]);
+  }, [storeProducts, productSearch, productCategoryFilter, productSubcategoryFilter]);
 
   const filteredProducts = useMemo(() => filteredAllProducts.slice(0, 30), [filteredAllProducts]);
 
@@ -372,7 +385,7 @@ export default function BlogAdminClient() {
   }, [filteredAllProducts, productsPage]);
 
   useEffect(() => { setPostsPage(1); }, [statusFilter, searchTerm]);
-  useEffect(() => { setProductsPage(1); }, [productSearch, productCategoryFilter]);
+  useEffect(() => { setProductsPage(1); }, [productSearch, productCategoryFilter, productSubcategoryFilter]);
 
   const customSchemaStatus = useMemo(() => {
     const raw = (form.customSchema || '').trim();
@@ -661,7 +674,10 @@ export default function BlogAdminClient() {
                 </div>
                 <select
                   value={productCategoryFilter}
-                  onChange={(e) => setProductCategoryFilter(e.target.value)}
+                  onChange={(e) => {
+                    setProductCategoryFilter(e.target.value);
+                    setProductSubcategoryFilter('All');
+                  }}
                   className="rounded-lg border border-sasta-border bg-white px-3 py-2 text-xs font-semibold text-sasta-heading"
                 >
                   <option value="All">All ({storeProducts.length})</option>
@@ -669,6 +685,18 @@ export default function BlogAdminClient() {
                   <option value="Kids">Kids</option>
                   <option value="Scarves">Scarves / Hijabs</option>
                   <option value="Unstitched">Unstitched</option>
+                </select>
+                <select
+                  value={productSubcategoryFilter}
+                  onChange={(e) => setProductSubcategoryFilter(e.target.value)}
+                  className="rounded-lg border border-sasta-border bg-white px-3 py-2 text-xs font-semibold text-sasta-heading"
+                >
+                  <option value="All">All Subcategories</option>
+                  {availableStoreSubcategories.map(([sub, count]) => (
+                    <option key={sub} value={sub}>
+                      {sub} ({count})
+                    </option>
+                  ))}
                 </select>
               </div>
               <span className="text-xs text-sasta-muted">Showing {filteredAllProducts.length} of {storeProducts.length} products</span>

@@ -164,3 +164,15 @@ export const reviewCreateBody = z.object({
 export const reviewStatusBody = z.object({
   status: z.enum(['pending', 'published', 'rejected'])
 }).strict();
+
+export const bulkStockUpdateBody = z.object({
+  items: z.array(z.object({
+    id: identifier.optional(),
+    handle: optionalText(200),
+    stock: z.coerce.number().int().min(0).optional(),
+    availability: optionalText(40),
+    isActive: z.boolean().optional(),
+    price: z.coerce.number().min(0).optional(),
+    compareAtPrice: z.coerce.number().min(0).nullable().optional()
+  }).strict()).min(1).max(1000)
+}).strict();

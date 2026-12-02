@@ -52,6 +52,7 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState([]);
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('All');
+  const [productSubcategoryFilter, setProductSubcategoryFilter] = useState('All');
   const [productPage, setProductPage] = useState(1);
   const [stockDrafts, setStockDrafts] = useState({});
 
@@ -301,13 +302,25 @@ export default function AdminDashboardPage() {
     return "Women's";
   };
 
+  const availableProductSubcategories = useMemo(() => {
+    const counts = new Map();
+    products.forEach((p) => {
+      if (productCategoryFilter !== 'All' && getProductGroup(p) !== productCategoryFilter) return;
+      const sub = p.subcategory || p.category || 'Uncategorized';
+      counts.set(sub, (counts.get(sub) || 0) + 1);
+    });
+    return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [products, productCategoryFilter]);
+
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     return products.filter((p) => {
       if (productCategoryFilter !== 'All' && getProductGroup(p) !== productCategoryFilter) return false;
+      const sub = p.subcategory || p.category || 'Uncategorized';
+      if (productSubcategoryFilter !== 'All' && sub !== productSubcategoryFilter) return false;
       return !q || p.title?.toLowerCase().includes(q) || p.handle?.toLowerCase().includes(q) || p.subcategory?.toLowerCase().includes(q);
     });
-  }, [products, productSearch, productCategoryFilter]);
+  }, [products, productSearch, productCategoryFilter, productSubcategoryFilter]);
 
   const PRODUCTS_PER_PAGE = 24;
   const productTotalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
@@ -318,7 +331,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     setProductPage(1);
-  }, [productSearch, productCategoryFilter]);
+  }, [productSearch, productCategoryFilter, productSubcategoryFilter]);
 
   if (initializing) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-sasta-muted">Checking administrator access...</div>;
@@ -692,7 +705,10 @@ export default function AdminDashboardPage() {
                 </div>
                 <select
                   value={productCategoryFilter}
-                  onChange={(e) => setProductCategoryFilter(e.target.value)}
+                  onChange={(e) => {
+                    setProductCategoryFilter(e.target.value);
+                    setProductSubcategoryFilter('All');
+                  }}
                   className="text-xs border border-sasta-border rounded-md px-3 py-1.5 bg-white font-semibold"
                 >
                   <option value="All">All Categories ({products.length})</option>
@@ -700,6 +716,18 @@ export default function AdminDashboardPage() {
                   <option value="Kids">Kids</option>
                   <option value="Scarves">Scarves / Hijabs</option>
                   <option value="Unstitched">Unstitched</option>
+                </select>
+                <select
+                  value={productSubcategoryFilter}
+                  onChange={(e) => setProductSubcategoryFilter(e.target.value)}
+                  className="text-xs border border-sasta-border rounded-md px-3 py-1.5 bg-white font-semibold"
+                >
+                  <option value="All">All Subcategories</option>
+                  {availableProductSubcategories.map(([sub, count]) => (
+                    <option key={sub} value={sub}>
+                      {sub} ({count})
+                    </option>
+                  ))}
                 </select>
               </div>
               <a

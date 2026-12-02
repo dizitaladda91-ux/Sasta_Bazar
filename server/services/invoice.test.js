@@ -34,4 +34,5 @@ test('renderOrderInvoiceHtml generates GST/Amazon-style invoice for COD orders',
   assert.ok(html.includes('Silk Lehenga'));
   assert.ok(html.includes('£45.00'));
   assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('27AABCS1429B1Z5'));
 });

@@ -9,7 +9,7 @@ import {
   getPublishedPostBySlug,
   getRelatedPosts
 } from '../../../lib/blog-data';
-import { buildBlogJsonLd, extractTocAndInjectIds, getSiteUrl } from '../../../lib/blog-seo';
+import { buildBlogJsonLd, extractTocAndInjectIds, getSiteUrl, safeJsonLdStringify } from '../../../lib/blog-seo';
 
 export const revalidate = 60;
 
@@ -101,7 +101,7 @@ export default async function BlogPostPage({ params }) {
         <script
           key={idx}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(schema) }}
         />
       ))}
 

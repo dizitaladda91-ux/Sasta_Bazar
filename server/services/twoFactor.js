@@ -2,6 +2,47 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const ENC_PREFIX = 'enc:v1:';
+
+function getTwoFactorCipherKey() {
+  const raw = process.env.TWO_FACTOR_ENCRYPTION_KEY || process.env.JWT_SECRET || '';
+  if (!raw) {
+    throw new Error('TWO_FACTOR_ENCRYPTION_KEY or JWT_SECRET must be configured for 2FA secret encryption.');
+  }
+  return crypto.createHash('sha256').update(`sasta-bazaar:2fa:${raw}`).digest();
+}
+
+export function encryptTotpSecret(plainSecret) {
+  const clean = String(plainSecret || '').trim();
+  if (!clean) return '';
+  if (clean.startsWith(ENC_PREFIX)) return clean;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getTwoFactorCipherKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(clean, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${ENC_PREFIX}${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+export function decryptTotpSecret(storedSecret) {
+  const raw = String(storedSecret || '').trim();
+  if (!raw) return '';
+  if (!raw.startsWith(ENC_PREFIX)) {
+    // Backward compatibility for legacy plaintext Base32 secrets stored before encryption rollout.
+    return raw;
+  }
+  const parts = raw.slice(ENC_PREFIX.length).split(':');
+  if (parts.length !== 3) {
+    throw new Error('Malformed encrypted 2FA secret.');
+  }
+  const [ivHex, tagHex, dataHex] = parts;
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    getTwoFactorCipherKey(),
+    Buffer.from(ivHex, 'hex')
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  return Buffer.concat([decipher.update(Buffer.from(dataHex, 'hex')), decipher.final()]).toString('utf8');
+}
 
 export function generateTotpSecret(byteLength = 20) {
   const bytes = crypto.randomBytes(byteLength);

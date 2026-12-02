@@ -7,6 +7,13 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET must be set before starting the API server.');
 }
+if (JWT_SECRET.length < 32) {
+  const msg = 'JWT_SECRET should be at least 32 characters long for cryptographic strength.';
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(msg);
+  }
+  console.warn(`[security:warn] ${msg}`);
+}
 
 const tokenOptions = {
   httpOnly: true,
@@ -79,12 +86,26 @@ export function verifyEmailVerifyToken(token) {
   return payload;
 }
 
+export async function revokeAllUserTokensInDb(userId) {
+  if (!userId) return;
+  await query('UPDATE users SET tokens_valid_after = NOW() WHERE id = $1', [userId]).catch(() => {});
+}
+
 export async function clearAuthCookie(res, req = null) {
   const token = req?.cookies?.sb_token;
   if (token) {
     try {
       const payload = jwt.verify(token, JWT_SECRET);
-      if (payload?.jti) await sessionStore.revokeSession(payload.jti, payload.sub);
+      if (payload?.jti) {
+        await sessionStore.revokeSession(payload.jti, payload.sub);
+        if (sessionStore.backendKind === 'memory') {
+          const expiresAt = payload.exp ? new Date(payload.exp * 1000) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+          await query(
+            'INSERT INTO revoked_tokens (jti, expires_at) VALUES ($1, $2) ON CONFLICT (jti) DO NOTHING',
+            [payload.jti, expiresAt]
+          ).catch(() => {});
+        }
+      }
     } catch {
       // Token may already be expired or invalid.
     }
@@ -115,13 +136,35 @@ export async function optionalAuth(req, _res, next) {
         req.sessionJti = null;
         return next();
       }
+    } else if (payload.jti) {
+      const revoked = await query(
+        'SELECT 1 FROM revoked_tokens WHERE jti = $1 AND expires_at > NOW() LIMIT 1',
+        [payload.jti]
+      ).catch(() => ({ rowCount: 0 }));
+      if (revoked.rowCount > 0) {
+        req.user = null;
+        req.sessionJti = null;
+        return next();
+      }
     }
 
     const result = await query(
-      'SELECT id, public_id, name, email, phone, role FROM users WHERE id = $1',
+      'SELECT id, public_id, name, email, phone, role, tokens_valid_after FROM users WHERE id = $1',
       [payload.sub]
-    );
-    req.user = result.rows[0] || null;
+    ).catch(async () => {
+      // Fallback if tokens_valid_after column has not been migrated yet
+      return query('SELECT id, public_id, name, email, phone, role FROM users WHERE id = $1', [payload.sub]);
+    });
+    const userRow = result.rows[0] || null;
+    if (userRow?.tokens_valid_after && payload.iat) {
+      const validAfterSec = Math.floor(new Date(userRow.tokens_valid_after).getTime() / 1000);
+      if (payload.iat < validAfterSec) {
+        req.user = null;
+        req.sessionJti = null;
+        return next();
+      }
+    }
+    req.user = userRow;
     req.sessionJti = payload.jti || null;
     return next();
   } catch (error) {

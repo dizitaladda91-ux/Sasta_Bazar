@@ -9,12 +9,13 @@ import cookieParser from 'cookie-parser';
 import bcrypt from 'bcryptjs';
 import { inTransaction, pool, query } from './db.js';
 import {
-  clearAuthCookie, optionalAuth, requireAdmin, requireAuth, setAuthCookie,
+  clearAuthCookie, optionalAuth, requireAdmin, requireAuth, revokeAllUserTokensInDb, setAuthCookie,
   signEmailVerifyToken, signPasswordResetToken, signTwoFactorChallenge,
   verifyEmailVerifyToken, verifyPasswordResetToken, verifyTwoFactorChallenge
 } from './middleware/auth.js';
 import {
-  buildOtpAuthUri, consumeBackupCode, generateBackupCodes, generateTotpSecret, verifyTotpCode
+  buildOtpAuthUri, consumeBackupCode, decryptTotpSecret, encryptTotpSecret,
+  generateBackupCodes, generateTotpSecret, verifyTotpCode
 } from './services/twoFactor.js';
 import { validate } from './middleware/validate.js';
 import {
@@ -26,6 +27,7 @@ import {
 import { getStripe } from './services/stripe.js';
 import { releaseStaleOrders, restoreOrderReservation, syncProductStock } from './services/orders.js';
 import { issueOrderRefund } from './services/refunds.js';
+import { recordAdminAudit } from './services/auditLog.js';
 import { processStripeEvent } from './services/stripe-webhook.js';
 import {
   sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail,
@@ -90,6 +92,22 @@ app.use('/api/admin/blog', express.json({ limit: '5mb' }), blogAdminRouter);
 
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+app.use('/api', (req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (req.path === '/webhooks/stripe' || req.path.startsWith('/cron/')) return next();
+  const originHeader = req.headers.origin || req.headers.referer;
+  if (!originHeader) return next();
+  try {
+    const requestOrigin = new URL(originHeader).origin;
+    const hostOrigin = req.headers.host ? `${req.protocol}://${req.headers.host}` : null;
+    if (allowedOrigins.includes(requestOrigin) || (hostOrigin && requestOrigin === hostOrigin)) {
+      return next();
+    }
+  } catch {
+    // Malformed Origin/Referer
+  }
+  return res.status(403).json({ success: false, message: 'Cross-site request blocked by CSRF origin check.' });
+});
 app.use('/api', generalLimiter);
 
 app.post('/api/orders', (_req, res) => res.status(410).json({
@@ -1133,8 +1151,20 @@ app.post('/api/auth/login', loginLimiter, validate({ body: loginBody }), route(a
       message: 'Enter your 6-digit authenticator code to complete sign in.'
     });
   }
+  if (rows[0].role === 'admin' && process.env.ADMIN_REQUIRE_2FA === 'true') {
+    return res.status(403).json({
+      success: false,
+      requiresTwoFactorSetup: true,
+      message: 'Administrator accounts require 2FA to be enabled. Enable 2FA from your account security settings or contact the owner.'
+    });
+  }
   await setAuthCookie(res, rows[0]);
-  res.json({ success: true, message: 'Signed in successfully!', user: safeUser(rows[0], rows[0].street == null ? null : rows[0]) });
+  res.json({
+    success: true,
+    message: 'Signed in successfully!',
+    requiresTwoFactorSetup: rows[0].role === 'admin' && !rows[0].two_factor_enabled,
+    user: safeUser(rows[0], rows[0].street == null ? null : rows[0])
+  });
 }));
 
 app.post('/api/auth/forgot-password', loginLimiter, validate({ body: forgotPasswordBody }), route(async (req, res) => {
@@ -1173,6 +1203,7 @@ app.post('/api/auth/reset-password', loginLimiter, validate({ body: resetPasswor
   const nextHash = await bcrypt.hash(newPassword, 12);
   await query('UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1', [user.id, nextHash]);
   await sessionStore.revokeAllUserSessions(user.id).catch(() => {});
+  await revokeAllUserTokensInDb(user.id);
   res.json({ success: true, message: 'Password updated successfully. You can now sign in with your new password.' });
 }));
 
@@ -1233,7 +1264,8 @@ app.post('/api/auth/2fa/verify-login', loginLimiter, route(async (req, res) => {
     return res.status(401).json({ success: false, message: '2FA is not active for this account.' });
   }
   const userRow = rows[0];
-  let valid = verifyTotpCode(userRow.two_factor_secret, code);
+  const decryptedSecret = decryptTotpSecret(userRow.two_factor_secret);
+  let valid = verifyTotpCode(decryptedSecret, code);
   if (!valid) {
     const backup = await consumeBackupCode(code, userRow.two_factor_backup_hashes || []);
     if (backup.matched) {
@@ -1261,10 +1293,11 @@ app.post('/api/auth/2fa/enable', requireAuth, route(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid 6-digit code. Check your authenticator app time and try again.' });
   }
   const { plainCodes, hashes } = await generateBackupCodes(6);
+  const encryptedSecret = encryptTotpSecret(secret);
   await query(
     `UPDATE users SET two_factor_enabled=TRUE, two_factor_secret=$2, two_factor_backup_hashes=$3, updated_at=NOW()
      WHERE id=$1`,
-    [req.user.id, secret, hashes]
+    [req.user.id, encryptedSecret, hashes]
   );
   return res.json({ success: true, message: 'Two-factor authentication enabled!', backupCodes: plainCodes });
 }));
@@ -1298,6 +1331,7 @@ app.get('/api/auth/sessions', requireAuth, route(async (req, res) => {
 
 app.post('/api/auth/logout-all', requireAuth, route(async (req, res) => {
   const revoked = await sessionStore.revokeAllUserSessions(req.user.id);
+  await revokeAllUserTokensInDb(req.user.id);
   await clearAuthCookie(res);
   res.json({ success: true, revoked, message: 'Signed out from all devices.' });
 }));
@@ -1536,6 +1570,14 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
     };
   });
   if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+  await recordAdminAudit({
+    adminId: req.user?.id,
+    action: 'order.status_updated',
+    targetType: 'order',
+    targetId: updated.orderRef,
+    details: { orderStatus, trackingNumber, courier },
+    ip: req.ip
+  });
 
   const order = await getOrder(req.validated.params.orderId);
   if (updated.statusChangedToDispatch) {
@@ -1731,6 +1773,19 @@ app.post('/api/admin/orders/:orderId/refund',
   if (result.error) {
     return res.status(result.error.status).json({ success: false, message: result.error.message });
   }
+  await recordAdminAudit({
+    adminId: req.user?.id,
+    action: 'order.refund_issued',
+    targetType: 'order',
+    targetId: req.validated.params.orderId,
+    details: {
+      refundId: result.refundId,
+      amount: req.validated.body?.amount,
+      fullyRefunded: result.fullyRefunded,
+      duplicate: result.duplicate
+    },
+    ip: req.ip
+  });
   return res.json({
     success: true,
     message: result.duplicate

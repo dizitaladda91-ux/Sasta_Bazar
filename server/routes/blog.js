@@ -472,6 +472,24 @@ router.post('/categories', route(async (req, res) => {
   return res.status(201).json({ success: true, category: rows[0] });
 }));
 
+function verifyImageMagicBytes(buffer, mimeType) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  if (mimeType === 'image/jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (mimeType === 'image/webp') {
+    return buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  if (mimeType === 'image/avif') {
+    const ftyp = buffer.subarray(4, 12).toString('ascii');
+    return ftyp === 'ftypavif' || ftyp === 'ftypavis';
+  }
+  return false;
+}
+
 router.post('/upload', route(async (req, res) => {
   const parsed = uploadSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -481,6 +499,9 @@ router.post('/upload', route(async (req, res) => {
   const { filename, mimeType, dataBase64 } = parsed.data;
   const cleanBase64 = dataBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
   const buffer = Buffer.from(cleanBase64, 'base64');
+  if (!verifyImageMagicBytes(buffer, mimeType)) {
+    return res.status(400).json({ success: false, message: 'Uploaded file signature does not match the declared image type.' });
+  }
   if (buffer.length > 4 * 1024 * 1024) {
     return res.status(413).json({ success: false, message: 'Image must be 4MB or smaller.' });
   }

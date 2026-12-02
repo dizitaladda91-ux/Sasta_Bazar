@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   buildOtpAuthUri,
   consumeBackupCode,
+  decryptTotpSecret,
+  encryptTotpSecret,
   generateBackupCodes,
   generateTotpCode,
   generateTotpSecret,
@@ -38,4 +40,14 @@ test('generates and consumes single-use backup codes', async () => {
 
   const replay = await consumeBackupCode(plainCodes[0], first.remainingHashes);
   assert.equal(replay.matched, false);
+});
+
+test('encrypts and decrypts TOTP secrets with legacy plaintext compatibility', () => {
+  process.env.JWT_SECRET = 'test-secret-key-at-least-32-characters-long';
+  const secret = 'JBSWY3DPEHPK3PXP';
+  const encrypted = encryptTotpSecret(secret);
+  assert.ok(encrypted.startsWith('enc:v1:'));
+  assert.notEqual(encrypted, secret);
+  assert.equal(decryptTotpSecret(encrypted), secret);
+  assert.equal(decryptTotpSecret(secret), secret);
 });

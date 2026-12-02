@@ -10,7 +10,7 @@ function escapeHtml(value) {
 export function renderOrderInvoiceHtml(order) {
   const currency = order.currency || '£';
   const taxRate = Number(process.env.STORE_TAX_RATE ?? 5); // 5% GST/VAT inclusive breakdown
-  const gstin = process.env.STORE_GSTIN || '27AABCS1429B1Z5';
+  const gstin = String(process.env.STORE_GSTIN || '').trim();
   const sellerName = process.env.STORE_LEGAL_NAME || 'SASTA BAZAAR - Everyday Luxury';
   const sellerAddress = process.env.STORE_ADDRESS || 'London Ethnic Fashion Hub, United Kingdom';
 
@@ -101,7 +101,7 @@ export function renderOrderInvoiceHtml(order) {
         <div class="tag">Tax Invoice / Bill of Supply</div>
         <div class="brand">${escapeHtml(sellerName)}</div>
         <p style="margin:4px 0 0;font-size:12px;color:#555555;">${escapeHtml(sellerAddress)}</p>
-        <p style="margin:2px 0 0;font-size:12px;color:#555555;">GSTIN / Tax ID: <strong>${escapeHtml(gstin)}</strong></p>
+        ${gstin ? `<p style="margin:2px 0 0;font-size:12px;color:#555555;">GSTIN / Tax ID: <strong>${escapeHtml(gstin)}</strong></p>` : ''}
       </div>
       <div class="inv-title">
         <h1>Tax Invoice</h1>

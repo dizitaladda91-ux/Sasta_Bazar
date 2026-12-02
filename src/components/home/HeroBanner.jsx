@@ -15,7 +15,7 @@ export default function HeroBanner() {
 
   return (
     <section className="overflow-hidden bg-[#fff7dc]">
-      <div className="relative isolate mx-auto flex h-[min(47.5vw,912px)] min-h-[440px] max-h-[912px] max-w-[1920px] flex-col items-center justify-end pb-6 px-4">
+      <div className="relative isolate mx-auto flex h-[min(47.5vw,912px)] min-h-[440px] max-h-[912px] max-w-[1920px] flex-col items-center justify-center px-4">
         <img
           src={heroImages[activeImage]}
           alt={`Sasta Bazaar collection banner ${activeImage + 1}`}

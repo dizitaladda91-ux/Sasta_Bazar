@@ -113,7 +113,7 @@ export default function CartPage() {
   const [loading, setLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [payment, setPayment] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState(stripePromise ? 'stripe' : 'cod');
+  const [paymentMethod, setPaymentMethod] = useState('stripe');
 
   // Customer Checkout Details
   const { user } = useAuth();
@@ -214,17 +214,12 @@ export default function CartPage() {
         return;
       }
 
-      const result = await api.createPaymentIntent(payload);
-      try {
-        sessionStorage.setItem('sb_pending_checkout', JSON.stringify({
-          orderId: result.orderId,
-          total: result.total,
-          customer
-        }));
-      } catch {
-        // Ignore sessionStorage quota/privacy errors.
+      const result = await api.createCheckoutSession(payload);
+      if (result.url) {
+        window.location.assign(result.url);
+        return;
       }
-      setPayment({ clientSecret: result.clientSecret, orderId: result.orderId, total: result.total });
+      throw new Error('Stripe Checkout URL was not returned.');
     } catch (error) {
       setCheckoutError(error.message || 'Unable to start secure checkout. Please try again.');
     } finally {
@@ -447,7 +442,6 @@ export default function CartPage() {
                       value="stripe"
                       checked={paymentMethod === 'stripe'}
                       onChange={() => setPaymentMethod('stripe')}
-                      disabled={!stripePromise}
                       className="accent-sasta-gold"
                     />
                     <span>
@@ -473,17 +467,16 @@ export default function CartPage() {
               </div>
 
               {checkoutError && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">{checkoutError}</p>}
-              {paymentMethod === 'stripe' && !stripePromise && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">Secure card payments are not configured. Choose Cash on Delivery or contact store support.</p>}
               <button
                 type="submit"
-                disabled={loading || (paymentMethod === 'stripe' && !stripePromise)}
+                disabled={loading}
                 className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Lock className="w-4 h-4" />
                 <span>
                   {loading
-                    ? (paymentMethod === 'cod' ? 'Confirming Order...' : 'Preparing Secure Payment...')
-                    : (paymentMethod === 'cod' ? `Confirm COD Order (£${grandTotal.toFixed(2)})` : 'Continue to Secure Payment')}
+                    ? (paymentMethod === 'cod' ? 'Confirming Order...' : 'Redirecting to Stripe...')
+                    : (paymentMethod === 'cod' ? `Confirm COD Order (£${grandTotal.toFixed(2)})` : `Pay Now (£${grandTotal.toFixed(2)})`)}
                 </span>
               </button>
             </form> : (

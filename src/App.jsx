@@ -18,6 +18,8 @@ import CollectionPage from './pages/CollectionPage';
 import WomensHijabPage from './pages/WomensHijabPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartPage from './pages/CartPage';
+import SuccessPage from './pages/SuccessPage';
+import CancelPage from './pages/CancelPage';
 import WishlistPage from './pages/WishlistPage';
 import SearchResultsPage from './pages/SearchResultsPage';
 import AboutPage from './pages/AboutPage';
@@ -68,6 +70,8 @@ function MainLayout() {
   else if (segments[0] === 'collection' && segments[1]) page = <CollectionPage />;
   else if (segments[0] === 'product' && segments[1]) page = <ProductDetailPage />;
   else if (pathname === '/cart') page = <CartPage />;
+  else if (pathname === '/success') page = <SuccessPage />;
+  else if (pathname === '/cancel') page = <CancelPage />;
   else if (pathname === '/wishlist') page = <WishlistPage />;
   else if (pathname === '/search') page = <SearchResultsPage />;
   else if (pathname === '/about') page = <AboutPage />;

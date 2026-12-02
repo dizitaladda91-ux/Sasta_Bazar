@@ -1,6 +1,7 @@
 import { inTransaction } from '../db.js';
 import { restoreOrderReservation } from './orders.js';
 import { sendAdminNewOrderAlert, sendOrderConfirmationEmail } from './email.js';
+import { cartStore, getCartKey } from './cartStore.js';
 
 export async function processStripeEvent(event) {
   let confirmedOrderForEmail = null;
@@ -14,11 +15,66 @@ export async function processStripeEvent(event) {
     if (!recorded.rowCount) return false;
 
     const object = event.data.object;
-    if (event.type === 'payment_intent.succeeded') {
+    if (event.type === 'checkout.session.completed') {
+      const orderRef = object.metadata?.order_ref;
+      const paymentIntentId = typeof object.payment_intent === 'string'
+        ? object.payment_intent
+        : object.payment_intent?.id || null;
+      const shippingAddr = object.shipping_details?.address;
+      const shippingName = object.shipping_details?.name || object.customer_details?.name || null;
+      const shippingLine = shippingAddr
+        ? [shippingAddr.line1, shippingAddr.line2].filter(Boolean).join(', ')
+        : null;
+
+      if (orderRef) {
+        const order = await client.query(
+          `UPDATE orders
+           SET payment_status = 'Paid',
+               order_status = 'Processing',
+               paid_at = NOW(),
+               stripe_payment_intent_id = COALESCE($2, stripe_payment_intent_id),
+               customer_name = COALESCE($3, customer_name),
+               shipping_address = COALESCE($4, shipping_address),
+               shipping_city = COALESCE($5, shipping_city),
+               shipping_postcode = COALESCE($6, shipping_postcode)
+           WHERE order_ref = $1 AND payment_status = 'Pending'
+           RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
+          [
+            orderRef,
+            paymentIntentId,
+            shippingName,
+            shippingLine,
+            shippingAddr?.city || null,
+            shippingAddr?.postal_code || null
+          ]
+        );
+        if (order.rows[0]?.coupon_id != null) {
+          await client.query('UPDATE coupons SET redemption_count=redemption_count+1 WHERE id=$1', [order.rows[0].coupon_id]);
+        }
+        if (order.rows[0]) {
+          confirmedOrderForEmail = order.rows[0];
+        }
+      }
+    } else if (event.type === 'checkout.session.expired') {
+      const orderRef = object.metadata?.order_ref;
+      if (orderRef) {
+        const order = await client.query(
+          `SELECT id FROM orders WHERE order_ref = $1 AND payment_status = 'Pending' FOR UPDATE`,
+          [orderRef]
+        );
+        if (order.rowCount) {
+          await client.query(
+            `UPDATE orders SET payment_status = 'Failed', order_status = 'Cancelled' WHERE id = $1`,
+            [order.rows[0].id]
+          );
+          await restoreOrderReservation(client, order.rows[0].id);
+        }
+      }
+    } else if (event.type === 'payment_intent.succeeded') {
       const order = await client.query(
         `UPDATE orders SET payment_status = 'Paid', order_status = 'Processing', paid_at = NOW()
          WHERE stripe_payment_intent_id = $1 AND payment_status = 'Pending'
-         RETURNING coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
+         RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
         [object.id]
       );
       if (order.rows[0]?.coupon_id != null) {
@@ -72,6 +128,9 @@ export async function processStripeEvent(event) {
   });
 
   if (confirmedOrderForEmail) {
+    if (confirmedOrderForEmail.user_id) {
+      await cartStore.clearCart(getCartKey({ userId: confirmedOrderForEmail.user_id })).catch(() => {});
+    }
     const payload = {
       orderRef: confirmedOrderForEmail.order_ref,
       customerName: confirmedOrderForEmail.customer_name,

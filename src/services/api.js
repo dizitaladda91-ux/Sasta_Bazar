@@ -38,6 +38,9 @@ export const api = {
   async createPaymentIntent(payload) {
     return request('/checkout/create-payment-intent', json('POST', payload));
   },
+  async createCheckoutSession(payload) {
+    return request('/checkout/create-checkout-session', json('POST', payload));
+  },
   async placeCodOrder(payload) {
     return request('/checkout/cod', json('POST', payload));
   },

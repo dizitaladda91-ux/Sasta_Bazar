@@ -62,17 +62,20 @@ app.use(helmet({
   strictTransportSecurity: process.env.NODE_ENV === 'production' ? undefined : false
 }));
 
-app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '100kb' }), route(async (req, res) => {
+app.post(['/api/webhooks/stripe', '/webhook/stripe'], express.raw({ type: 'application/json', limit: '100kb' }), route(async (req, res) => {
   if (!process.env.STRIPE_WEBHOOK_SECRET) {
+    console.error('[stripe:webhook] STRIPE_WEBHOOK_SECRET is not configured.');
     return res.status(503).json({ success: false, message: 'Stripe webhooks are not configured.' });
   }
   let event;
   try {
     event = getStripe().webhooks.constructEvent(req.body, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET);
-  } catch {
+  } catch (err) {
+    console.error('[stripe:webhook] Signature verification failed:', err.message);
     return res.status(400).json({ success: false, message: 'Invalid Stripe webhook signature.' });
   }
   const processed = await processStripeEvent(event);
+  console.info(`[stripe:webhook] event=${event.type} id=${event.id} processed=${processed}`);
   return res.json({ received: true, duplicate: !processed });
 }));
 
@@ -801,6 +804,116 @@ app.post('/api/checkout/create-payment-intent', checkoutLimiter, optionalAuth, v
   return res.status(201).json({
     success: true,
     clientSecret: paymentIntent.client_secret,
+    orderId: pendingOrder.orderRef,
+    total: pendingOrder.total
+  });
+}));
+
+app.post('/api/checkout/create-checkout-session', checkoutLimiter, optionalAuth, validate({ body: checkoutBody }), route(async (req, res) => {
+  const { customer, items, promoCode } = req.validated.body;
+  const stripe = getStripe();
+  const pendingOrder = await createReservedOrder({
+    req,
+    customer,
+    items,
+    promoCode,
+    paymentMethod: 'Stripe',
+    orderStatus: 'Awaiting Payment'
+  });
+
+  const siteOrigin = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').replace(/\/+$/, '');
+
+  let session;
+  try {
+    const orderRows = await query(
+      'SELECT product_title, variant_title, unit_price, quantity FROM order_items WHERE order_id=$1 ORDER BY id',
+      [pendingOrder.id]
+    );
+    const orderHeader = (await query(
+      'SELECT subtotal, shipping, discount FROM orders WHERE id=$1',
+      [pendingOrder.id]
+    )).rows[0] || {};
+
+    const hasDiscount = Number(orderHeader.discount || 0) > 0;
+    const lineItems = hasDiscount
+      ? [
+          {
+            price_data: {
+              currency: 'gbp',
+              product_data: {
+                name: `Sasta Bazaar Order ${pendingOrder.orderRef}`,
+                description: orderRows.rows.map((r) => `${r.quantity}x ${r.product_title}`).join(', ').slice(0, 450)
+              },
+              unit_amount: Math.round(pendingOrder.total * 100)
+            },
+            quantity: 1
+          }
+        ]
+      : [
+          ...orderRows.rows.map((row) => ({
+            price_data: {
+              currency: 'gbp',
+              product_data: {
+                name: row.product_title,
+                ...(row.variant_title ? { description: row.variant_title } : {})
+              },
+              unit_amount: Math.round(Number(row.unit_price) * 100)
+            },
+            quantity: Number(row.quantity)
+          })),
+          ...(Number(orderHeader.shipping || 0) > 0
+            ? [
+                {
+                  price_data: {
+                    currency: 'gbp',
+                    product_data: { name: 'Tracked Shipping (Royal Mail Tracked 48)' },
+                    unit_amount: Math.round(Number(orderHeader.shipping) * 100)
+                  },
+                  quantity: 1
+                }
+              ]
+            : [])
+        ];
+
+    session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      customer_email: customer.email,
+      shipping_address_collection: {
+        allowed_countries: ['GB', 'IN', 'US', 'CA', 'AE', 'AU', 'IE', 'FR', 'DE', 'NL', 'PK', 'BD', 'SA']
+      },
+      line_items: lineItems,
+      payment_intent_data: {
+        statement_descriptor: 'SASTA BAZAAR CLOTHING',
+        metadata: { order_ref: pendingOrder.orderRef }
+      },
+      metadata: { order_ref: pendingOrder.orderRef },
+      success_url: `${siteOrigin}/success?session_id={CHECKOUT_SESSION_ID}&orderId=${encodeURIComponent(pendingOrder.orderRef)}`,
+      cancel_url: `${siteOrigin}/cancel?orderId=${encodeURIComponent(pendingOrder.orderRef)}`
+    }, { idempotencyKey: `cs_${pendingOrder.orderRef}` });
+
+    if (session.payment_intent) {
+      await query('UPDATE orders SET stripe_payment_intent_id=$2 WHERE id=$1', [
+        pendingOrder.id,
+        typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent.id
+      ]);
+    }
+    console.info(`[stripe:checkout] Created session=${session.id} order=${pendingOrder.orderRef} total=GBP ${pendingOrder.total}`);
+  } catch (error) {
+    console.error(`[stripe:checkout] Failed for order=${pendingOrder.orderRef}:`, error.message);
+    await inTransaction(async (client) => {
+      await client.query(
+        `UPDATE orders SET payment_status='Failed', order_status='Cancelled' WHERE id=$1 AND payment_status='Pending'`,
+        [pendingOrder.id]
+      );
+      await restoreOrderReservation(client, pendingOrder.id);
+    });
+    throw error;
+  }
+
+  return res.status(201).json({
+    success: true,
+    url: session.url,
+    sessionId: session.id,
     orderId: pendingOrder.orderRef,
     total: pendingOrder.total
   });

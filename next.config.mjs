@@ -48,6 +48,11 @@ const nextConfig = {
     }
     return [{ source: '/(.*)', headers }];
   },
+  async rewrites() {
+    return [
+      { source: '/webhook/stripe', destination: '/api/webhooks/stripe' }
+    ];
+  },
   webpack(config) {
     config.resolve.alias['react-router-dom'] = path.join(root, 'src/router/compat.js');
     return config;

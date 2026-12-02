@@ -1127,6 +1127,9 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
        WHERE id=$1`,
       [row.id, orderStatus || null, trackingNumber || null, courier || null, markCodPaid]
     );
+    if (orderStatus === 'Cancelled' && row.order_status !== 'Cancelled') {
+      await restoreStock(client, row.id);
+    }
     return {
       orderRef: row.order_ref,
       customerName: row.customer_name,

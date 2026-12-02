@@ -403,13 +403,13 @@ export default function CartPage() {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">UK Postcode *</label>
+                <label className="block font-semibold mb-1">Postcode / ZIP Code *</label>
                 <input
                   type="text"
                   required
                   value={customer.postcode}
                   onChange={(e) => setCustomer({ ...customer, postcode: e.target.value })}
-                  placeholder="e.g. E1 6AN"
+                  placeholder="e.g. E1 6AN or 400001"
                   className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 outline-none focus:border-sasta-gold uppercase"
                 />
               </div>

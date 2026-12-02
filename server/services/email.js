@@ -35,7 +35,9 @@ async function sendEmail({ to, subject, html }) {
 }
 
 export async function sendOrderConfirmationEmail({ orderRef, customerName, customerEmail, total, paymentMethod = 'Stripe' }) {
-  const trackUrl = `${getSiteUrl()}/track-order?id=${encodeURIComponent(orderRef)}&email=${encodeURIComponent(customerEmail)}`;
+  const siteUrl = getSiteUrl();
+  const trackUrl = `${siteUrl}/track-order?id=${encodeURIComponent(orderRef)}&email=${encodeURIComponent(customerEmail)}`;
+  const invoiceUrl = `${siteUrl}/api/orders/${encodeURIComponent(orderRef)}/invoice?email=${encodeURIComponent(customerEmail)}`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
       <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR - Everyday Luxury</p>
@@ -43,7 +45,8 @@ export async function sendOrderConfirmationEmail({ orderRef, customerName, custo
       <p style="font-size:14px;line-height:1.6;color:#555555;">Hi ${customerName || 'Customer'},</p>
       <p style="font-size:14px;line-height:1.6;color:#555555;">Thank you for shopping with Sasta Bazaar! Your order <strong>${orderRef}</strong> (${paymentMethod}) for <strong>£${Number(total || 0).toFixed(2)}</strong> is confirmed and now being prepared.</p>
       <p style="margin:20px 0;">
-        <a href="${trackUrl}" style="display:inline-block;background:#F2C94C;color:#1F1F1F;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">Track Your Order</a>
+        <a href="${trackUrl}" style="display:inline-block;background:#F2C94C;color:#1F1F1F;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;margin-right:8px;">Track Your Order</a>
+        <a href="${invoiceUrl}" style="display:inline-block;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">Download Tax Invoice</a>
       </p>
       <p style="font-size:12px;color:#888888;margin:0;">Questions? Reply to this email or contact support@sastabazaarclothing.com.</p>
     </div>

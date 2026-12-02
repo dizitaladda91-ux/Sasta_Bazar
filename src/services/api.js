@@ -53,6 +53,14 @@ export const api = {
     const query = new URLSearchParams(params).toString();
     return request(`/admin/orders${query ? `?${query}` : ''}`);
   },
+  async getAdminInquiries(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return request(`/admin/inquiries${query ? `?${query}` : ''}`);
+  },
+  async getAdminSubscribers(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return request(`/admin/subscribers${query ? `?${query}` : ''}`);
+  },
   async updateOrderStatus(orderId, payload) { return request(`/admin/orders/${encodeURIComponent(orderId)}`, json('PATCH', payload)); },
   async refundOrder(orderId, payload = {}) {
     return request(`/admin/orders/${encodeURIComponent(orderId)}/refund`, json('POST', payload));

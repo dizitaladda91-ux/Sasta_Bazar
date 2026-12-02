@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Package,
@@ -7,38 +7,63 @@ import {
   DollarSign,
   Plus,
   Trash2,
-  CheckCircle,
-  Truck,
-  Mail,
   RefreshCw,
   ExternalLink,
   Search,
-  Filter
+  FileText,
+  Eye,
+  Download,
+  X,
+  MessageSquare,
+  Truck
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
+const COURIER_OPTIONS = [
+  'Royal Mail Tracked 48',
+  'Royal Mail Tracked 24',
+  'Evri Standard',
+  'DPD Next Day',
+  'DHL Express',
+  'Other'
+];
+
 export default function AdminDashboardPage() {
   const { user, initializing } = useAuth();
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders', 'products', 'subscribers'
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'products' | 'inquiries' | 'subscribers'
   const [stats, setStats] = useState({
     totalProducts: 0,
     totalOrders: 0,
     totalSales: 0,
     currency: '£',
     pendingOrders: 0,
-    totalSubscribers: 0
+    totalSubscribers: 0,
+    totalInquiries: 0
   });
 
   const [orders, setOrders] = useState([]);
   const [orderPage, setOrderPage] = useState(1);
   const [orderPages, setOrderPages] = useState(1);
   const [orderTotal, setOrderTotal] = useState(0);
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('All');
+
   const [products, setProducts] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [productPage, setProductPage] = useState(1);
   const [stockDrafts, setStockDrafts] = useState({});
+
+  const [inquiries, setInquiries] = useState([]);
+  const [subscribers, setSubscribers] = useState([]);
+
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState('');
   const [accessDenied, setAccessDenied] = useState(false);
+
+  // Modals
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [dispatchModal, setDispatchModal] = useState(null); // { orderId, courier, trackingNumber }
 
   // Add Product Form State
   const [newProduct, setNewProduct] = useState({
@@ -63,22 +88,29 @@ export default function AdminDashboardPage() {
 
   const showToast = (msg) => {
     setNotification(msg);
-    setTimeout(() => setNotification(''), 3000);
+    setTimeout(() => setNotification(''), 3500);
   };
 
   const fetchAdminData = async (page = orderPage) => {
     setLoading(true);
     try {
-      const statsRes = await api.getAdminStats();
+      const [statsRes, ordersRes, productsRes, inquiriesRes, subscribersRes] = await Promise.all([
+        api.getAdminStats(),
+        api.getAdminOrders({ page, limit: 20 }),
+        api.getProducts(),
+        api.getAdminInquiries({ page: 1, limit: 50 }).catch(() => ({ inquiries: [] })),
+        api.getAdminSubscribers({ page: 1, limit: 100 }).catch(() => ({ subscribers: [] }))
+      ]);
       if (statsRes.success) setStats(statsRes.stats);
-      const ordersRes = await api.getAdminOrders({ page, limit: 20 });
       if (ordersRes.success) {
         setOrders(ordersRes.orders);
         setOrderPage(ordersRes.page);
         setOrderPages(ordersRes.pages);
         setOrderTotal(ordersRes.total);
       }
-      setProducts(await api.getProducts());
+      setProducts(productsRes);
+      if (inquiriesRes?.inquiries) setInquiries(inquiriesRes.inquiries);
+      if (subscribersRes?.subscribers) setSubscribers(subscribersRes.subscribers);
     } catch (error) {
       if (error.status === 401 || error.status === 403) setAccessDenied(true);
       else showToast(error.message || 'Could not load admin data.');
@@ -87,43 +119,99 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleDispatchSubmit = async (e) => {
+    e.preventDefault();
+    if (!dispatchModal) return;
+    try {
+      await api.updateOrderStatus(dispatchModal.orderId, {
+        orderStatus: 'Dispatched',
+        trackingNumber: dispatchModal.trackingNumber.trim(),
+        courier: dispatchModal.courier.trim() || 'Royal Mail Tracked 48'
+      });
+      showToast(`Order ${dispatchModal.orderId} marked as Dispatched`);
+      setDispatchModal(null);
+      await fetchAdminData();
+    } catch (error) {
+      showToast(error.message || 'Could not dispatch order.');
+    }
+  };
+
   const handleUpdateStatus = async (orderId, newStatus) => {
-    const tracking = `RM${Math.floor(10000000 + Math.random() * 90000000)}GB`;
-    await api.updateOrderStatus(orderId, {
-      orderStatus: newStatus,
-      trackingNumber: tracking,
-      courier: 'Royal Mail Tracked 48'
-    });
-    showToast(`Order ${orderId} marked as ${newStatus}`);
-    fetchAdminData();
+    try {
+      await api.updateOrderStatus(orderId, { orderStatus: newStatus });
+      showToast(`Order ${orderId} marked as ${newStatus}`);
+      await fetchAdminData();
+      if (selectedOrder?.orderId === orderId) {
+        setSelectedOrder((prev) => (prev ? { ...prev, orderStatus: newStatus } : null));
+      }
+    } catch (error) {
+      showToast(error.message || 'Could not update order status.');
+    }
+  };
+
+  const handleCancelOrder = async (orderId) => {
+    if (!window.confirm(`Cancel order ${orderId}? Reserved stock will be restored automatically.`)) return;
+    await handleUpdateStatus(orderId, 'Cancelled');
+  };
+
+  const handleExportOrdersCsv = () => {
+    const header = ['Order ID', 'Date', 'Customer Name', 'Email', 'Phone', 'City', 'Postcode', 'Payment Method', 'Payment Status', 'Order Status', 'Total (GBP)', 'Courier', 'Tracking'];
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredOrders.map((o) => [
+      o.orderId,
+      o.createdAt ? new Date(o.createdAt).toISOString() : '',
+      o.customer?.name,
+      o.customer?.email,
+      o.customer?.phone,
+      o.customer?.city,
+      o.customer?.postcode,
+      o.paymentMethod,
+      o.paymentStatus,
+      o.orderStatus,
+      Number(o.total || 0).toFixed(2),
+      o.courier || '',
+      o.trackingNumber || ''
+    ].map(escapeCsv).join(','));
+    const csv = [header.map(escapeCsv).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sasta-bazaar-orders-page-${orderPage}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleAddProduct = async (e) => {
     e.preventDefault();
-    const payload = {
-      ...newProduct,
-      price: parseFloat(newProduct.price),
-      compareAtPrice: newProduct.compareAtPrice ? parseFloat(newProduct.compareAtPrice) : null,
-      sizes: newProduct.sizes.split(',').map(s => s.trim()),
-      images: [newProduct.images]
-    };
-
-    const res = await api.createProduct(payload);
-    if (res.success) {
-      showToast('Product created successfully!');
-      setShowAddModal(false);
-      setNewProduct({
-        title: '',
-        category: 'Ladies Collection',
-        subcategory: 'Casual Everyday Wear Suits',
-        price: '',
-        compareAtPrice: '',
-        stock: '0',
-        sizes: 'S, M, L, XL, XXL',
-        images: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448',
-        description: ''
-      });
-      fetchAdminData();
+    try {
+      const payload = {
+        ...newProduct,
+        price: parseFloat(newProduct.price),
+        compareAtPrice: newProduct.compareAtPrice ? parseFloat(newProduct.compareAtPrice) : null,
+        stock: parseInt(newProduct.stock, 10) || 0,
+        sizes: newProduct.sizes.split(',').map((s) => s.trim()).filter(Boolean),
+        images: [newProduct.images]
+      };
+      const res = await api.createProduct(payload);
+      if (res.success) {
+        showToast('Product created successfully!');
+        setShowAddModal(false);
+        setNewProduct({
+          title: '',
+          category: 'Ladies Collection',
+          subcategory: 'Casual Everyday Wear Suits',
+          price: '',
+          compareAtPrice: '',
+          stock: '0',
+          sizes: 'S, M, L, XL, XXL',
+          images: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448',
+          description: ''
+        });
+        fetchAdminData();
+      }
+    } catch (error) {
+      showToast(error.message || 'Could not create product.');
     }
   };
 
@@ -140,7 +228,7 @@ export default function AdminDashboardPage() {
     if (!Number.isInteger(stock) || stock < 0) return showToast('Stock must be a whole number of zero or more.');
     const result = await api.updateProduct(product.id, { stock });
     if (result.success) {
-      setProducts((current) => current.map((item) => item.id === product.id ? result.product : item));
+      setProducts((current) => current.map((item) => (item.id === product.id ? result.product : item)));
       showToast('Stock quantity updated.');
     }
   };
@@ -168,6 +256,37 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderStatusFilter !== 'All' && o.orderStatus !== orderStatusFilter) return false;
+      if (!q) return true;
+      return (
+        o.orderId?.toLowerCase().includes(q) ||
+        o.customer?.name?.toLowerCase().includes(q) ||
+        o.customer?.email?.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderSearch, orderStatusFilter]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return products.filter(
+      (p) => !q || p.title?.toLowerCase().includes(q) || p.handle?.toLowerCase().includes(q) || p.subcategory?.toLowerCase().includes(q)
+    );
+  }, [products, productSearch]);
+
+  const PRODUCTS_PER_PAGE = 24;
+  const productTotalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
+  const paginatedProducts = useMemo(() => {
+    const start = (productPage - 1) * PRODUCTS_PER_PAGE;
+    return filteredProducts.slice(start, start + PRODUCTS_PER_PAGE);
+  }, [filteredProducts, productPage]);
+
+  useEffect(() => {
+    setProductPage(1);
+  }, [productSearch]);
+
   if (initializing) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-sasta-muted">Checking administrator access...</div>;
   }
@@ -188,11 +307,7 @@ export default function AdminDashboardPage() {
         {/* Admin Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-sasta-border">
           <div className="flex items-center gap-4">
-            <img
-              src="/logo.png"
-              alt="SASTA BAZAAR"
-              className="h-12 w-auto object-contain"
-            />
+            <img src="/logo.png" alt="SASTA BAZAAR" className="h-12 w-auto object-contain" />
             <div>
               <span className="text-[10px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block">
                 Independent Store Controller
@@ -201,14 +316,21 @@ export default function AdminDashboardPage() {
                 Sasta Bazaar &bull; Store Admin
               </h1>
               <p className="text-xs text-sasta-muted mt-0.5">
-                Manage products, orders, inventory &amp; customers without Shopify dependency.
+                Manage orders, invoices, tracking, inventory, inquiries &amp; leads.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="/admin/blog"
+              className="inline-flex items-center gap-1.5 bg-sasta-navy text-white text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-sasta-navy-light"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Blog &amp; Product Editor</span>
+            </a>
             <button
-              onClick={fetchAdminData}
+              onClick={() => fetchAdminData()}
               className="inline-flex items-center gap-1.5 bg-white border border-sasta-border text-xs font-semibold px-3 py-2 rounded-md hover:bg-neutral-100"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -248,9 +370,7 @@ export default function AdminDashboardPage() {
               <span className="text-xs font-semibold uppercase">Total Orders</span>
               <ShoppingBag className="w-4 h-4 text-sasta-gold-dark" />
             </div>
-            <div className="text-2xl font-bold text-sasta-navy">
-              {stats.totalOrders}
-            </div>
+            <div className="text-2xl font-bold text-sasta-navy">{stats.totalOrders}</div>
             <span className="text-[11px] text-amber-700 font-medium">{stats.pendingOrders} Processing</span>
           </div>
 
@@ -259,147 +379,256 @@ export default function AdminDashboardPage() {
               <span className="text-xs font-semibold uppercase">Live Catalog</span>
               <Package className="w-4 h-4 text-blue-600" />
             </div>
-            <div className="text-2xl font-bold text-sasta-navy">
-              {stats.totalProducts}
-            </div>
+            <div className="text-2xl font-bold text-sasta-navy">{stats.totalProducts}</div>
             <span className="text-[11px] text-sasta-muted">Ethnic garments</span>
           </div>
 
           <div className="bg-white p-5 rounded-lg border border-sasta-border shadow-2xs space-y-1">
             <div className="flex items-center justify-between text-sasta-muted">
-              <span className="text-xs font-semibold uppercase">Newsletter Leads</span>
+              <span className="text-xs font-semibold uppercase">Leads &amp; Inquiries</span>
               <Users className="w-4 h-4 text-purple-600" />
             </div>
             <div className="text-2xl font-bold text-sasta-navy">
-              {stats.totalSubscribers}
+              {stats.totalSubscribers} / {stats.totalInquiries || inquiries.length}
             </div>
-            <span className="text-[11px] text-purple-600 font-medium">Active coupon users</span>
+            <span className="text-[11px] text-purple-600 font-medium">Subscribers / Inquiries</span>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-sasta-border space-x-6 text-xs font-bold uppercase tracking-wider">
+        <div className="flex flex-wrap border-b border-sasta-border gap-6 text-xs font-bold uppercase tracking-wider">
           <button
             onClick={() => setActiveTab('orders')}
             className={`pb-3 border-b-2 transition-colors ${
-              activeTab === 'orders'
-                ? 'border-sasta-navy text-sasta-navy'
-                : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+              activeTab === 'orders' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
             }`}
           >
-            Orders ({orders.length})
+            Orders ({orderTotal})
           </button>
           <button
             onClick={() => setActiveTab('products')}
             className={`pb-3 border-b-2 transition-colors ${
-              activeTab === 'products'
-                ? 'border-sasta-navy text-sasta-navy'
-                : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+              activeTab === 'products' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
             }`}
           >
             Products ({products.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('inquiries')}
+            className={`pb-3 border-b-2 transition-colors ${
+              activeTab === 'inquiries' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+            }`}
+          >
+            Inquiries ({inquiries.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('subscribers')}
+            className={`pb-3 border-b-2 transition-colors ${
+              activeTab === 'subscribers' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+            }`}
+          >
+            Subscribers ({subscribers.length})
           </button>
         </div>
 
         {/* TAB 1: ORDERS TABLE */}
         {activeTab === 'orders' && (
-          <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-sasta-yellow-cream/60 border-b border-sasta-border font-serif text-[11px] uppercase tracking-wider text-sasta-heading">
-                <tr>
-                  <th className="py-3 px-4">Order ID</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Items</th>
-                  <th className="py-3 px-4">Total</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Courier &amp; Tracking</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-sasta-border/60">
-                {orders.map((o) => (
-                  <tr key={o.orderId} className="hover:bg-neutral-50">
-                    <td className="py-3 px-4 font-bold text-sasta-navy">
-                      <Link to={`/track-order?id=${encodeURIComponent(o.orderId)}&email=${encodeURIComponent(o.customer.email)}`} className="hover:underline text-sasta-gold-dark font-extrabold flex items-center gap-1">
-                        <span>{o.orderId}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </Link>
-                    </td>
-                    <td className="py-3 px-4">
-                      <strong>{o.customer.name}</strong>
-                      <div className="text-[11px] text-sasta-muted">{o.customer.email}</div>
-                      <div className="text-[10px] text-sasta-muted">{o.customer.city}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      {o.items?.length} item(s)
-                    </td>
-                    <td className="py-3 px-4 font-bold text-sasta-heading">
-                      £{o.total?.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        o.orderStatus === 'Delivered'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : o.orderStatus === 'Dispatched'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {o.orderStatus}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-[11px]">
-                      <div>{o.courier || 'Royal Mail'}</div>
-                      <span className="font-mono text-sasta-muted">{o.trackingNumber || 'Pending'}</span>
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-1">
-                      {o.orderStatus === 'Processing' && (
-                        <button
-                          onClick={() => handleUpdateStatus(o.orderId, 'Dispatched')}
-                          className="bg-sasta-navy hover:bg-sasta-navy-light text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-2xs"
-                        >
-                          Dispatch
-                        </button>
-                      )}
-                      {o.orderStatus === 'Dispatched' && (
-                        <button
-                          onClick={() => handleUpdateStatus(o.orderId, 'Delivered')}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-2xs"
-                        >
-                          Delivered
-                        </button>
-                      )}
-                      {o.paymentStatus === 'Paid' && (
-                        <button
-                          onClick={() => handleRefund(o.orderId, Math.max(0, o.total - (o.refundedAmount || 0)))}
-                          className="bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-2xs"
-                        >
-                          Refund
-                        </button>
-                      )}
-                    </td>
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-lg border border-sasta-border">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
+                  <Search className="w-3.5 h-3.5 text-sasta-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Search Order ID, customer name or email..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-sasta-border rounded-md focus:border-sasta-gold outline-none"
+                  />
+                </div>
+                <select
+                  value={orderStatusFilter}
+                  onChange={(e) => setOrderStatusFilter(e.target.value)}
+                  className="text-xs border border-sasta-border rounded-md px-3 py-1.5 bg-white"
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Awaiting Payment">Awaiting Payment</option>
+                  <option value="Processing">Processing</option>
+                  <option value="Dispatched">Dispatched</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={handleExportOrdersCsv}
+                className="inline-flex items-center gap-1.5 border border-sasta-border bg-sasta-yellow-cream/60 hover:bg-sasta-yellow-light px-3 py-1.5 rounded-md text-xs font-semibold"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+
+            <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-sasta-yellow-cream/60 border-b border-sasta-border font-serif text-[11px] uppercase tracking-wider text-sasta-heading">
+                  <tr>
+                    <th className="py-3 px-4">Order ID</th>
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Items &amp; Payment</th>
+                    <th className="py-3 px-4">Total</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Courier &amp; Tracking</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="flex items-center justify-between gap-3 border-t border-sasta-border px-4 py-3 text-xs">
-              <span className="text-sasta-muted">{orderTotal} total orders · Page {orderPage} of {orderPages}</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={loading || orderPage <= 1}
-                  onClick={() => fetchAdminData(orderPage - 1)}
-                  className="rounded border border-sasta-border px-3 py-1.5 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={loading || orderPage >= orderPages}
-                  onClick={() => fetchAdminData(orderPage + 1)}
-                  className="rounded border border-sasta-border px-3 py-1.5 disabled:opacity-40"
-                >
-                  Next
-                </button>
+                </thead>
+                <tbody className="divide-y divide-sasta-border/60">
+                  {filteredOrders.map((o) => (
+                    <tr key={o.orderId} className="hover:bg-neutral-50">
+                      <td className="py-3 px-4 font-bold text-sasta-navy">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(o)}
+                          className="hover:underline text-sasta-gold-dark font-extrabold flex items-center gap-1"
+                        >
+                          <span>{o.orderId}</span>
+                        </button>
+                        {o.createdAt && (
+                          <div className="text-[10px] font-normal text-sasta-muted mt-0.5">
+                            {new Date(o.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <strong>{o.customer.name}</strong>
+                        <div className="text-[11px] text-sasta-muted">{o.customer.email}</div>
+                        <div className="text-[10px] text-sasta-muted">
+                          {o.customer.city} {o.customer.postcode ? `• ${o.customer.postcode}` : ''}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div>{o.items?.length || 0} item(s)</div>
+                        <div className="text-[10px] text-sasta-muted">
+                          {o.paymentMethod || 'Stripe'} •{' '}
+                          <span className={o.paymentStatus === 'Paid' ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
+                            {o.paymentStatus}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-bold text-sasta-heading">
+                        £{o.total?.toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          o.orderStatus === 'Delivered'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : o.orderStatus === 'Dispatched' || o.orderStatus === 'Shipped'
+                            ? 'bg-blue-100 text-blue-800'
+                            : o.orderStatus === 'Cancelled'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {o.orderStatus}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-[11px]">
+                        <div>{o.courier || 'Pending'}</div>
+                        <span className="font-mono text-sasta-muted">{o.trackingNumber || 'Not assigned'}</span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrder(o)}
+                            className="inline-flex items-center gap-1 border border-sasta-border bg-white hover:bg-neutral-100 text-sasta-heading text-[10px] font-bold px-2 py-1 rounded"
+                            title="View Order Details"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>View</span>
+                          </button>
+                          <a
+                            href={`/api/orders/${encodeURIComponent(o.orderId)}/invoice`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 border border-sasta-border bg-sasta-yellow-cream hover:bg-sasta-yellow-light text-sasta-heading text-[10px] font-bold px-2 py-1 rounded"
+                            title="Print / Download Tax Invoice"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>Invoice</span>
+                          </a>
+                          {o.orderStatus === 'Processing' && (
+                            <button
+                              type="button"
+                              onClick={() => setDispatchModal({
+                                orderId: o.orderId,
+                                courier: o.courier || 'Royal Mail Tracked 48',
+                                trackingNumber: o.trackingNumber || ''
+                              })}
+                              className="bg-sasta-navy hover:bg-sasta-navy-light text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-2xs"
+                            >
+                              Dispatch
+                            </button>
+                          )}
+                          {(o.orderStatus === 'Dispatched' || o.orderStatus === 'Shipped') && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStatus(o.orderId, 'Delivered')}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-2xs"
+                            >
+                              Delivered
+                            </button>
+                          )}
+                          {['Awaiting Payment', 'Processing', 'Dispatched', 'Shipped'].includes(o.orderStatus) && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelOrder(o.orderId)}
+                              className="border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                          {o.paymentStatus === 'Paid' && (
+                            <button
+                              type="button"
+                              onClick={() => handleRefund(o.orderId, Math.max(0, o.total - (o.refundedAmount || 0)))}
+                              className="bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-2xs"
+                            >
+                              Refund
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-sasta-muted">
+                        No orders match your current filter.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+              <div className="flex items-center justify-between gap-3 border-t border-sasta-border px-4 py-3 text-xs">
+                <span className="text-sasta-muted">{orderTotal} total orders &middot; Page {orderPage} of {orderPages}</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={loading || orderPage <= 1}
+                    onClick={() => fetchAdminData(orderPage - 1)}
+                    className="rounded border border-sasta-border px-3 py-1.5 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading || orderPage >= orderPages}
+                    onClick={() => fetchAdminData(orderPage + 1)}
+                    className="rounded border border-sasta-border px-3 py-1.5 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -408,8 +637,27 @@ export default function AdminDashboardPage() {
         {/* TAB 2: PRODUCTS MANAGER */}
         {activeTab === 'products' && (
           <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-lg border border-sasta-border">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-3.5 h-3.5 text-sasta-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Search products by title, handle, or subcategory..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-sasta-border rounded-md focus:border-sasta-gold outline-none"
+                />
+              </div>
+              <a
+                href="/admin/blog"
+                className="text-xs font-semibold text-sasta-gold-dark hover:underline"
+              >
+                Open Full Product Editor (Images, Badges, Categories) &rarr;
+              </a>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {products.slice(0, 24).map((p) => (
+              {paginatedProducts.map((p) => (
                 <div key={p.id} className="bg-white rounded-lg border border-sasta-border p-3 flex flex-col justify-between shadow-2xs">
                   <div className="space-y-2">
                     <img
@@ -458,6 +706,272 @@ export default function AdminDashboardPage() {
                 </div>
               ))}
             </div>
+
+            {productTotalPages > 1 && (
+              <div className="flex items-center justify-between gap-3 bg-white border border-sasta-border rounded-lg px-4 py-3 text-xs">
+                <span className="text-sasta-muted">{filteredProducts.length} products &middot; Page {productPage} of {productTotalPages}</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={productPage <= 1}
+                    onClick={() => setProductPage((p) => p - 1)}
+                    className="rounded border border-sasta-border px-3 py-1.5 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={productPage >= productTotalPages}
+                    onClick={() => setProductPage((p) => p + 1)}
+                    className="rounded border border-sasta-border px-3 py-1.5 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: INQUIRIES */}
+        {activeTab === 'inquiries' && (
+          <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-sasta-yellow-cream/60 border-b border-sasta-border font-serif text-[11px] uppercase tracking-wider text-sasta-heading">
+                <tr>
+                  <th className="py-3 px-4">ID / Type</th>
+                  <th className="py-3 px-4">Customer</th>
+                  <th className="py-3 px-4">Subject / Details</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sasta-border/60">
+                {inquiries.map((inq) => (
+                  <tr key={inq.id} className="hover:bg-neutral-50">
+                    <td className="py-3 px-4 font-mono font-bold text-sasta-navy">
+                      <div>{inq.id}</div>
+                      <span className="text-[10px] uppercase text-sasta-gold-dark">{inq.type}</span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <strong>{inq.name}</strong>
+                      <div className="text-[11px] text-sasta-muted">{inq.email}</div>
+                      {inq.phone && <div className="text-[10px] text-sasta-muted">{inq.phone}</div>}
+                    </td>
+                    <td className="py-3 px-4 max-w-md">
+                      <div className="font-semibold text-sasta-heading">{inq.subject || inq.garmentType || 'Inquiry'}</div>
+                      <p className="text-[11px] text-sasta-body mt-0.5 whitespace-pre-wrap">{inq.message || inq.details}</p>
+                      {inq.orderRef && <div className="text-[10px] text-sasta-gold-dark mt-0.5">Order: {inq.orderRef}</div>}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">
+                        {inq.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-[11px] text-sasta-muted">
+                      {inq.createdAt ? new Date(inq.createdAt).toLocaleDateString('en-GB') : '-'}
+                    </td>
+                  </tr>
+                ))}
+                {inquiries.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-sasta-muted">
+                      <MessageSquare className="w-5 h-5 mx-auto mb-1 opacity-50" />
+                      No inquiries received yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* TAB 4: SUBSCRIBERS */}
+        {activeTab === 'subscribers' && (
+          <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-sasta-yellow-cream/60 border-b border-sasta-border font-serif text-[11px] uppercase tracking-wider text-sasta-heading">
+                <tr>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-4">Coupon Code</th>
+                  <th className="py-3 px-4">Subscribed On</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sasta-border/60">
+                {subscribers.map((sub) => (
+                  <tr key={sub.id} className="hover:bg-neutral-50">
+                    <td className="py-3 px-4 font-medium text-sasta-heading">{sub.email}</td>
+                    <td className="py-3 px-4 font-mono text-sasta-gold-dark font-bold">{sub.couponCode || 'WELCOME10'}</td>
+                    <td className="py-3 px-4 text-sasta-muted">
+                      {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString('en-GB') : '-'}
+                    </td>
+                  </tr>
+                ))}
+                {subscribers.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="py-10 text-center text-sasta-muted">No newsletter subscribers yet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* ORDER DETAILS MODAL */}
+        {selectedOrder && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+            <div className="bg-white rounded-xl border border-sasta-border max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+              <div className="flex items-start justify-between border-b border-sasta-border pb-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-sasta-gold-dark">Order Details</span>
+                  <h3 className="font-serif text-xl font-bold text-sasta-navy">{selectedOrder.orderId}</h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`/api/orders/${encodeURIComponent(selectedOrder.orderId)}/invoice`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold px-3.5 py-1.5 rounded-full"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Print / PDF Invoice</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(null)}
+                    className="p-1 text-sasta-muted hover:text-sasta-heading"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="p-3.5 rounded-lg bg-sasta-yellow-cream/40 border border-sasta-border space-y-1">
+                  <p className="font-bold uppercase tracking-wider text-[10px] text-sasta-gold-dark">Customer &amp; Shipping</p>
+                  <p className="font-bold text-sasta-heading">{selectedOrder.customer?.name}</p>
+                  <p>{selectedOrder.customer?.email}</p>
+                  <p>{selectedOrder.customer?.phone || 'No phone provided'}</p>
+                  <p className="pt-1 text-sasta-body">
+                    {selectedOrder.customer?.address}, {selectedOrder.customer?.city} {selectedOrder.customer?.postcode}
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-lg bg-sasta-yellow-cream/40 border border-sasta-border space-y-1">
+                  <p className="font-bold uppercase tracking-wider text-[10px] text-sasta-gold-dark">Payment &amp; Fulfillment</p>
+                  <p>Order Status: <strong>{selectedOrder.orderStatus}</strong></p>
+                  <p>Payment: <strong>{selectedOrder.paymentMethod} ({selectedOrder.paymentStatus})</strong></p>
+                  <p>Courier: <strong>{selectedOrder.courier || 'Pending'}</strong></p>
+                  <p>Tracking: <strong className="font-mono">{selectedOrder.trackingNumber || 'Not assigned'}</strong></p>
+                  {selectedOrder.refundedAmount > 0 && (
+                    <p className="text-red-600 font-semibold">Refunded: £{Number(selectedOrder.refundedAmount).toFixed(2)}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="font-bold uppercase tracking-wider text-[10px] text-sasta-gold-dark">Ordered Items</p>
+                <div className="divide-y divide-sasta-border/60 border border-sasta-border rounded-lg">
+                  {(selectedOrder.items || []).map((item, idx) => (
+                    <div key={idx} className="p-3 flex items-center gap-3 text-xs">
+                      {item.image && (
+                        <img src={item.image} alt={item.title} className="w-12 h-14 object-cover rounded border border-sasta-border bg-neutral-100" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sasta-heading truncate">{item.title}</p>
+                        <p className="text-[11px] text-sasta-muted">
+                          {[item.size && `Size: ${item.size}`, item.color && `Color: ${item.color}`, `Qty: ${item.quantity}`].filter(Boolean).join(' • ')}
+                        </p>
+                      </div>
+                      <div className="font-bold text-sasta-navy">
+                        £{(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-sasta-border pt-3 text-xs space-y-1 max-w-xs ml-auto">
+                <div className="flex justify-between">
+                  <span className="text-sasta-muted">Subtotal:</span>
+                  <span>£{Number(selectedOrder.subtotal || 0).toFixed(2)}</span>
+                </div>
+                {Number(selectedOrder.discountAmount || 0) > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Discount ({selectedOrder.promoCode || 'PROMO'}):</span>
+                    <span>-£{Number(selectedOrder.discountAmount).toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-sasta-muted">Shipping:</span>
+                  <span>{Number(selectedOrder.shippingCost || 0) > 0 ? `£${Number(selectedOrder.shippingCost).toFixed(2)}` : 'Free'}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-sasta-navy border-t border-sasta-border pt-1.5">
+                  <span>Total:</span>
+                  <span>£{Number(selectedOrder.total || 0).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* DISPATCH ORDER MODAL (REAL COURIER & TRACKING) */}
+        {dispatchModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+            <form onSubmit={handleDispatchSubmit} className="bg-white rounded-xl border border-sasta-border max-w-md w-full p-6 space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-sasta-border pb-3">
+                <div className="flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-sasta-gold-dark" />
+                  <h3 className="font-serif text-lg font-bold text-sasta-heading">
+                    Dispatch {dispatchModal.orderId}
+                  </h3>
+                </div>
+                <button type="button" onClick={() => setDispatchModal(null)} className="text-sasta-muted hover:text-sasta-heading">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold mb-1">Courier Service *</label>
+                  <select
+                    value={dispatchModal.courier}
+                    onChange={(e) => setDispatchModal((prev) => ({ ...prev, courier: e.target.value }))}
+                    className="w-full border border-sasta-border rounded p-2 bg-white"
+                  >
+                    {COURIER_OPTIONS.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Tracking Number *</label>
+                  <input
+                    type="text"
+                    required
+                    value={dispatchModal.trackingNumber}
+                    onChange={(e) => setDispatchModal((prev) => ({ ...prev, trackingNumber: e.target.value }))}
+                    placeholder="Enter courier tracking number"
+                    className="w-full border border-sasta-border rounded p-2 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-sasta-border">
+                <button
+                  type="button"
+                  onClick={() => setDispatchModal(null)}
+                  className="px-4 py-2 border border-sasta-border rounded text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-sasta-navy hover:bg-sasta-navy-light text-white font-bold text-xs rounded"
+                >
+                  Confirm Dispatch
+                </button>
+              </div>
+            </form>
           </div>
         )}
 
@@ -552,7 +1066,14 @@ export default function AdminDashboardPage() {
                       <option>Sharara &amp; Gharara Suits</option>
                       <option>Lehenga Choli</option>
                       <option>Dresses</option>
-                      <option>Premium Jersey Hijabs</option>
+                      <option>Double Stitched</option>
+                      <option>Linen</option>
+                      <option>Jersey</option>
+                      <option>Cotton Silk</option>
+                      <option>Kids Sharara</option>
+                      <option>Kids Salwar Suit</option>
+                      <option>Kids Dresses</option>
+                      <option>Kids Lehnga</option>
                     </select>
                   </div>
                 </div>

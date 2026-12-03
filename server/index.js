@@ -946,12 +946,6 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
       customer_email: customer.email,
-      shipping_address_collection: {
-        allowed_countries: [
-          'GB', 'IN', 'US', 'CA', 'AE', 'AU', 'NZ', 'IE', 'FR', 'DE', 'NL', 'BE', 'ES', 'IT', 'PT', 'SE', 'NO', 'DK', 'CH', 'AT',
-          'PK', 'BD', 'LK', 'SA', 'QA', 'KW', 'BH', 'OM', 'SG', 'MY', 'ZA', 'NG', 'KE'
-        ]
-      },
       line_items: lineItems,
       payment_intent_data: {
         metadata: { order_ref: pendingOrder.orderRef }

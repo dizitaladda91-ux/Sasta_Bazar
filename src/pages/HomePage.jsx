@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import SEO from '../components/common/SEO';
 import SEORankingContent from '../components/common/SEORankingContent';
 import HeroBanner from '../components/home/HeroBanner';
@@ -61,13 +62,21 @@ export default function HomePage() {
       />
       <HeroBanner />
       <SignatureCollection />
-      <section className="w-full overflow-hidden bg-white">
+      <section className="relative w-full overflow-hidden bg-white">
         <img
           src="/Banner%20(2).png"
-          alt="Sasta Bazaar Featured Collection Banner"
+          alt="Elegance That Steals the Show - Sasta Bazaar Featured Collection"
           loading="lazy"
           className="block w-full aspect-[8/3] object-cover object-center"
         />
+        <div className="absolute inset-y-0 left-0 flex w-full sm:w-[62%] items-end justify-center pb-3 sm:pb-8 lg:pb-12">
+          <Link
+            to="/collection/lehenga-choli"
+            className="inline-flex min-h-9 sm:min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-5 sm:px-8 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-md transition-colors hover:bg-[#FFF3C4]"
+          >
+            Explore Now
+          </Link>
+        </div>
       </section>
       <EverydayWearSection />
       <EditorialBlocks />

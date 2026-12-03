@@ -122,7 +122,9 @@ export default function CartPage() {
     email: user?.email || '',
     phone: user?.phone || '',
     address: user?.address?.street || '',
-    city: user?.address?.city || 'London',
+    city: user?.address?.city || '',
+    region: user?.address?.region || '',
+    country: user?.address?.country || 'United Kingdom',
     postcode: user?.address?.postalCode || ''
   });
 
@@ -134,7 +136,9 @@ export default function CartPage() {
         email: prev.email || user.email || '',
         phone: prev.phone || user.phone || '',
         address: prev.address || user.address?.street || '',
-        city: prev.city || user.address?.city || 'London',
+        city: prev.city || user.address?.city || '',
+        region: prev.region || user.address?.region || '',
+        country: prev.country || user.address?.country || 'United Kingdom',
         postcode: prev.postcode || user.address?.postalCode || ''
       }));
     }
@@ -373,40 +377,82 @@ export default function CartPage() {
                   />
                 </div>
                 <div>
+                  <label className="block font-bold text-sasta-heading mb-1">Country / Region *</label>
+                  <select
+                    required
+                    value={customer.country}
+                    onChange={(e) => setCustomer({ ...customer, country: e.target.value })}
+                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading outline-none focus:border-sasta-gold"
+                  >
+                    <option value="United Kingdom">United Kingdom</option>
+                    <option value="India">India</option>
+                    <option value="United States">United States</option>
+                    <option value="Canada">Canada</option>
+                    <option value="United Arab Emirates">United Arab Emirates</option>
+                    <option value="Pakistan">Pakistan</option>
+                    <option value="Bangladesh">Bangladesh</option>
+                    <option value="Australia">Australia</option>
+                    <option value="New Zealand">New Zealand</option>
+                    <option value="Saudi Arabia">Saudi Arabia</option>
+                    <option value="Qatar">Qatar</option>
+                    <option value="Kuwait">Kuwait</option>
+                    <option value="Ireland">Ireland</option>
+                    <option value="Germany">Germany</option>
+                    <option value="France">France</option>
+                    <option value="Netherlands">Netherlands</option>
+                    <option value="Singapore">Singapore</option>
+                    <option value="Malaysia">Malaysia</option>
+                    <option value="South Africa">South Africa</option>
+                    <option value="Other">Other Country</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-sasta-heading mb-1">Street Address / Flat &amp; Building *</label>
+                <input
+                  type="text"
+                  required
+                  value={customer.address}
+                  onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
+                  placeholder="House / flat number, street, area"
+                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
                   <label className="block font-bold text-sasta-heading mb-1">City / Town *</label>
                   <input
                     type="text"
                     required
                     value={customer.city}
                     onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
-                    placeholder="e.g. London / Birmingham"
+                    placeholder="e.g. London, Mumbai, Dubai"
                     className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-sasta-heading mb-1">Street Address *</label>
-                <input
-                  type="text"
-                  required
-                  value={customer.address}
-                  onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
-                  placeholder="House number, street name"
-                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-sasta-heading mb-1">Postcode / ZIP Code *</label>
-                <input
-                  type="text"
-                  required
-                  value={customer.postcode}
-                  onChange={(e) => setCustomer({ ...customer, postcode: e.target.value })}
-                  placeholder="e.g. E1 6AN or 400001"
-                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold uppercase"
-                />
+                <div>
+                  <label className="block font-bold text-sasta-heading mb-1">State / County</label>
+                  <input
+                    type="text"
+                    value={customer.region}
+                    onChange={(e) => setCustomer({ ...customer, region: e.target.value })}
+                    placeholder="e.g. Greater London, Delhi"
+                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-sasta-heading mb-1">Postcode / ZIP Code *</label>
+                  <input
+                    type="text"
+                    required
+                    value={customer.postcode}
+                    onChange={(e) => setCustomer({ ...customer, postcode: e.target.value })}
+                    placeholder="e.g. E1 6AN, 110001"
+                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold uppercase"
+                  />
+                </div>
               </div>
 
               {/* Order Final Summary */}

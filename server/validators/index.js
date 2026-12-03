@@ -9,8 +9,10 @@ const customerSchema = z.object({
   phone: optionalText(40).default(''),
   address: z.string().trim().min(1).max(240),
   city: z.string().trim().min(1).max(100),
+  region: optionalText(100).default(''),
+  country: optionalText(80).default(''),
   postcode: z.string().trim().toUpperCase().regex(
-    /^[A-Z0-9][A-Z0-9\s-]{1,10}[A-Z0-9]$/,
+    /^[A-Z0-9][A-Z0-9\s-]{1,14}[A-Z0-9]$/,
     'Enter a valid postcode or ZIP code.'
   )
 }).strict();

@@ -751,6 +751,10 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
       }
       const shipping = subtotal >= 40 ? 0 : 3.99;
       const total = money(Math.max(0, subtotal - discount + shipping));
+      const fullShippingAddress = [customer.address, customer.region, customer.country]
+        .map((v) => String(v || '').trim())
+        .filter(Boolean)
+        .join(', ');
       const inserted = await client.query(
         `INSERT INTO orders
           (order_ref,user_id,coupon_id,customer_name,customer_email,customer_ip,customer_phone,shipping_address,shipping_city,
@@ -758,7 +762,7 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Pending',$16,'Royal Mail Tracked 48')
          RETURNING id`,
         [orderRef, req.user?.id || null, coupon?.id || null, customer.name, customer.email, customerIp, customer.phone,
-          customer.address, customer.city, customer.postcode, subtotal, shipping, discount, total, paymentMethod, orderStatus]
+          fullShippingAddress, customer.city, customer.postcode, subtotal, shipping, discount, total, paymentMethod, orderStatus]
       );
       const orderId = inserted.rows[0].id;
       if (paymentMethod === 'COD' && coupon?.id != null) {
@@ -943,11 +947,13 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
       mode: 'payment',
       customer_email: customer.email,
       shipping_address_collection: {
-        allowed_countries: ['GB', 'IN', 'US', 'CA', 'AE', 'AU', 'IE', 'FR', 'DE', 'NL', 'PK', 'BD', 'SA']
+        allowed_countries: [
+          'GB', 'IN', 'US', 'CA', 'AE', 'AU', 'NZ', 'IE', 'FR', 'DE', 'NL', 'BE', 'ES', 'IT', 'PT', 'SE', 'NO', 'DK', 'CH', 'AT',
+          'PK', 'BD', 'LK', 'SA', 'QA', 'KW', 'BH', 'OM', 'SG', 'MY', 'ZA', 'NG', 'KE'
+        ]
       },
       line_items: lineItems,
       payment_intent_data: {
-        statement_descriptor: 'SASTA BAZAAR CLOTHING',
         metadata: { order_ref: pendingOrder.orderRef }
       },
       metadata: { order_ref: pendingOrder.orderRef },

@@ -61,6 +61,14 @@ export default function HomePage() {
       />
       <HeroBanner />
       <SignatureCollection />
+      <section className="w-full overflow-hidden bg-white">
+        <img
+          src="/Banner%20(2).png"
+          alt="Sasta Bazaar Featured Collection Banner"
+          loading="lazy"
+          className="block w-full aspect-[8/3] object-cover object-center"
+        />
+      </section>
       <EverydayWearSection />
       <EditorialBlocks />
       <BestSellersCarousel />

@@ -7,7 +7,7 @@ import { useProducts } from '../../hooks/useProducts';
 export default function BestSellersCarousel() {
   const scrollContainerRef = useRef(null);
 
-  const { products } = useProducts({ filter: 'best-seller', limit: 10 });
+  const { products } = useProducts({ collection: 'scarves', limit: 12 });
 
   const scroll = (direction) => {
     if (scrollContainerRef.current) {
@@ -26,13 +26,13 @@ export default function BestSellersCarousel() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10">
           <div>
             <span className="text-[11px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block mb-1">
-              Customer Favorites
+              Everyday Modest Essentials
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-sasta-heading">
-              Best Sellers
+              Scarves &amp; Hijabs Collection
             </h2>
             <p className="text-xs sm:text-sm text-sasta-body mt-1.5">
-              Our most-loved ethnic ensembles, restocked by popular demand.
+              Explore breathable double-stitched jersey, cotton silk, and linen hijabs crafted for effortless everyday wear.
             </p>
           </div>
 

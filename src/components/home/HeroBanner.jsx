@@ -15,7 +15,7 @@ export default function HeroBanner() {
 
   return (
     <section className="overflow-hidden bg-[#fff7dc]">
-      <div className="relative isolate mx-auto flex h-[min(47.5vw,912px)] min-h-[440px] max-h-[912px] max-w-[1920px] flex-col items-center justify-center px-4">
+      <div className="relative isolate mx-auto flex h-[min(47.5vw,912px)] min-h-[440px] max-h-[912px] max-w-[1920px] flex-col items-center justify-end px-4 pb-6 sm:pb-10">
         <img
           src={heroImages[activeImage]}
           alt={`Sasta Bazaar collection banner ${activeImage + 1}`}
@@ -23,9 +23,9 @@ export default function HeroBanner() {
           fetchPriority="high"
         />
         {activeImage === 0 && (
-          <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-center px-4 text-center">
-            <div className="space-y-4 rounded-2xl bg-black/35 px-6 py-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-[2px] sm:space-y-5 sm:px-10 sm:py-7">
-              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-6xl">
+          <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
+            <div className="space-y-3 sm:space-y-4">
+              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 Elegance in Every Drape
               </h2>
               <div>
@@ -40,12 +40,12 @@ export default function HeroBanner() {
           </div>
         )}
         {activeImage === 1 && (
-          <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-center px-4 text-center">
-            <div className="space-y-3 rounded-2xl bg-black/35 px-6 py-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-[2px] sm:space-y-4 sm:px-10 sm:py-7">
-              <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:text-5xl lg:text-6xl">
+          <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
+            <div className="space-y-2.5 sm:space-y-3">
+              <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 Wrapped in Grace
               </h1>
-              <p className="text-sm font-medium text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)] sm:text-lg">
+              <p className="text-sm font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
                 Beautiful hijabs for every day
               </p>
               <div className="pt-1">
@@ -54,6 +54,43 @@ export default function HeroBanner() {
                   className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Explore Hijabs
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+        {activeImage === 2 && (
+          <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
+            <div className="space-y-2.5 sm:space-y-3">
+              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+                The Kidswear Edit
+              </h2>
+              <p className="text-sm font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
+                Dress her up in happiness
+              </p>
+              <div className="pt-1">
+                <Link
+                  to="/collection/kids-collection"
+                  className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
+                >
+                  Shop Kids
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+        {activeImage === 3 && (
+          <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
+            <div className="space-y-3 sm:space-y-4">
+              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+                Feel Beautiful. Feel Like You
+              </h2>
+              <div>
+                <Link
+                  to="/shop"
+                  className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
+                >
+                  Shop Now
                 </Link>
               </div>
             </div>

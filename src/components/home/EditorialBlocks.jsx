@@ -7,47 +7,47 @@ export default function EditorialBlocks() {
   return (
     <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border space-y-16 sm:space-y-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Block 1: Premium Cotton Wear (Image Right, Text Left) */}
+        {/* Block 1: Kids Ethnic Wear Collection (Image Right, Text Left) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center mb-16 sm:mb-24 overflow-hidden">
           <RevealOnScroll direction="left" className="lg:col-span-6 space-y-4 sm:space-y-6 order-2 lg:order-1 text-center lg:text-left">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
-              <Feather className="w-4 h-4 text-sasta-gold-dark" />
-              <span>Perfect For Every Occasion</span>
+              <Sparkles className="w-4 h-4 text-sasta-gold-dark" />
+              <span>Festive &amp; Everyday Kidswear</span>
             </div>
 
             <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-sasta-heading tracking-tight leading-tight">
-              Premium Cotton Wear
+              Kids Ethnic Wear Collection
             </h2>
 
             <p className="text-xs sm:text-sm md:text-base text-sasta-body leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Experience the perfect blend of comfort, elegance, and craftsmanship with our Premium Cotton Wear collection. Made from high-quality cotton fabrics, each piece is thoughtfully designed to provide all-day comfort while maintaining a sophisticated look.
+              Dress your little ones in timeless grace with our UK Kids Ethnic Wear collection. Thoughtfully crafted from soft, breathable fabrics with gentle inner linings, every lehenga choli, sharara set, and salwar suit keeps children comfortable from morning festivities to evening celebrations.
             </p>
 
             <p className="text-xs sm:text-sm text-sasta-body leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Featuring beautiful embroidery, timeless patterns, and versatile silhouettes, our collection is ideal for everyday wear, festive occasions, and special gatherings. Discover ethnic fashion that feels as good as it looks.
+              Featuring vibrant seasonal shades, delicate embroidery, and easy-to-wear silhouettes, our kids outfits are tailored for Eid, Diwali, weddings, and family gatherings across the UK.
             </p>
 
             <div className="pt-2">
               <Link
-                to="/collection/casual-wear"
+                to="/collection/kids-collection"
                 className="inline-flex items-center gap-2 bg-sasta-navy hover:bg-sasta-navy-light text-white text-xs font-bold uppercase tracking-widest px-8 py-3.5 rounded shadow-md transition-all group"
               >
-                <span>Discover Now</span>
+                <span>Explore Kids Collection</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </RevealOnScroll>
 
           <RevealOnScroll direction="right" delay={150} className="lg:col-span-6 order-1 lg:order-2">
-            <div className="relative aspect-[4/5] rounded-lg overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
+            <div className="relative aspect-[4/3] rounded-lg overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
               <img
-                src="https://cdn.shopify.com/s/files/1/1083/5361/8269/files/IMG_3452.jpg?v=1782585999"
-                alt="Premium Cotton Wear Collection"
+                src="/hero-kids.jpg"
+                alt="Kids Ethnic Wear Lehenga Choli and Festive Outfits UK"
                 loading="lazy"
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
               />
               <div className="absolute top-4 right-4 bg-sasta-gold text-sasta-heading text-xs font-bold px-3 py-1 uppercase tracking-wider rounded shadow-xs">
-                100% Pure Cotton
+                Soft &amp; Skin-Friendly
               </div>
             </div>
           </RevealOnScroll>

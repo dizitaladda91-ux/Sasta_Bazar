@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import SEO from '../components/common/SEO';
 import SEORankingContent from '../components/common/SEORankingContent';
 import HeroBanner from '../components/home/HeroBanner';
-import NewArrivals from '../components/home/NewArrivals';
 import SignatureCollection from '../components/home/SignatureCollection';
 import EditorialBlocks from '../components/home/EditorialBlocks';
 import BestSellersCarousel from '../components/home/BestSellersCarousel';
@@ -60,7 +59,6 @@ export default function HomePage() {
         schema={homeSchema}
       />
       <HeroBanner />
-      <NewArrivals />
       <SignatureCollection />
       <EditorialBlocks />
       <BestSellersCarousel />

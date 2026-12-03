@@ -269,7 +269,7 @@ export const SIGNATURE_COLLECTIONS = [
     id: 'casual-wear',
     title: 'Casual Wear',
     subtitle: 'Pure Cotton Comfort',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448',
+    image: '/Dress.png',
     link: '/collection/casual-wear',
     tag: 'Daily Chic'
   },
@@ -277,7 +277,7 @@ export const SIGNATURE_COLLECTIONS = [
     id: 'sharara',
     title: 'Sharara & Gharara',
     subtitle: 'Festive Twirls & Embroidery',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/8a9d93c1-7f57-4374-acdd-49962b2aebd5.jpg?v=1782834331',
+    image: '/Pre-Drapped Saree.png',
     link: '/collection/sharara-gharara-suits',
     tag: 'Wedding & Parties'
   },
@@ -285,7 +285,7 @@ export const SIGNATURE_COLLECTIONS = [
     id: 'kids-wear',
     title: 'Kids Wear',
     subtitle: 'Adorable Heritage Fits',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/81c960b0-5c23-4f4c-bd88-2b25f5b5a124.jpg?v=1782834977',
+    image: '/Kids.png',
     link: '/collection/kids-collection',
     tag: 'Mini Ethnic'
   },
@@ -293,7 +293,7 @@ export const SIGNATURE_COLLECTIONS = [
     id: 'lehenga',
     title: 'Lehenga Choli',
     subtitle: 'Timeless Royal Silhouettes',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/85338475-1595-428f-853e-2a98d857df58.jpg?v=1782836139',
+    image: '/Lehenga.png',
     link: '/collection/lehenga-choli',
     tag: 'Occasion Wear'
   },
@@ -301,7 +301,7 @@ export const SIGNATURE_COLLECTIONS = [
     id: 'salwar-suits',
     title: 'Salwar Kameez Sets',
     subtitle: 'Thread & Zarkan Work',
-    image: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/3A946126-52FC-4483-B2FA-DA3763993990.jpg?v=1782935535',
+    image: '/Suit.png',
     link: '/collection/salwar-kameez-suit-sets',
     tag: 'Best Sellers'
   }

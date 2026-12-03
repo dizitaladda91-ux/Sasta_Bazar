@@ -39,6 +39,14 @@ export default function SignatureCollection() {
                     {item.tag}
                   </span>
                 </div>
+
+                {/* Hover Shop Now Button */}
+                <div className="pointer-events-none absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/45 via-black/10 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <span className="inline-flex items-center gap-1.5 rounded bg-sasta-gold px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-md">
+                    <span>Shop Now</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
               </div>
 
               {/* Solid Card Info */}

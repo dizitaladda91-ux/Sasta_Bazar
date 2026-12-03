@@ -6,7 +6,7 @@ import RevealOnScroll from '../common/RevealOnScroll';
 export default function EditorialBlocks() {
   return (
     <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border space-y-16 sm:space-y-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-3 sm:px-5 lg:px-6">
         {/* Block 1: Kids Ethnic Wear Collection (Image Right, Text Left) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center mb-16 sm:mb-24 overflow-hidden">
           <RevealOnScroll direction="left" className="lg:col-span-6 space-y-4 sm:space-y-6 order-2 lg:order-1 text-center lg:text-left">

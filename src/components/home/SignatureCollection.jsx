@@ -8,7 +8,7 @@ export default function SignatureCollection() {
   const { content: collections } = useStorefrontContent('signature_collections');
   return (
     <section className="py-12 sm:py-16 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-3 sm:px-5 lg:px-6">
         <SectionTitle
           eyebrow="Craftsmanship &amp; Style"
           title="Our Signature Collection"
@@ -18,7 +18,7 @@ export default function SignatureCollection() {
           center={true}
         />
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5">
           {(collections || []).map((item) => (
             <Link
               key={item.id}

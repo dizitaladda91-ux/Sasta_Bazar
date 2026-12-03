@@ -22,7 +22,7 @@ export default function BestSellersCarousel() {
 
   return (
     <section className="py-12 sm:py-16 bg-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-3 sm:px-5 lg:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10">
           <div>
             <span className="text-[11px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block mb-1">
@@ -64,7 +64,7 @@ export default function BestSellersCarousel() {
           {products.map((product) => (
             <div
               key={product.id}
-              className="shrink-0 w-[240px] sm:w-[280px] snap-start"
+              className="shrink-0 w-[260px] sm:w-[300px] lg:w-[320px] snap-start"
             >
               <ProductCard product={product} />
             </div>

@@ -884,7 +884,8 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, optionalAuth,
     orderStatus: 'Awaiting Payment'
   });
 
-  const siteOrigin = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').replace(/\/+$/, '');
+  const rawSiteOrigin = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').trim().replace(/\/+$/, '');
+  const siteOrigin = /^https?:\/\//i.test(rawSiteOrigin) ? rawSiteOrigin : `https://${rawSiteOrigin}`;
 
   let session;
   try {
@@ -1358,6 +1359,15 @@ app.post('/api/auth/logout-all', requireAuth, route(async (req, res) => {
   await revokeAllUserTokensInDb(req.user.id);
   await clearAuthCookie(res);
   res.json({ success: true, revoked, message: 'Signed out from all devices.' });
+}));
+
+app.get('/api/auth/session', optionalAuth, route(async (req, res) => {
+  if (!req.user) {
+    return res.json({ success: true, authenticated: false, user: null });
+  }
+  const { rows } = await userWithAddressById(req.user.id);
+  if (!rows.length) return res.json({ success: true, authenticated: false, user: null });
+  return res.json({ success: true, authenticated: true, user: safeUser(rows[0], rows[0].street == null ? null : rows[0]) });
 }));
 
 app.get('/api/auth/me', requireAuth, route(async (req, res) => {
@@ -1908,8 +1918,9 @@ app.delete('/api/admin/reviews/:id', validate({ params: productIdParams }), rout
 
 app.use((error, _req, res, _next) => {
   console.error('API request failed:', error);
-  const status = error.status || 500;
-  const message = status < 500
+  const isStripeError = typeof error?.type === 'string' && error.type.startsWith('Stripe');
+  const status = error.status || error.statusCode || 500;
+  const message = status < 500 || isStripeError
     ? error.message
     : process.env.NODE_ENV === 'production' ? 'Internal server error' : error.message;
   res.status(status).json({ success: false, message });

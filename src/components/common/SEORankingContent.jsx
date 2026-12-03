@@ -9,18 +9,33 @@ export default function SEORankingContent() {
   return (
     <section className="bg-sasta-yellow-cream/50 border-t border-sasta-border py-12 sm:py-16 text-sasta-body overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll direction="left" className="flex items-center gap-2 mb-4 text-sasta-navy">
-          <BookOpen className="w-5 h-5 text-sasta-gold-dark" />
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-sasta-heading">
-            Sasta Bazaar &bull; Everyday Luxury Ethnic Fashion in the UK
-          </h2>
-        </RevealOnScroll>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-10">
+          <div className="lg:col-span-7 space-y-4">
+            <RevealOnScroll direction="left" className="flex items-center gap-2 text-sasta-navy">
+              <BookOpen className="w-5 h-5 shrink-0 text-sasta-gold-dark" />
+              <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold text-sasta-heading">
+                Sasta Bazaar &bull; Everyday Luxury Ethnic Fashion in the UK
+              </h2>
+            </RevealOnScroll>
 
-        <RevealOnScroll direction="up" delay={80}>
-          <p className="text-xs sm:text-sm leading-relaxed text-sasta-body mb-6">
-            Welcome to <strong>SASTA BAZAAR</strong>, the premier online destination for <strong>Pakistani suits in the UK</strong>, <strong>Indian ethnic wear in London</strong>, and modern modest fashion. We deliver everyday luxury directly to your doorstep across England, Scotland, Wales, and Northern Ireland in British Pounds (GBP £). Discover ready-to-wear Salwar Kameez, Embroidered Sharara Sets, Chickenkari Kurta Pant sets, and breathable Jersey Hijabs crafted for timeless comfort.
-          </p>
-        </RevealOnScroll>
+            <RevealOnScroll direction="up" delay={80}>
+              <p className="text-xs sm:text-sm leading-relaxed text-sasta-body">
+                Welcome to <strong>SASTA BAZAAR</strong>, the premier online destination for <strong>Pakistani suits in the UK</strong>, <strong>Indian ethnic wear in London</strong>, and modern modest fashion. We deliver everyday luxury directly to your doorstep across England, Scotland, Wales, and Northern Ireland in British Pounds (GBP £). Discover ready-to-wear Salwar Kameez, Embroidered Sharara Sets, Chickenkari Kurta Pant sets, and breathable Jersey Hijabs crafted for timeless comfort.
+              </p>
+            </RevealOnScroll>
+          </div>
+
+          <RevealOnScroll direction="right" delay={120} className="lg:col-span-5">
+            <div className="aspect-[8/3] rounded-xl overflow-hidden border-2 border-white shadow-md bg-neutral-100">
+              <img
+                src="/1.png"
+                alt="Sasta Bazaar Everyday Luxury Ethnic Fashion in the UK"
+                loading="lazy"
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
+          </RevealOnScroll>
+        </div>
 
         {/* SEO Rich Content Grid */}
         <div className={`grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 text-xs sm:text-sm leading-relaxed transition-all duration-300 ${expanded ? 'block' : 'line-clamp-4 md:line-clamp-none'}`}>

@@ -335,97 +335,97 @@ export default function CartPage() {
               )}
             </div>
 
-            {!payment ? <form onSubmit={handlePlaceOrder} className="space-y-4 text-xs">
+            {!payment ? <form onSubmit={handlePlaceOrder} className="space-y-4 text-xs sm:text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold mb-1">Full Name *</label>
+                  <label className="block font-bold text-sasta-heading mb-1">Full Name *</label>
                   <input
                     type="text"
                     required
                     value={customer.name}
                     onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
                     placeholder="e.g. Fatima Khan"
-                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 outline-none focus:border-sasta-gold"
+                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Email Address *</label>
+                  <label className="block font-bold text-sasta-heading mb-1">Email Address *</label>
                   <input
                     type="email"
                     required
                     value={customer.email}
                     onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
                     placeholder="name@example.co.uk"
-                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 outline-none focus:border-sasta-gold"
+                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold mb-1">Mobile / Telephone</label>
+                  <label className="block font-bold text-sasta-heading mb-1">Mobile / Telephone</label>
                   <PhoneInput
                     value={customer.phone}
                     onChange={(phone) => setCustomer({ ...customer, phone })}
                     placeholder="Enter phone number"
-                    inputClassName="py-2 text-xs bg-sasta-yellow-cream/30"
-                    selectClassName="py-2 text-xs bg-sasta-yellow-cream/60"
+                    inputClassName="py-2 text-xs sm:text-sm font-semibold text-sasta-heading bg-sasta-yellow-cream/30"
+                    selectClassName="py-2 text-xs sm:text-sm font-semibold text-sasta-heading bg-sasta-yellow-cream/60"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">City / Town *</label>
+                  <label className="block font-bold text-sasta-heading mb-1">City / Town *</label>
                   <input
                     type="text"
                     required
                     value={customer.city}
                     onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
                     placeholder="e.g. London / Birmingham"
-                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 outline-none focus:border-sasta-gold"
+                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Street Address *</label>
+                <label className="block font-bold text-sasta-heading mb-1">Street Address *</label>
                 <input
                   type="text"
                   required
                   value={customer.address}
                   onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
                   placeholder="House number, street name"
-                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 outline-none focus:border-sasta-gold"
+                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Postcode / ZIP Code *</label>
+                <label className="block font-bold text-sasta-heading mb-1">Postcode / ZIP Code *</label>
                 <input
                   type="text"
                   required
                   value={customer.postcode}
                   onChange={(e) => setCustomer({ ...customer, postcode: e.target.value })}
                   placeholder="e.g. E1 6AN or 400001"
-                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 outline-none focus:border-sasta-gold uppercase"
+                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold uppercase"
                 />
               </div>
 
               {/* Order Final Summary */}
-              <div className="p-4 bg-sasta-yellow-cream/70 rounded-lg border border-sasta-border space-y-1.5 pt-3">
+              <div className="p-4 bg-sasta-yellow-cream/70 rounded-lg border border-sasta-border space-y-1.5 pt-3 font-semibold text-sasta-heading">
                 <div className="flex justify-between">
                   <span>Items Total ({cartItems.length}):</span>
-                  <span>£{subtotal.toFixed(2)}</span>
+                  <span className="font-bold">£{subtotal.toFixed(2)}</span>
                 </div>
                 {discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-semibold">
+                  <div className="flex justify-between text-emerald-700 font-bold">
                     <span>Discount (WELCOME10):</span>
                     <span>-£{discountAmount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Tracked UK Shipping:</span>
-                  <span>{shippingCost === 0 ? 'FREE' : `£${shippingCost.toFixed(2)}`}</span>
+                  <span className="font-bold">{shippingCost === 0 ? 'FREE' : `£${shippingCost.toFixed(2)}`}</span>
                 </div>
-                <div className="flex justify-between font-bold text-sm text-sasta-heading pt-2 border-t border-sasta-border">
+                <div className="flex justify-between font-extrabold text-sm sm:text-base text-sasta-heading pt-2 border-t border-sasta-border">
                   <span>Total to Pay:</span>
                   <span>£{grandTotal.toFixed(2)}</span>
                 </div>
@@ -433,7 +433,7 @@ export default function CartPage() {
 
               {/* Payment Method Selector */}
               <div className="space-y-2">
-                <label className="block font-semibold">Payment Method *</label>
+                <label className="block font-bold text-sasta-heading">Payment Method *</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className={`flex items-center gap-2.5 rounded-lg border p-3 cursor-pointer transition-colors ${paymentMethod === 'stripe' ? 'border-sasta-gold bg-sasta-yellow-cream' : 'border-sasta-border bg-white'}`}>
                     <input
@@ -445,8 +445,8 @@ export default function CartPage() {
                       className="accent-sasta-gold"
                     />
                     <span>
-                      <strong className="block text-sasta-heading">Pay Online (Stripe)</strong>
-                      <span className="text-[11px] text-sasta-muted">Card, Apple Pay, Google Pay</span>
+                      <strong className="block text-sasta-heading font-bold">Pay Online (Stripe)</strong>
+                      <span className="text-[11px] font-semibold text-sasta-body">Card, Apple Pay, Google Pay</span>
                     </span>
                   </label>
                   <label className={`flex items-center gap-2.5 rounded-lg border p-3 cursor-pointer transition-colors ${paymentMethod === 'cod' ? 'border-sasta-gold bg-sasta-yellow-cream' : 'border-sasta-border bg-white'}`}>
@@ -459,8 +459,8 @@ export default function CartPage() {
                       className="accent-sasta-gold"
                     />
                     <span>
-                      <strong className="block text-sasta-heading">Cash on Delivery (COD)</strong>
-                      <span className="text-[11px] text-sasta-muted">Pay when your parcel arrives</span>
+                      <strong className="block text-sasta-heading font-bold">Cash on Delivery (COD)</strong>
+                      <span className="text-[11px] font-semibold text-sasta-body">Pay when your parcel arrives</span>
                     </span>
                   </label>
                 </div>

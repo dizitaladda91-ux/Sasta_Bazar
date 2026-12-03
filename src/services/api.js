@@ -96,6 +96,7 @@ export const api = {
   async setup2fa() { return request('/auth/2fa/setup', { method: 'POST' }); },
   async enable2fa(payload) { return request('/auth/2fa/enable', json('POST', payload)); },
   async disable2fa(payload) { return request('/auth/2fa/disable', json('POST', payload)); },
+  async getSession() { return request('/auth/session'); },
   async getMe() { return request('/auth/me'); },
   async logout() { return request('/auth/logout', { method: 'POST' }); },
   async getUserOrders() {

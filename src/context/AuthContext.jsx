@@ -11,9 +11,9 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    api.getMe()
+    api.getSession()
       .then((response) => {
-        if (active) setUser(response.user);
+        if (active) setUser(response.user || null);
       })
       .catch((error) => {
         if (!active) return;

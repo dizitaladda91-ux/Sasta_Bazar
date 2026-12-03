@@ -42,9 +42,9 @@ export default function HeroBanner() {
         {activeImage === 1 && (
           <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
             <div className="space-y-2.5 sm:space-y-3">
-              <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 Wrapped in Grace
-              </h1>
+              </h2>
               <p className="text-sm font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
                 Beautiful hijabs for every day
               </p>

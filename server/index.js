@@ -945,6 +945,7 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
 
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      managed_payments: { enabled: false },
       customer_email: customer.email,
       line_items: lineItems,
       payment_intent_data: {

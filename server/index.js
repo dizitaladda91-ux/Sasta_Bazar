@@ -44,7 +44,8 @@ import { calculateCouponDiscount, hasCouponUsageAvailable } from './services/cou
 import { getReservationLockKeys, hasReservationCapacity } from './services/reservationRules.js';
 import { assertOrderStatusTransition } from './services/orderStatusRules.js';
 import {
-  assertTopLevelStockAllowed, getIncomingVariants, replaceProductVariants, sortCheckoutItems
+  assertTopLevelStockAllowed, getIncomingVariants, isScarfOrHijabProduct,
+  replaceProductVariants, sortCheckoutItems
 } from './services/productRules.js';
 import { requireCronSecret } from './middleware/cronAuth.js';
 import {
@@ -210,7 +211,14 @@ async function getProducts(where = '', values = [], orderBy = '', pagination = n
       primaryImage: row.primary_image,
       hoverImage: row.hover_image,
       isActive: row.is_active,
-      sizes: row.sizes.length ? row.sizes : productVariants.map((variant) => variant.size).filter(Boolean),
+      sizes: isScarfOrHijabProduct({
+        category: row.category_name,
+        subcategory: row.subcategory || row.subcategory_name,
+        collectionSlug: row.collection_slug,
+        title: row.title
+      })
+        ? []
+        : (row.sizes.length ? row.sizes : productVariants.map((variant) => variant.size).filter(Boolean)),
       colors: row.colors.length ? row.colors : productVariants.map((variant) => variant.color).filter(Boolean),
       vendor: row.vendor,
       isBestSeller: row.is_best_seller,
@@ -331,9 +339,17 @@ async function createProduct(client, input) {
     ? input.images
     : ['https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448'];
   const colors = Array.isArray(input.colors) ? input.colors : [];
-  const sizes = Array.isArray(input.sizes) && input.sizes.length
-    ? input.sizes
-    : colors.length ? [] : ['S', 'M', 'L', 'XL', 'XXL'];
+  const isScarf = isScarfOrHijabProduct({
+    category: input.category,
+    subcategory,
+    collectionSlug: parentSlug,
+    title: input.title
+  });
+  const sizes = isScarf
+    ? []
+    : Array.isArray(input.sizes) && input.sizes.length
+      ? input.sizes
+      : colors.length ? [] : ['S', 'M', 'L', 'XL', 'XXL'];
   const handle = input.handle || `${slugify(input.title)}-${Date.now()}`;
   const result = await client.query(
     `INSERT INTO products
@@ -663,7 +679,7 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
           throw Object.assign(new Error('A product in your bag is unavailable.'), { status: 409 });
         }
         const product = productResult.rows[0];
-        const variantResult = item.variantId == null
+        let variantResult = item.variantId == null
           ? await client.query(
               `SELECT id, title, size, color, stock, is_available, price
                FROM variants WHERE product_id=$1 AND COALESCE(size,'')=$2 AND COALESCE(color,'')=$3
@@ -675,6 +691,14 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
                FROM variants WHERE product_id=$1 AND (external_id=$2 OR id::text=$2) FOR UPDATE`,
               [product.id, String(item.variantId)]
             );
+        if (!variantResult.rowCount && item.variantId == null && !item.size) {
+          variantResult = await client.query(
+            `SELECT id, title, size, color, stock, is_available, price
+             FROM variants WHERE product_id=$1 AND COALESCE(color,'')=$2
+             ORDER BY is_available DESC, stock DESC, id ASC LIMIT 1 FOR UPDATE`,
+            [product.id, item.color || '']
+          );
+        }
         if (!variantResult.rowCount) {
           throw Object.assign(new Error('A selected product option is no longer available.'), { status: 409 });
         }

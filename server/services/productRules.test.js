@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  assertTopLevelStockAllowed, getIncomingVariants, replaceProductVariants, sortCheckoutItems
+  assertTopLevelStockAllowed, getIncomingVariants, isScarfOrHijabProduct,
+  replaceProductVariants, sortCheckoutItems
 } from './productRules.js';
 
 test('rejects top-level stock for products with multiple variants', () => {
@@ -19,6 +20,18 @@ test('allows top-level stock when a product has at most one variant', () => {
 test('counts generated variants when validating top-level stock', () => {
   const variants = getIncomingVariants({ sizes: ['S', 'M'], colors: ['Black', 'Blue'] }, 10, null);
   assert.equal(variants.length, 4);
+});
+
+test('strips sizes from scarf and hijab products', () => {
+  assert.equal(isScarfOrHijabProduct({ collectionSlug: 'scarves', title: 'Premium Jersey Hijab' }), true);
+  assert.equal(isScarfOrHijabProduct({ category: "Women's Suits", title: 'Embroidered Lawn Suit' }), false);
+  const variants = getIncomingVariants(
+    { category: 'Scarves & Hijabs', title: 'Premium Jersey Hijab', sizes: ['S', 'M', 'L'], colors: ['Black', 'Dusty Pink'] },
+    2.99,
+    5.99
+  );
+  assert.equal(variants.length, 2);
+  assert.ok(variants.every((v) => !v.size));
 });
 
 test('upserts matching variants without deleting IDs and deactivates omitted variants', async () => {

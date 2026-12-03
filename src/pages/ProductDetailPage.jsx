@@ -50,20 +50,27 @@ export default function ProductDetailPage() {
 
   const isFavorited = product ? isInWishlist(product.id) : false;
   const availableStock = product?.stock ?? 0;
+  const isScarfProduct = useMemo(() => {
+    if (!product) return false;
+    const text = [product.collectionSlug, product.category, product.subcategory, product.title].filter(Boolean).join(' ');
+    return product.collectionSlug === 'scarves' || /\b(scarf|scarves|hijab|hijabs|shawl|shawls|stole|stoles)\b/i.test(text);
+  }, [product]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     setSelectedImage(0);
     setQuantity(1);
     if (!product) return;
-    if (product.sizes && product.sizes.length > 0) {
+    if (!isScarfProduct && product.sizes && product.sizes.length > 0) {
       setSelectedSize(product.sizes[0]);
+    } else {
+      setSelectedSize('');
     }
     if (product.colors && product.colors.length > 0) {
       setSelectedColor(product.colors[0]);
     }
     document.title = `${product.title} | SASTA BAZAAR`;
-  }, [product]);
+  }, [product, isScarfProduct]);
 
   // Related products from the same category
   const relatedProducts = useMemo(() => {
@@ -207,7 +214,7 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Size Selector */}
-            {product.sizes && product.sizes.length > 0 && (
+            {!isScarfProduct && product.sizes && product.sizes.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-sasta-border">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-sasta-heading uppercase tracking-wider">

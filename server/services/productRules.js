@@ -1,8 +1,28 @@
+export function isScarfOrHijabProduct(input = {}) {
+  const haystack = [
+    input.collectionSlug,
+    input.collection_slug,
+    input.category,
+    input.category_name,
+    input.subcategory,
+    input.subcategory_name,
+    input.title
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return input.collectionSlug === 'scarves'
+    || input.collection_slug === 'scarves'
+    || /\b(scarf|scarves|hijab|hijabs|shawl|shawls|stole|stoles)\b/i.test(haystack);
+}
+
 export function getIncomingVariants(input, price, compareAtPrice) {
   const colors = Array.isArray(input.colors) ? input.colors : [];
-  const sizes = Array.isArray(input.sizes) && input.sizes.length
-    ? input.sizes
-    : colors.length ? [] : ['S', 'M', 'L', 'XL', 'XXL'];
+  const isScarf = isScarfOrHijabProduct(input);
+  const sizes = isScarf
+    ? []
+    : Array.isArray(input.sizes) && input.sizes.length
+      ? input.sizes
+      : colors.length ? [] : ['S', 'M', 'L', 'XL', 'XXL'];
 
   if (Array.isArray(input.variants) && input.variants.length) return input.variants;
   if (sizes.length && colors.length) {

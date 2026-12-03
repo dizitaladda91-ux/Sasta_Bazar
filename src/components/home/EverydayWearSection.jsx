@@ -6,8 +6,8 @@ import { useProducts } from '../../hooks/useProducts';
 
 export default function EverydayWearSection() {
   const scrollContainerRef = useRef(null);
-  const { products, loading } = useProducts({ collection: 'casual-wear', limit: 5 });
-  const displayProducts = (products || []).slice(0, 5);
+  const { products, loading } = useProducts({ collection: 'casual-wear', limit: 4 });
+  const displayProducts = (products || []).slice(0, 4);
 
   const scroll = (direction) => {
     if (!scrollContainerRef.current) return;
@@ -68,7 +68,7 @@ export default function EverydayWearSection() {
 
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:pb-0"
+          className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {displayProducts.map((product) => (

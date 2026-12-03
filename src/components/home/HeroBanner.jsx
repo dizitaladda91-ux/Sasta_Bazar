@@ -15,23 +15,27 @@ export default function HeroBanner() {
 
   return (
     <section className="overflow-hidden bg-[#fff7dc]">
-      <div className="relative isolate mx-auto flex aspect-[8/3] min-h-[260px] sm:min-h-[340px] max-h-[600px] max-w-[1600px] flex-col items-center justify-end px-4 pb-5 sm:pb-8">
+      <div className="relative isolate mx-auto flex aspect-[8/3] min-h-[200px] sm:min-h-0 max-h-[540px] max-w-[1440px] flex-col items-center justify-end px-4 pb-5 sm:pb-8">
         <img
           src={heroImages[activeImage]}
           alt={`Sasta Bazaar collection banner ${activeImage + 1}`}
           className="absolute inset-0 h-full w-full object-cover object-center"
+          style={{ imageRendering: '-webkit-optimize-contrast' }}
           fetchPriority="high"
         />
         {activeImage === 0 && (
           <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+            <div className="space-y-2 sm:space-y-3">
+              <h2 className="font-serif text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 Elegance in Every Drape
               </h2>
-              <div>
+              <p className="text-xs font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
+                Timeless embroidered ensembles crafted for everyday luxury
+              </p>
+              <div className="pt-1">
                 <Link
                   to="/shop"
-                  className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
+                  className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Explore Collection
                 </Link>
@@ -41,17 +45,17 @@ export default function HeroBanner() {
         )}
         {activeImage === 1 && (
           <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
-            <div className="space-y-2.5 sm:space-y-3">
-              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+            <div className="space-y-2 sm:space-y-3">
+              <h2 className="font-serif text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 Wrapped in Grace
               </h2>
-              <p className="text-sm font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
+              <p className="text-xs font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
                 Beautiful hijabs for every day
               </p>
               <div className="pt-1">
                 <Link
                   to="/womens-hijab"
-                  className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
+                  className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Explore Hijabs
                 </Link>
@@ -61,17 +65,17 @@ export default function HeroBanner() {
         )}
         {activeImage === 2 && (
           <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
-            <div className="space-y-2.5 sm:space-y-3">
-              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+            <div className="space-y-2 sm:space-y-3">
+              <h2 className="font-serif text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 The Kidswear Edit
               </h2>
-              <p className="text-sm font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
+              <p className="text-xs font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
                 Dress her up in happiness
               </p>
               <div className="pt-1">
                 <Link
                   to="/collection/kids-collection"
-                  className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
+                  className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Shop Kids
                 </Link>
@@ -81,14 +85,17 @@ export default function HeroBanner() {
         )}
         {activeImage === 3 && (
           <div className="relative z-20 flex w-full max-w-3xl flex-col items-center justify-end text-center">
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+            <div className="space-y-2 sm:space-y-3">
+              <h2 className="font-serif text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 Feel Beautiful. Feel Like You
               </h2>
-              <div>
+              <p className="text-xs font-medium text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.55)] sm:text-lg">
+                Graceful silhouettes made for every celebration
+              </p>
+              <div className="pt-1">
                 <Link
                   to="/shop"
-                  className="inline-flex min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-7 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
+                  className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Shop Now
                 </Link>

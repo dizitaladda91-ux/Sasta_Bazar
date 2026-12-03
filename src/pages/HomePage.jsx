@@ -3,6 +3,7 @@ import SEO from '../components/common/SEO';
 import SEORankingContent from '../components/common/SEORankingContent';
 import HeroBanner from '../components/home/HeroBanner';
 import SignatureCollection from '../components/home/SignatureCollection';
+import EverydayWearSection from '../components/home/EverydayWearSection';
 import EditorialBlocks from '../components/home/EditorialBlocks';
 import BestSellersCarousel from '../components/home/BestSellersCarousel';
 import CustomerReviews from '../components/home/CustomerReviews';
@@ -60,6 +61,7 @@ export default function HomePage() {
       />
       <HeroBanner />
       <SignatureCollection />
+      <EverydayWearSection />
       <EditorialBlocks />
       <BestSellersCarousel />
       <CustomerReviews />

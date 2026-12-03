@@ -14,8 +14,8 @@ export default function HeroBanner() {
   }, []);
 
   return (
-    <section className="overflow-hidden bg-[#fff7dc]">
-      <div className="relative isolate mx-auto flex aspect-[8/3] min-h-[200px] sm:min-h-0 max-h-[540px] max-w-[1440px] flex-col items-center justify-end px-4 pb-5 sm:pb-8">
+    <section className="overflow-hidden bg-white">
+      <div className="relative isolate flex w-full aspect-[8/3] min-h-[200px] sm:min-h-0 max-h-[600px] flex-col items-center justify-end px-4 pb-5 sm:pb-8">
         <img
           src={heroImages[activeImage]}
           alt={`Sasta Bazaar collection banner ${activeImage + 1}`}
@@ -112,8 +112,8 @@ export default function HeroBanner() {
             aria-label={`Show banner ${index + 1}`}
             aria-pressed={activeImage === index}
             onClick={() => setActiveImage(index)}
-            className={`h-2.5 rounded-full transition-all ${
-              activeImage === index ? 'w-7 bg-[#1b2340]' : 'w-2.5 bg-[#1b2340]/25 hover:bg-[#c9981a]'
+            className={`h-2.5 w-2.5 rounded-full transition-all ${
+              activeImage === index ? 'bg-[#1b2340] scale-110' : 'bg-[#1b2340]/25 hover:bg-[#c9981a]'
             }`}
           />
         ))}

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useRef } from 'react';
 import { ENV } from '../config/env';
 import { getProductImageSet } from '../data/imageCatalog';
 import { api } from '../services/api';
@@ -31,8 +31,9 @@ function normalizeCartItem(item) {
 
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState(() => {
+    if (typeof window === 'undefined') return [];
     try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      const saved = window.localStorage.getItem(CART_STORAGE_KEY);
       return saved ? JSON.parse(saved).map(normalizeCartItem) : [];
     } catch (e) {
       console.error('Failed to parse cart from localStorage', e);
@@ -156,10 +157,10 @@ export function CartProvider({ children }) {
     api.removeCartItem(itemKey).catch(() => {});
   };
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCartItems([]);
     api.clearServerCart().catch(() => {});
-  };
+  }, []);
 
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const totalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);

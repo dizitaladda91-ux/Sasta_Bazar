@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, ShoppingBag, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -8,11 +8,15 @@ export default function SuccessPage() {
   const orderId = searchParams.get('orderId') || '';
   const sessionId = searchParams.get('session_id') || '';
   const { clearCart } = useCart();
+  const didClearRef = useRef(false);
 
   useEffect(() => {
     document.title = 'Order Confirmed | SASTA BAZAAR - Everyday Luxury';
     window.scrollTo(0, 0);
-    clearCart();
+    if (!didClearRef.current) {
+      didClearRef.current = true;
+      clearCart();
+    }
   }, [clearCart]);
 
   return (

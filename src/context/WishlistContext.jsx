@@ -7,8 +7,9 @@ const WISHLIST_STORAGE_KEY = 'sasta_bazaar_wishlist_v1';
 
 export function WishlistProvider({ children }) {
   const [wishlistItems, setWishlistItems] = useState(() => {
+    if (typeof window === 'undefined') return [];
     try {
-      const saved = localStorage.getItem(WISHLIST_STORAGE_KEY);
+      const saved = window.localStorage.getItem(WISHLIST_STORAGE_KEY);
       return saved ? JSON.parse(saved).map((item) => {
         const validImage = item.image && !String(item.image).includes('product-placeholder') ? item.image : '';
         return {

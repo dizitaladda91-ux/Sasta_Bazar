@@ -271,7 +271,7 @@ async function getOrder(orderId) {
   const itemRows = await query(
     `SELECT item.id, item.order_id, item.product_id, item.variant_id, item.product_title, item.variant_title,
             item.size, item.color, item.unit_price, item.quantity, item.line_total,
-            item.image_url,
+            COALESCE(NULLIF(item.image_url, ''), NULLIF(variant.image_url, ''), product.primary_image, '') AS image_url,
             variant.external_id AS variant_external_id,
             product.external_id AS product_external_id, product.handle AS product_handle
      FROM order_items item
@@ -297,7 +297,8 @@ async function getOrders(where = '', values = [], pagination = null) {
   if (!rows.length) return [];
   const itemRows = await query(
     `SELECT item.id, item.order_id, item.product_id, item.variant_id, item.product_title, item.variant_title,
-            item.size, item.color, item.unit_price, item.quantity, item.line_total, item.image_url,
+            item.size, item.color, item.unit_price, item.quantity, item.line_total,
+            COALESCE(NULLIF(item.image_url, ''), NULLIF(variant.image_url, ''), product.primary_image, '') AS image_url,
             variant.external_id AS variant_external_id,
             product.external_id AS product_external_id, product.handle AS product_handle
      FROM order_items item
@@ -337,7 +338,7 @@ async function createProduct(client, input) {
   const discount = compareAtPrice > price ? Math.round((compareAtPrice - price) / compareAtPrice * 100) : 0;
   const images = Array.isArray(input.images) && input.images.length
     ? input.images
-    : ['https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448'];
+    : ['/products/1E1687CB-99B0-4DF8-B0A1-477F97E542DC-3284e568.png'];
   const colors = Array.isArray(input.colors) ? input.colors : [];
   const isScarf = isScarfOrHijabProduct({
     category: input.category,

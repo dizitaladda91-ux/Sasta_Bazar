@@ -129,13 +129,12 @@ function OrderCard({ order }) {
       <div className="space-y-2.5">
         {(order.items || []).map((item, idx) => (
           <div key={idx} className="flex items-center gap-3 text-xs">
-            {item.image && (
-              <img
-                src={item.image}
-                alt={item.title}
-                className="w-12 h-14 object-cover rounded-lg border border-[#EDE3B8] bg-neutral-100 shrink-0"
-              />
-            )}
+            <img
+              src={item.image || '/product-placeholder.svg'}
+              alt={item.title}
+              onError={(e) => { e.currentTarget.src = '/product-placeholder.svg'; }}
+              className="w-12 h-14 object-cover rounded-lg border border-[#EDE3B8] bg-neutral-100 shrink-0"
+            />
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-[#1b2340] truncate">{item.title}</p>
               <p className="text-neutral-500">

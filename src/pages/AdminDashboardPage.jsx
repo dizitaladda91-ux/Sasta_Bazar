@@ -784,8 +784,9 @@ export default function AdminDashboardPage() {
                 <div key={p.id} className="bg-white rounded-lg border border-sasta-border p-3 flex flex-col justify-between shadow-2xs">
                   <div className="space-y-2">
                     <img
-                      src={p.primaryImage}
+                      src={p.primaryImage || p.images?.[0] || '/product-placeholder.svg'}
                       alt={p.title}
+                      onError={(e) => { e.currentTarget.src = '/product-placeholder.svg'; }}
                       className="w-full aspect-[3/4] object-cover rounded bg-neutral-100"
                     />
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1107,9 +1108,12 @@ export default function AdminDashboardPage() {
                 <div className="divide-y divide-sasta-border/60 border border-sasta-border rounded-lg">
                   {(selectedOrder.items || []).map((item, idx) => (
                     <div key={idx} className="p-3 flex items-center gap-3 text-xs">
-                      {item.image && (
-                        <img src={item.image} alt={item.title} className="w-12 h-14 object-cover rounded border border-sasta-border bg-neutral-100" />
-                      )}
+                      <img
+                        src={item.image || '/product-placeholder.svg'}
+                        alt={item.title}
+                        onError={(e) => { e.currentTarget.src = '/product-placeholder.svg'; }}
+                        className="w-12 h-14 object-cover rounded border border-sasta-border bg-neutral-100"
+                      />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sasta-heading truncate">{item.title}</p>
                         <p className="text-[11px] text-sasta-muted">

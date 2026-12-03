@@ -58,7 +58,7 @@ export default function EditorialBlocks() {
           <RevealOnScroll direction="left" className="lg:col-span-6">
             <div className="relative aspect-[4/5] rounded-lg overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
               <img
-                src="https://cdn.shopify.com/s/files/1/1083/5361/8269/files/3A946126-52FC-4483-B2FA-DA3763993990.jpg?v=1782935535"
+                src="/products/3A946126-52FC-4483-B2FA-DA3763993990-d8042722.jpg"
                 alt="Modern Comfort Ethnic Wear"
                 loading="lazy"
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"

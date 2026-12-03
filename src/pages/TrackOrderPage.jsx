@@ -49,8 +49,8 @@ export default function TrackOrderPage() {
     if (!order) return false;
     const status = order.orderStatus.toLowerCase();
     if (stepName === 'placed') return true;
-    if (stepName === 'processing') return status === 'processing' || status === 'dispatched' || status === 'delivered';
-    if (stepName === 'dispatched') return status === 'dispatched' || status === 'delivered';
+    if (stepName === 'processing') return status === 'processing' || status === 'dispatched' || status === 'shipped' || status === 'delivered';
+    if (stepName === 'dispatched') return status === 'dispatched' || status === 'shipped' || status === 'delivered';
     if (stepName === 'delivered') return status === 'delivered';
     return false;
   };

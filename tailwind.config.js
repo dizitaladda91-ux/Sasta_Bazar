@@ -27,8 +27,8 @@ export default {
         },
         'sasta-border': '#EDE3B8',
         'sasta-heading': '#1F1F1F',
-        'sasta-body': '#555555',
-        'sasta-muted': '#888888',
+        'sasta-body': '#2B2B2B',
+        'sasta-muted': '#525252',
       },
       fontFamily: {
         serif: ['Montserrat', 'system-ui', 'sans-serif'],

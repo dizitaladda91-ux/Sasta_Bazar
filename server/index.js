@@ -792,7 +792,7 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
   }
 }
 
-app.post('/api/checkout/cod', checkoutLimiter, optionalAuth, validate({ body: checkoutBody }), route(async (req, res) => {
+app.post('/api/checkout/cod', checkoutLimiter, requireAuth, validate({ body: checkoutBody }), route(async (req, res) => {
   const { customer, items, promoCode } = req.validated.body;
   const order = await createReservedOrder({
     req,
@@ -823,7 +823,7 @@ app.post('/api/checkout/cod', checkoutLimiter, optionalAuth, validate({ body: ch
   });
 }));
 
-app.post('/api/checkout/create-payment-intent', checkoutLimiter, optionalAuth, validate({ body: checkoutBody }), route(async (req, res) => {
+app.post('/api/checkout/create-payment-intent', checkoutLimiter, requireAuth, validate({ body: checkoutBody }), route(async (req, res) => {
   const { customer, items, promoCode } = req.validated.body;
   const stripe = getStripe();
   const pendingOrder = await createReservedOrder({
@@ -872,7 +872,7 @@ app.post('/api/checkout/create-payment-intent', checkoutLimiter, optionalAuth, v
   });
 }));
 
-app.post('/api/checkout/create-checkout-session', checkoutLimiter, optionalAuth, validate({ body: checkoutBody }), route(async (req, res) => {
+app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, validate({ body: checkoutBody }), route(async (req, res) => {
   const { customer, items, promoCode } = req.validated.body;
   const stripe = getStripe();
   const pendingOrder = await createReservedOrder({

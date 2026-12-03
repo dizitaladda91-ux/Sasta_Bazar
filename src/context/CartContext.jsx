@@ -17,12 +17,15 @@ function normalizeCartItem(item) {
     (!size || candidate.size === size) && (!color || candidate.color === color)
   ) || (variants.length === 1 ? variants[0] : null);
 
+  const validItemImage = item.image && !String(item.image).includes('product-placeholder')
+    ? item.image
+    : '';
   return {
     ...item,
     size: size || variant?.size || null,
     color: color || variant?.color || null,
     variantId: item.variantId || variant?.id,
-    image: getProductImageSet(item.handle).primaryImage,
+    image: validItemImage || item.primaryImage || item.images?.[0] || getProductImageSet(item.handle).primaryImage,
   };
 }
 
@@ -108,7 +111,7 @@ export function CartProvider({ children }) {
           title: product.title,
           price: product.price,
           compareAtPrice: product.compareAtPrice,
-          image: product.primaryImage || (product.images && product.images[0]) || '',
+          image: selectedVariant?.imageUrl || product.primaryImage || (product.images && product.images[0]) || '',
           size: defaultSize || selectedVariant?.size || null,
           color: defaultColor || selectedVariant?.color || null,
           quantity: quantity,

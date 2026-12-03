@@ -116,7 +116,7 @@ export default function CartPage() {
   const [paymentMethod, setPaymentMethod] = useState('stripe');
 
   // Customer Checkout Details
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [customer, setCustomer] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -655,14 +655,36 @@ export default function CartPage() {
                   </form>
 
                   {/* Checkout CTA */}
-                  <div className="pt-2">
-                    <button
-                      onClick={() => setCheckoutStep('checkout')}
-                      className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>Proceed to Checkout</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                  <div className="pt-2 space-y-2.5">
+                    {isAuthenticated && user ? (
+                      <button
+                        onClick={() => setCheckoutStep('checkout')}
+                        className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Proceed to Checkout</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    ) : (
+                      <div className="rounded-lg border border-sasta-border bg-white p-3.5 space-y-2.5 text-center">
+                        <p className="text-xs font-semibold text-sasta-heading">
+                          Create an account or sign in to book your order.
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Link
+                            to="/account?mode=register"
+                            className="inline-flex items-center justify-center bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-[11px] uppercase tracking-wider py-2.5 px-3 rounded shadow-xs transition-colors"
+                          >
+                            Create Account
+                          </Link>
+                          <Link
+                            to="/account?mode=login"
+                            className="inline-flex items-center justify-center bg-sasta-navy hover:bg-sasta-navy-light text-white font-bold text-[11px] uppercase tracking-wider py-2.5 px-3 rounded shadow-xs transition-colors"
+                          >
+                            Sign In
+                          </Link>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-center pt-2">

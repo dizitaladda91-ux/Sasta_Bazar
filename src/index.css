@@ -8,8 +8,12 @@
   }
 
   body {
-    @apply bg-white text-sasta-body antialiased;
+    @apply bg-white text-sasta-body antialiased font-medium;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  p, li {
+    @apply font-medium;
   }
 
   h1, h2, h3, h4, h5, h6 {

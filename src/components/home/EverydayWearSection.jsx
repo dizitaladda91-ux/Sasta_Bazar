@@ -6,19 +6,20 @@ import { useProducts } from '../../hooks/useProducts';
 
 export default function EverydayWearSection() {
   const scrollContainerRef = useRef(null);
-  const { products, loading } = useProducts({ collection: 'casual-wear', limit: 12 });
+  const { products, loading } = useProducts({ collection: 'casual-wear', limit: 5 });
+  const displayProducts = (products || []).slice(0, 5);
 
   const scroll = (direction) => {
     if (!scrollContainerRef.current) return;
     const { scrollLeft, clientWidth } = scrollContainerRef.current;
-    const scrollAmount = clientWidth * 0.75;
+    const scrollAmount = clientWidth;
     scrollContainerRef.current.scrollTo({
       left: direction === 'left' ? scrollLeft - scrollAmount : scrollLeft + scrollAmount,
       behavior: 'smooth'
     });
   };
 
-  if (!loading && (!products || products.length === 0)) {
+  if (!loading && displayProducts.length === 0) {
     return null;
   }
 
@@ -49,7 +50,7 @@ export default function EverydayWearSection() {
             <button
               type="button"
               onClick={() => scroll('left')}
-              className="w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
+              className="lg:hidden w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
               aria-label="Previous everyday wear items"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -57,7 +58,7 @@ export default function EverydayWearSection() {
             <button
               type="button"
               onClick={() => scroll('right')}
-              className="w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
+              className="lg:hidden w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
               aria-label="Next everyday wear items"
             >
               <ChevronRight className="w-5 h-5" />
@@ -67,13 +68,13 @@ export default function EverydayWearSection() {
 
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory"
+          className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:pb-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {products.map((product) => (
+          {displayProducts.map((product) => (
             <div
               key={product.id}
-              className="shrink-0 w-[260px] sm:w-[300px] lg:w-[320px] snap-start"
+              className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center"
             >
               <ProductCard product={product} />
             </div>

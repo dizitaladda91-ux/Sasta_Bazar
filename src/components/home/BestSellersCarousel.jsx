@@ -7,12 +7,13 @@ import { useProducts } from '../../hooks/useProducts';
 export default function BestSellersCarousel() {
   const scrollContainerRef = useRef(null);
 
-  const { products } = useProducts({ collection: 'scarves', limit: 12 });
+  const { products } = useProducts({ collection: 'scarves', limit: 5 });
+  const displayProducts = (products || []).slice(0, 5);
 
   const scroll = (direction) => {
     if (scrollContainerRef.current) {
       const { scrollLeft, clientWidth } = scrollContainerRef.current;
-      const scrollAmount = clientWidth * 0.75;
+      const scrollAmount = clientWidth;
       scrollContainerRef.current.scrollTo({
         left: direction === 'left' ? scrollLeft - scrollAmount : scrollLeft + scrollAmount,
         behavior: 'smooth'
@@ -36,8 +37,8 @@ export default function BestSellersCarousel() {
             </p>
           </div>
 
-          {/* Carousel Arrows */}
-          <div className="flex items-center gap-2 mt-4 sm:mt-0">
+          {/* Carousel Arrows (Mobile / Tablet) */}
+          <div className="flex lg:hidden items-center gap-2 mt-4 sm:mt-0">
             <button
               onClick={() => scroll('left')}
               className="w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
@@ -55,16 +56,16 @@ export default function BestSellersCarousel() {
           </div>
         </div>
 
-        {/* Scrollable Track */}
+        {/* 5 cards on desktop, single-card carousel on mobile */}
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory"
+          className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:pb-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {products.map((product) => (
+          {displayProducts.map((product) => (
             <div
               key={product.id}
-              className="shrink-0 w-[260px] sm:w-[300px] lg:w-[320px] snap-start"
+              className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center"
             >
               <ProductCard product={product} />
             </div>

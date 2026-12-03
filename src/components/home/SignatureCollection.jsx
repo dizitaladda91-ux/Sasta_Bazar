@@ -18,12 +18,12 @@ export default function SignatureCollection() {
           center={true}
         />
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5">
-          {(collections || []).map((item) => (
+        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:pb-0" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          {(collections || []).slice(0, 5).map((item) => (
             <Link
               key={item.id}
               to={item.link}
-              className="group rounded-lg overflow-hidden border border-sasta-border shadow-xs hover:shadow-card hover:border-sasta-gold transition-all duration-300 flex flex-col bg-white"
+              className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center group rounded-lg overflow-hidden border border-sasta-border shadow-xs hover:shadow-card hover:border-sasta-gold transition-all duration-300 flex flex-col bg-white"
             >
               {/* Image Container */}
               <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">

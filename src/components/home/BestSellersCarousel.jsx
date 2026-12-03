@@ -1,14 +1,14 @@
 import React, { useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import SectionTitle from '../common/SectionTitle';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from '../common/ProductCard';
 import { useProducts } from '../../hooks/useProducts';
 
 export default function BestSellersCarousel() {
   const scrollContainerRef = useRef(null);
 
-  const { products } = useProducts({ collection: 'scarves', limit: 5 });
-  const displayProducts = (products || []).slice(0, 5);
+  const { products } = useProducts({ collection: 'scarves', limit: 4 });
+  const displayProducts = (products || []).slice(0, 4);
 
   const scroll = (direction) => {
     if (scrollContainerRef.current) {
@@ -37,18 +37,25 @@ export default function BestSellersCarousel() {
             </p>
           </div>
 
-          {/* Carousel Arrows (Mobile / Tablet) */}
-          <div className="flex lg:hidden items-center gap-2 mt-4 sm:mt-0">
+          {/* View All & Mobile Carousel Arrows */}
+          <div className="flex items-center gap-3 mt-4 sm:mt-0">
+            <Link
+              to="/womens-hijab"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sasta-navy hover:text-sasta-gold-dark transition-colors mr-2"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
             <button
               onClick={() => scroll('left')}
-              className="w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
+              className="lg:hidden w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
               aria-label="Previous items"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               onClick={() => scroll('right')}
-              className="w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
+              className="lg:hidden w-10 h-10 rounded-full border border-sasta-border flex items-center justify-center text-sasta-heading hover:bg-sasta-yellow-cream hover:border-sasta-gold transition-colors shadow-xs"
               aria-label="Next items"
             >
               <ChevronRight className="w-5 h-5" />
@@ -56,10 +63,10 @@ export default function BestSellersCarousel() {
           </div>
         </div>
 
-        {/* 5 cards on desktop, single-card carousel on mobile */}
+        {/* 4 cards on desktop, single-card carousel on mobile */}
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:pb-0"
+          className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {displayProducts.map((product) => (

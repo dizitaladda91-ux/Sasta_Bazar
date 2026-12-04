@@ -5,10 +5,10 @@ import RevealOnScroll from '../common/RevealOnScroll';
 
 export default function EditorialBlocks() {
   return (
-    <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border">
+    <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border space-y-16 sm:space-y-24">
       <div className="w-full px-3 sm:px-5 lg:px-6">
         {/* Block 1: Wedding Season Edit (Image Right, Text Left) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center mb-16 sm:mb-24 overflow-hidden">
           <RevealOnScroll direction="left" className="lg:col-span-6 space-y-4 sm:space-y-6 order-2 lg:order-1 text-center">
             <div className="inline-flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
               <Sparkles className="w-4 h-4 text-sasta-gold-dark" />
@@ -39,7 +39,7 @@ export default function EditorialBlocks() {
           </RevealOnScroll>
 
           <RevealOnScroll direction="right" delay={150} className="lg:col-span-6 order-1 lg:order-2">
-            <div className="relative aspect-[4/3] rounded-lg overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
+            <div className="relative aspect-[4/3] rounded-none overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
               <img
                 src="/Lehenga.png"
                 alt="Wedding Season Edit Lehenga Choli and Festive Outfits UK"
@@ -53,19 +53,10 @@ export default function EditorialBlocks() {
           </RevealOnScroll>
         </div>
 
-      </div>
-    </section>
-  );
-}
-
-export function ContemporaryGraceSection() {
-  return (
-    <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border">
-      <div className="w-full px-3 sm:px-5 lg:px-6">
-        {/* Contemporary Grace: Redefine Your Style with Modern Comfort (Image Left, Text Right) */}
+        {/* Block 2: Redefine Your Style with Modern Comfort (Image Left, Text Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center overflow-hidden">
           <RevealOnScroll direction="left" className="lg:col-span-6">
-            <div className="relative aspect-[4/5] rounded-lg overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
+            <div className="relative aspect-[4/5] rounded-none overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
               <img
                 src="/products/3A946126-52FC-4483-B2FA-DA3763993990-d8042722.jpg"
                 alt="Modern Comfort Ethnic Wear"

@@ -12,7 +12,7 @@ export default function ShopYourWaySection() {
           </h2>
         </div>
 
-        <div className="rounded-xl overflow-hidden border border-sasta-border/60 bg-gradient-to-r from-[#f3eaf1] via-[#fbf4ee] to-[#efeaf4]">
+        <div className="rounded-none overflow-hidden border border-sasta-border/60 bg-gradient-to-r from-[#f3eaf1] via-[#fbf4ee] to-[#efeaf4]">
           <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-sasta-heading/15">
             {/* First Box: Shop Online */}
             <div className="flex flex-col items-center justify-center text-center px-6 py-10 sm:px-10 sm:py-14 space-y-3.5">

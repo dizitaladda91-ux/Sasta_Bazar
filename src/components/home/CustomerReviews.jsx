@@ -177,7 +177,7 @@ export default function CustomerReviews() {
             return (
               <article
                 key={rev.id}
-                className="snap-start shrink-0 w-[88%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] rounded-xl bg-white px-7 py-10 sm:px-9 sm:py-12 flex flex-col items-center justify-between text-center border border-sasta-border/40"
+                className="snap-start shrink-0 w-[88%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] rounded-none bg-white px-7 py-10 sm:px-9 sm:py-12 flex flex-col items-center justify-between text-center border border-sasta-border/40"
               >
                 <p className="font-serif italic text-base sm:text-lg md:text-[19px] text-[#1a1a1a] leading-relaxed">
                   {rev.body}

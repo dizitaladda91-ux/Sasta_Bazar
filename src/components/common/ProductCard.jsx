@@ -27,12 +27,12 @@ export default function ProductCard({ product, imageOnly = false }) {
 
   return (
     <div
-      className="product-card group relative flex flex-col bg-white rounded-md border border-sasta-border/60 hover:border-sasta-gold/70 hover:shadow-card transition-all duration-300"
+      className="product-card group relative flex flex-col bg-white rounded-none border border-sasta-border/60 hover:border-sasta-gold/70 hover:shadow-card transition-all duration-300"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* Image Container with 2:3 aspect ratio */}
-      <div className={`relative aspect-[2/3] w-full overflow-hidden ${imageOnly ? 'rounded-md' : 'rounded-t-md'} bg-neutral-100`}>
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-none bg-neutral-100">
         <Link to={`/product/${product.handle}`} className="block w-full h-full">
           {/* Primary Image */}
           <img

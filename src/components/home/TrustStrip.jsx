@@ -34,7 +34,7 @@ export default function TrustStrip() {
             return (
               <div
                 key={index}
-                className="flex items-center gap-4 p-3 bg-white/70 rounded-lg border border-sasta-border/70 shadow-2xs hover:bg-white transition-colors"
+                className="flex items-center gap-4 p-3 bg-white/70 rounded-none border border-sasta-border/70 shadow-2xs hover:bg-white transition-colors"
               >
                 {Icon && (
                   <div className="w-12 h-12 rounded-full bg-sasta-yellow-soft flex items-center justify-center shrink-0 text-sasta-gold-dark border border-sasta-border">

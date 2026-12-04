@@ -34,7 +34,7 @@ export default function CategoryTiles() {
               delay={idx * 120}
               className="h-full flex flex-col"
             >
-              <div className="group rounded-xl overflow-hidden border border-sasta-border shadow-xs hover:shadow-card transition-all duration-300 flex flex-col bg-white h-full">
+              <div className="group rounded-none overflow-hidden border border-sasta-border shadow-xs hover:shadow-card transition-all duration-300 flex flex-col bg-white h-full">
                 {/* Image Frame */}
                 <div className="relative aspect-[4/5] sm:aspect-[3/4] overflow-hidden bg-neutral-100">
                   <img

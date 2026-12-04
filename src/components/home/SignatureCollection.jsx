@@ -24,7 +24,7 @@ export default function SignatureCollection() {
               key={item.id}
               to={item.link}
               aria-label={`${item.title} - Shop Now`}
-              className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center group rounded-lg overflow-hidden border border-sasta-border shadow-xs hover:shadow-card hover:border-sasta-gold transition-all duration-300 block bg-white"
+              className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center group rounded-none overflow-hidden border border-sasta-border shadow-xs hover:shadow-card hover:border-sasta-gold transition-all duration-300 block bg-white"
             >
               {/* Image Container */}
               <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">

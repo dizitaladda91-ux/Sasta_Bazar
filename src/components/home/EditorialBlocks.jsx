@@ -5,10 +5,10 @@ import RevealOnScroll from '../common/RevealOnScroll';
 
 export default function EditorialBlocks() {
   return (
-    <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border space-y-16 sm:space-y-24">
+    <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border">
       <div className="w-full px-3 sm:px-5 lg:px-6">
         {/* Block 1: Wedding Season Edit (Image Right, Text Left) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center mb-16 sm:mb-24 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center overflow-hidden">
           <RevealOnScroll direction="left" className="lg:col-span-6 space-y-4 sm:space-y-6 order-2 lg:order-1 text-center">
             <div className="inline-flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
               <Sparkles className="w-4 h-4 text-sasta-gold-dark" />
@@ -53,7 +53,16 @@ export default function EditorialBlocks() {
           </RevealOnScroll>
         </div>
 
-        {/* Block 2: Redefine Your Style with Modern Comfort (Image Left, Text Right) */}
+      </div>
+    </section>
+  );
+}
+
+export function ContemporaryGraceSection() {
+  return (
+    <section className="py-12 sm:py-20 bg-sasta-yellow-cream/40 border-y border-sasta-border">
+      <div className="w-full px-3 sm:px-5 lg:px-6">
+        {/* Contemporary Grace: Redefine Your Style with Modern Comfort (Image Left, Text Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center overflow-hidden">
           <RevealOnScroll direction="left" className="lg:col-span-6">
             <div className="relative aspect-[4/5] rounded-lg overflow-hidden shadow-xl border-4 border-white bg-neutral-100">
@@ -71,7 +80,6 @@ export default function EditorialBlocks() {
 
           <RevealOnScroll direction="right" delay={150} className="lg:col-span-6 space-y-4 sm:space-y-6 text-center">
             <div className="inline-flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
-              
               <span>Contemporary Grace</span>
             </div>
 

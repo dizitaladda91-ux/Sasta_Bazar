@@ -57,6 +57,11 @@ export default function AdminDashboardPage() {
   const [productSubcategoryFilter, setProductSubcategoryFilter] = useState('All');
   const [productPage, setProductPage] = useState(1);
   const [stockDrafts, setStockDrafts] = useState({});
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [inventoryStockFilter, setInventoryStockFilter] = useState('all'); // 'all' | 'in' | 'low' | 'out'
+  const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState('All');
+  const [variantStockDrafts, setVariantStockDrafts] = useState({});
+  const [savingInventoryId, setSavingInventoryId] = useState(null);
 
   const [inquiries, setInquiries] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
@@ -262,6 +267,99 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleVariantStockSave = async (product) => {
+    setSavingInventoryId(product.id);
+    try {
+      const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+      let payload;
+      if (hasVariants) {
+        const nextVariants = product.variants.map((variant) => {
+          const draftKey = `${product.id}:${variant.id}`;
+          const nextStock = Number(variantStockDrafts[draftKey] ?? variant.stock ?? 0);
+          if (!Number.isInteger(nextStock) || nextStock < 0) {
+            throw new Error(`Invalid stock value for ${variant.title || variant.size || variant.color || 'variant'}.`);
+          }
+          return {
+            id: variant.id,
+            externalId: variant.externalId || undefined,
+            title: variant.title || '',
+            size: variant.size || null,
+            color: variant.color || null,
+            price: variant.price,
+            compareAtPrice: variant.compareAtPrice ?? null,
+            available: nextStock > 0,
+            stock: nextStock
+          };
+        });
+        payload = { variants: nextVariants };
+      } else {
+        const nextStock = Number(stockDrafts[product.id] ?? product.stock ?? 0);
+        if (!Number.isInteger(nextStock) || nextStock < 0) {
+          throw new Error('Stock must be a whole number of zero or more.');
+        }
+        payload = { stock: nextStock };
+      }
+
+      const result = await api.updateProduct(product.id, payload);
+      if (result.success && result.product) {
+        setProducts((current) => current.map((item) => (item.id === product.id ? result.product : item)));
+        setVariantStockDrafts((prev) => {
+          const next = { ...prev };
+          (product.variants || []).forEach((v) => { delete next[`${product.id}:${v.id}`]; });
+          return next;
+        });
+        setStockDrafts((prev) => {
+          const next = { ...prev };
+          delete next[product.id];
+          return next;
+        });
+        showToast(`Inventory updated for "${product.title.slice(0, 32)}"`);
+      }
+    } catch (error) {
+      showToast(error.message || 'Could not update inventory.');
+    } finally {
+      setSavingInventoryId(null);
+    }
+  };
+
+  const adjustVariantDraft = (productId, variantId, currentStock, delta) => {
+    const key = `${productId}:${variantId}`;
+    setVariantStockDrafts((prev) => {
+      const base = Number(prev[key] ?? currentStock ?? 0);
+      return { ...prev, [key]: Math.max(0, base + delta) };
+    });
+  };
+
+  const inventorySummary = useMemo(() => {
+    let inStock = 0;
+    let lowStock = 0;
+    let outOfStock = 0;
+    products.forEach((p) => {
+      const s = Number(p.stock ?? 0);
+      if (s <= 0) outOfStock += 1;
+      else if (s <= 5) lowStock += 1;
+      else inStock += 1;
+    });
+    return { total: products.length, inStock, lowStock, outOfStock };
+  }, [products]);
+
+  const filteredInventoryProducts = useMemo(() => {
+    const q = inventorySearch.trim().toLowerCase();
+    return products.filter((p) => {
+      const s = Number(p.stock ?? 0);
+      if (inventoryStockFilter === 'out' && s > 0) return false;
+      if (inventoryStockFilter === 'low' && (s <= 0 || s > 5)) return false;
+      if (inventoryStockFilter === 'in' && s <= 5) return false;
+      if (inventoryCategoryFilter !== 'All' && getProductGroup(p) !== inventoryCategoryFilter) return false;
+      if (!q) return true;
+      return (
+        p.title?.toLowerCase().includes(q) ||
+        p.handle?.toLowerCase().includes(q) ||
+        p.subcategory?.toLowerCase().includes(q)
+      );
+    });
+  }, [products, inventorySearch, inventoryStockFilter, inventoryCategoryFilter]);
+
   const handleRefund = async (orderId, remainingAmount) => {
     const amountInput = window.prompt(
       `Enter a refund amount in GBP, or leave blank to refund the full remaining £${remainingAmount.toFixed(2)}:`
@@ -461,6 +559,14 @@ export default function AdminDashboardPage() {
             }`}
           >
             Products ({products.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('inventory')}
+            className={`pb-3 border-b-2 transition-colors ${
+              activeTab === 'inventory' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+            }`}
+          >
+            Inventory ({inventorySummary.lowStock + inventorySummary.outOfStock} alerts)
           </button>
           <button
             onClick={() => setActiveTab('inquiries')}
@@ -868,6 +974,212 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* TAB 2B: INVENTORY MANAGER */}
+        {activeTab === 'inventory' && (
+          <div className="space-y-4">
+            {/* Inventory Summary Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <button
+                type="button"
+                onClick={() => setInventoryStockFilter('all')}
+                className={`text-left rounded-lg border p-3.5 transition-colors ${
+                  inventoryStockFilter === 'all' ? 'border-sasta-navy bg-sasta-yellow-cream/40' : 'border-sasta-border bg-white hover:border-sasta-gold'
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sasta-muted block">Total Products</span>
+                <strong className="text-xl font-bold text-sasta-heading">{inventorySummary.total}</strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => setInventoryStockFilter('in')}
+                className={`text-left rounded-lg border p-3.5 transition-colors ${
+                  inventoryStockFilter === 'in' ? 'border-emerald-600 bg-emerald-50/70' : 'border-sasta-border bg-white hover:border-emerald-400'
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Healthy Stock (&gt;5)</span>
+                <strong className="text-xl font-bold text-emerald-800">{inventorySummary.inStock}</strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => setInventoryStockFilter('low')}
+                className={`text-left rounded-lg border p-3.5 transition-colors ${
+                  inventoryStockFilter === 'low' ? 'border-amber-600 bg-amber-50/80' : 'border-sasta-border bg-white hover:border-amber-400'
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">Low Stock (1–5)</span>
+                <strong className="text-xl font-bold text-amber-800">{inventorySummary.lowStock}</strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => setInventoryStockFilter('out')}
+                className={`text-left rounded-lg border p-3.5 transition-colors ${
+                  inventoryStockFilter === 'out' ? 'border-red-600 bg-red-50/80' : 'border-sasta-border bg-white hover:border-red-400'
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 block">Out of Stock (0)</span>
+                <strong className="text-xl font-bold text-red-700">{inventorySummary.outOfStock}</strong>
+              </button>
+            </div>
+
+            {/* Search & Filters Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-lg border border-sasta-border">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1">
+                <div className="relative flex-1 min-w-[200px] max-w-md">
+                  <Search className="w-3.5 h-3.5 text-sasta-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={inventorySearch}
+                    onChange={(e) => setInventorySearch(e.target.value)}
+                    placeholder="Search inventory by title, handle, or subcategory..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-sasta-border rounded-md focus:border-sasta-gold outline-none"
+                  />
+                </div>
+                <select
+                  value={inventoryCategoryFilter}
+                  onChange={(e) => setInventoryCategoryFilter(e.target.value)}
+                  className="text-xs border border-sasta-border rounded-md px-3 py-1.5 bg-white font-semibold"
+                >
+                  <option value="All">All Categories</option>
+                  <option value="Women's">Women&apos;s</option>
+                  <option value="Kids">Kids</option>
+                  <option value="Scarves">Scarves / Hijabs</option>
+                  <option value="Unstitched">Unstitched</option>
+                </select>
+                <select
+                  value={inventoryStockFilter}
+                  onChange={(e) => setInventoryStockFilter(e.target.value)}
+                  className="text-xs border border-sasta-border rounded-md px-3 py-1.5 bg-white font-semibold"
+                >
+                  <option value="all">All Stock Levels</option>
+                  <option value="in">Healthy Stock (&gt;5)</option>
+                  <option value="low">Low Stock (1–5)</option>
+                  <option value="out">Out of Stock (0)</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() => exportProductsToExcel(products)}
+                className="inline-flex items-center gap-1.5 bg-white border border-sasta-border hover:border-sasta-gold text-sasta-heading text-xs font-bold uppercase tracking-wider px-3.5 py-2 rounded-md shadow-2xs shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export Stock Sheet</span>
+              </button>
+            </div>
+
+            {/* Inventory Table */}
+            <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-sasta-yellow-cream/60 border-b border-sasta-border font-serif text-[11px] uppercase tracking-wider text-sasta-heading">
+                  <tr>
+                    <th className="py-3 px-4">Product</th>
+                    <th className="py-3 px-4">Total Stock</th>
+                    <th className="py-3 px-4">Size / Shade Stock Controls</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-sasta-border/60">
+                  {filteredInventoryProducts.slice(0, 60).map((p) => {
+                    const totalStock = Number(p.stock ?? 0);
+                    const badgeClass = totalStock <= 0
+                      ? 'bg-red-100 text-red-700'
+                      : totalStock <= 5
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-700';
+                    const hasVariants = Array.isArray(p.variants) && p.variants.length > 0;
+                    const isSaving = savingInventoryId === p.id;
+
+                    return (
+                      <tr key={p.id} className="hover:bg-neutral-50/70 align-top">
+                        <td className="py-3 px-4 max-w-xs">
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={p.primaryImage || p.images?.[0] || '/product-placeholder.svg'}
+                              alt={p.title}
+                              onError={(e) => { e.currentTarget.src = '/product-placeholder.svg'; }}
+                              className="w-11 h-14 object-cover rounded border border-sasta-border bg-neutral-100 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-bold text-sasta-heading line-clamp-2">{p.title}</p>
+                              <span className="text-[10px] text-sasta-muted block truncate">{p.subcategory || p.category} • £{Number(p.price || 0).toFixed(2)}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}`}>
+                            {totalStock <= 0 ? 'Out of Stock (0)' : `${totalStock} units`}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          {hasVariants ? (
+                            <div className="flex flex-wrap gap-2">
+                              {p.variants.map((v) => {
+                                const draftKey = `${p.id}:${v.id}`;
+                                const val = variantStockDrafts[draftKey] ?? v.stock ?? 0;
+                                const label = v.size || v.color || v.title || 'Default';
+                                return (
+                                  <div key={v.id} className="inline-flex items-center gap-1 rounded border border-sasta-border bg-sasta-yellow-cream/30 px-2 py-1">
+                                    <span className="text-[10px] font-bold text-sasta-navy mr-1">{label}:</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustVariantDraft(p.id, v.id, v.stock, -1)}
+                                      className="w-5 h-5 rounded bg-white border border-sasta-border text-sasta-heading font-bold hover:bg-neutral-100"
+                                    >
+                                      -
+                                    </button>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={val}
+                                      onChange={(e) => setVariantStockDrafts((prev) => ({ ...prev, [draftKey]: e.target.value }))}
+                                      className="w-12 text-center border border-sasta-border rounded py-0.5 text-xs font-bold bg-white"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustVariantDraft(p.id, v.id, v.stock, 1)}
+                                      className="w-5 h-5 rounded bg-white border border-sasta-border text-sasta-heading font-bold hover:bg-neutral-100"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <input
+                              type="number"
+                              min="0"
+                              value={stockDrafts[p.id] ?? p.stock ?? 0}
+                              onChange={(e) => setStockDrafts((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                              className="w-20 border border-sasta-border rounded px-2 py-1 text-xs font-bold"
+                            />
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => handleVariantStockSave(p)}
+                            className="bg-sasta-navy hover:bg-sasta-navy-light text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-2 rounded shadow-2xs disabled:opacity-50"
+                          >
+                            {isSaving ? 'Saving...' : 'Update Stock'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredInventoryProducts.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="py-10 text-center text-xs text-sasta-muted">
+                        No products match this inventory filter.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 

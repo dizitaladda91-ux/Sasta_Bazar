@@ -9,8 +9,8 @@ export default function EditorialBlocks() {
       <div className="w-full px-3 sm:px-5 lg:px-6">
         {/* Block 1: Kids Ethnic Wear Collection (Image Right, Text Left) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center mb-16 sm:mb-24 overflow-hidden">
-          <RevealOnScroll direction="left" className="lg:col-span-6 space-y-4 sm:space-y-6 order-2 lg:order-1 text-center lg:text-left">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
+          <RevealOnScroll direction="left" className="lg:col-span-6 space-y-4 sm:space-y-6 order-2 lg:order-1 text-center">
+            <div className="inline-flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
               <Sparkles className="w-4 h-4 text-sasta-gold-dark" />
               <span>Festive &amp; Everyday Kidswear</span>
             </div>
@@ -19,11 +19,11 @@ export default function EditorialBlocks() {
               Kids Ethnic Wear Collection
             </h2>
 
-            <p className="text-xs sm:text-sm md:text-base text-sasta-body leading-relaxed max-w-xl mx-auto lg:mx-0">
+            <p className="text-xs sm:text-sm md:text-base text-sasta-body leading-relaxed max-w-xl mx-auto">
               Dress your little ones in timeless grace with our UK Kids Ethnic Wear collection. Thoughtfully crafted from soft, breathable fabrics with gentle inner linings, every lehenga choli, sharara set, and salwar suit keeps children comfortable from morning festivities to evening celebrations.
             </p>
 
-            <p className="text-xs sm:text-sm text-sasta-body leading-relaxed max-w-xl mx-auto lg:mx-0">
+            <p className="text-xs sm:text-sm text-sasta-body leading-relaxed max-w-xl mx-auto">
               Featuring vibrant seasonal shades, delicate embroidery, and easy-to-wear silhouettes, our kids outfits are tailored for Eid, Diwali, weddings, and family gatherings across the UK.
             </p>
 
@@ -69,8 +69,8 @@ export default function EditorialBlocks() {
             </div>
           </RevealOnScroll>
 
-          <RevealOnScroll direction="right" delay={150} className="lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
+          <RevealOnScroll direction="right" delay={150} className="lg:col-span-6 space-y-4 sm:space-y-6 text-center">
+            <div className="inline-flex items-center justify-center gap-1.5 text-xs font-bold tracking-[0.25em] text-sasta-gold-dark uppercase">
               
               <span>Contemporary Grace</span>
             </div>
@@ -79,11 +79,11 @@ export default function EditorialBlocks() {
               Redefine Your Style with Modern Comfort
             </h2>
 
-            <p className="text-xs sm:text-sm md:text-base text-sasta-body leading-relaxed max-w-xl mx-auto lg:mx-0">
+            <p className="text-xs sm:text-sm md:text-base text-sasta-body leading-relaxed max-w-xl mx-auto">
               Celebrate your heritage without compromising on ease. Each suit set features tailored trousers, generous dupattas, and intricate neckline patches adorned with sequins and mirror accents.
             </p>
 
-            <p className="text-xs sm:text-sm text-sasta-body leading-relaxed max-w-xl mx-auto lg:mx-0">
+            <p className="text-xs sm:text-sm text-sasta-body leading-relaxed max-w-xl mx-auto">
               From slub cotton fabrics to flowing georgette saree-drape dresses, step out in designs that seamlessly carry you from casual luncheons to grand family celebrations.
             </p>
 

@@ -6,7 +6,7 @@ export default function TrustStrip() {
     {
       icon: Truck,
       title: 'FAST SHIPPING',
-      subtitle: 'Tracked delivery across the UK & internationally'
+      subtitle: 'Fast tracked delivery across the United Kingdom'
     },
     {
       icon: ShieldCheck,

@@ -654,23 +654,25 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold mb-1">Phone number</label>
+                        <label className="block font-semibold mb-1">UK Phone number</label>
                         <PhoneInput
                           value={addressForm.phone}
                           onChange={(phone) => setAddressForm((p) => ({ ...p, phone }))}
+                          placeholder="e.g. 7700 900123"
                           inputClassName="py-2 text-xs"
                           selectClassName="py-2 text-xs"
                         />
                       </div>
                       <div>
                         <label className="block font-semibold mb-1">Country *</label>
-                        <input
-                          type="text"
+                        <select
                           required
-                          value={addressForm.country}
-                          onChange={(e) => setAddressForm((p) => ({ ...p, country: e.target.value }))}
-                          className="w-full rounded-lg border border-[#EDE3B8] px-3 py-2"
-                        />
+                          value="United Kingdom"
+                          onChange={() => setAddressForm((p) => ({ ...p, country: 'United Kingdom' }))}
+                          className="w-full rounded-lg border border-[#EDE3B8] px-3 py-2 bg-white"
+                        >
+                          <option value="United Kingdom">United Kingdom (UK Delivery Only)</option>
+                        </select>
                       </div>
                     </div>
 
@@ -681,7 +683,7 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                         required
                         value={addressForm.street}
                         onChange={(e) => setAddressForm((p) => ({ ...p, street: e.target.value }))}
-                        placeholder="House number, street name"
+                        placeholder="House / flat number, street name"
                         className="w-full rounded-lg border border-[#EDE3B8] px-3 py-2"
                       />
                     </div>
@@ -694,25 +696,28 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                           required
                           value={addressForm.city}
                           onChange={(e) => setAddressForm((p) => ({ ...p, city: e.target.value }))}
+                          placeholder="e.g. London, Birmingham"
                           className="w-full rounded-lg border border-[#EDE3B8] px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold mb-1">County / State</label>
+                        <label className="block font-semibold mb-1">County</label>
                         <input
                           type="text"
                           value={addressForm.region}
                           onChange={(e) => setAddressForm((p) => ({ ...p, region: e.target.value }))}
+                          placeholder="e.g. Greater London"
                           className="w-full rounded-lg border border-[#EDE3B8] px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold mb-1">Postcode / ZIP *</label>
+                        <label className="block font-semibold mb-1">UK Postcode *</label>
                         <input
                           type="text"
                           required
                           value={addressForm.postalCode}
                           onChange={(e) => setAddressForm((p) => ({ ...p, postalCode: e.target.value }))}
+                          placeholder="e.g. E1 6AN"
                           className="w-full rounded-lg border border-[#EDE3B8] px-3 py-2 uppercase"
                         />
                       </div>

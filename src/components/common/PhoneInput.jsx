@@ -2,21 +2,7 @@ import React, { useMemo } from 'react';
 import { Phone } from 'lucide-react';
 
 export const COUNTRY_CODES = [
-  { code: '+44', label: 'UK (+44)' },
-  { code: '+91', label: 'India (+91)' },
-  { code: '+1', label: 'US / Canada (+1)' },
-  { code: '+971', label: 'UAE (+971)' },
-  { code: '+92', label: 'Pakistan (+92)' },
-  { code: '+880', label: 'Bangladesh (+880)' },
-  { code: '+966', label: 'Saudi Arabia (+966)' },
-  { code: '+61', label: 'Australia (+61)' },
-  { code: '+49', label: 'Germany (+49)' },
-  { code: '+33', label: 'France (+33)' },
-  { code: '+65', label: 'Singapore (+65)' },
-  { code: '+60', label: 'Malaysia (+60)' },
-  { code: '+27', label: 'South Africa (+27)' },
-  { code: '+234', label: 'Nigeria (+234)' },
-  { code: '+254', label: 'Kenya (+254)' }
+  { code: '+44', label: 'UK (+44)' }
 ];
 
 function splitPhoneValue(value) {
@@ -38,7 +24,7 @@ function splitPhoneValue(value) {
 export default function PhoneInput({
   value,
   onChange,
-  placeholder = 'Enter phone number',
+  placeholder = 'e.g. 7700 900123',
   inputClassName = 'py-2.5 text-sm bg-white',
   selectClassName = 'py-2.5 text-xs bg-sasta-yellow-cream/40'
 }) {

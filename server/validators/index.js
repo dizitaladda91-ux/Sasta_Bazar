@@ -3,6 +3,14 @@ import { z } from 'zod';
 const email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
 const boundedText = (max) => z.string().trim().max(max);
 const optionalText = (max) => boundedText(max).optional();
+const ukPostcode = z.string().trim().toUpperCase().regex(
+  /^([A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}|GIR\s?0AA)$/,
+  'Enter a valid UK postcode (e.g. E1 6AN or SW1A 1AA).'
+);
+const ukCountry = z.string().trim().optional().default('United Kingdom')
+  .refine((value) => !value || /^(united kingdom|uk|great britain|gb)$/i.test(value), 'Currently we only deliver within the United Kingdom.')
+  .transform(() => 'United Kingdom');
+
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email,
@@ -10,11 +18,8 @@ const customerSchema = z.object({
   address: z.string().trim().min(1).max(240),
   city: z.string().trim().min(1).max(100),
   region: optionalText(100).default(''),
-  country: optionalText(80).default(''),
-  postcode: z.string().trim().toUpperCase().regex(
-    /^[A-Z0-9][A-Z0-9\s-]{1,14}[A-Z0-9]$/,
-    'Enter a valid postcode or ZIP code.'
-  )
+  country: ukCountry,
+  postcode: ukPostcode
 }).strict();
 
 const identifier = z.union([
@@ -85,8 +90,8 @@ export const addressBody = z.object({
   street: z.string().trim().min(2, 'Street address is required.').max(240),
   city: z.string().trim().min(1, 'City is required.').max(100),
   region: optionalText(100).default(''),
-  postalCode: z.string().trim().min(2, 'Postcode is required.').max(20),
-  country: z.string().trim().min(2).max(80).default('United Kingdom'),
+  postalCode: ukPostcode,
+  country: ukCountry,
   isDefault: z.boolean().optional().default(false)
 }).strict();
 

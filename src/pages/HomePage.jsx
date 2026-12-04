@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/common/SEO';
-import SEORankingContent from '../components/common/SEORankingContent';
 import HeroBanner from '../components/home/HeroBanner';
 import SignatureCollection from '../components/home/SignatureCollection';
 import EverydayWearSection from '../components/home/EverydayWearSection';
@@ -82,7 +81,6 @@ export default function HomePage() {
       <EditorialBlocks />
       <BestSellersCarousel />
       <CustomerReviews />
-      <SEORankingContent />
       <TrustStrip />
     </div>
   );

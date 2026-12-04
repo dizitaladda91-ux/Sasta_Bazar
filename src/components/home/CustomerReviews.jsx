@@ -1,7 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Quote, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../../services/api';
+
+function splitReviewer(reviewerName) {
+  const raw = String(reviewerName || '').trim();
+  if (!raw) return { name: 'Verified Customer', location: 'United Kingdom' };
+  const parts = raw.split('•').map((part) => part.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    const city = parts.slice(1).join(', ');
+    return {
+      name: parts[0],
+      location: /uk|united kingdom/i.test(city) ? city : `${city}, United Kingdom`
+    };
+  }
+  return { name: raw, location: 'United Kingdom' };
+}
 
 const FALLBACK_REVIEWS = [
   {
@@ -122,8 +135,8 @@ export default function CustomerReviews() {
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="w-full px-3 sm:px-5 lg:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div className="text-center sm:text-left">
+        <div className="relative flex flex-col items-center text-center gap-4 mb-8">
+          <div className="text-center max-w-2xl mx-auto">
             <span className="text-[10px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block mb-1">
               Loved Across The UK
             </span>
@@ -135,7 +148,7 @@ export default function CustomerReviews() {
             </p>
           </div>
 
-          <div className="flex items-center justify-center sm:justify-end gap-2">
+          <div className="flex items-center justify-center gap-2 sm:absolute sm:right-0 sm:bottom-0">
             <button
               type="button"
               onClick={() => scrollByCard(-1)}
@@ -159,50 +172,28 @@ export default function CustomerReviews() {
           ref={trackRef}
           className="flex gap-5 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {reviews.map((rev) => (
-            <article
-              key={rev.id}
-              className="snap-start shrink-0 w-[85%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] rounded-2xl border border-sasta-border bg-white p-6 shadow-2xs flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center gap-0.5" aria-label={`${rev.rating} out of 5 stars`}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        className={`w-4 h-4 ${star <= rev.rating ? 'fill-sasta-gold text-sasta-gold-dark' : 'text-neutral-300'}`}
-                      />
-                    ))}
-                  </div>
-                  <Quote className="w-5 h-5 text-sasta-gold/60" />
-                </div>
-
-                {rev.title && (
-                  <h3 className="font-serif text-base font-bold text-sasta-heading">
-                    {rev.title}
-                  </h3>
-                )}
-
-                <p className="text-xs sm:text-sm text-sasta-body leading-relaxed">
-                  &ldquo;{rev.body}&rdquo;
+          {reviews.map((rev) => {
+            const { name, location } = splitReviewer(rev.reviewerName);
+            return (
+              <article
+                key={rev.id}
+                className="snap-start shrink-0 w-[88%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] rounded-xl bg-white px-7 py-10 sm:px-9 sm:py-12 flex flex-col items-center justify-between text-center border border-sasta-border/40"
+              >
+                <p className="font-serif italic text-base sm:text-lg md:text-[19px] text-[#1a1a1a] leading-relaxed">
+                  {rev.body}
                 </p>
-              </div>
 
-              <div className="pt-3 border-t border-sasta-border/60 flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-sasta-navy">{rev.reviewerName}</span>
-                {rev.productHandle ? (
-                  <Link
-                    to={`/product/${rev.productHandle}`}
-                    className="text-[11px] font-semibold text-sasta-gold-dark hover:underline truncate max-w-[140px]"
-                  >
-                    {rev.productTitle}
-                  </Link>
-                ) : (
-                  <span className="text-[11px] text-sasta-muted truncate max-w-[140px]">{rev.productTitle}</span>
-                )}
-              </div>
-            </article>
-          ))}
+                <div className="mt-7 space-y-0.5">
+                  <div className="font-sans font-medium text-sm sm:text-[15px] text-[#111111]">
+                    {name}
+                  </div>
+                  <div className="font-serif text-xs text-neutral-500">
+                    {location}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

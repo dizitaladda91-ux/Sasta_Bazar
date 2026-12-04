@@ -9,7 +9,7 @@ export default function BestSellersCarousel() {
   return (
     <section className="py-12 sm:py-16 bg-white overflow-hidden">
       <div className="w-full px-3 sm:px-5 lg:px-6">
-        <div className="mb-8 sm:mb-10">
+        <div className="mb-8 sm:mb-10 text-center max-w-2xl mx-auto">
           <span className="text-[11px] font-bold tracking-[0.25em] text-sasta-gold-dark uppercase block mb-1">
             Everyday Modest Essentials
           </span>

@@ -1,7 +1,16 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { broadcastAuthEvent, subscribeAuthEvents } from '../utils/authChannel';
 
 const AuthContext = createContext();
+
+function redirectTo(targetPath) {
+  if (typeof window === 'undefined') return;
+  const current = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (current !== targetPath) {
+    window.location.assign(targetPath);
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -25,7 +34,43 @@ export function AuthProvider({ children }) {
       .finally(() => {
         if (active) setInitializing(false);
       });
-    return () => { active = false; };
+
+    // Multi-tab auth sync via BroadcastChannel('auth') + localStorage fallback
+    const unsubscribe = subscribeAuthEvents((event) => {
+      if (!active) return;
+      if (event.type === 'LOGOUT') {
+        setUser(null);
+        redirectTo('/login');
+      } else if (event.type === 'LOGIN') {
+        api.getSession()
+          .then((res) => {
+            if (!active) return;
+            setUser(res.user || null);
+            const current = window.location.pathname.replace(/\/+$/, '') || '/';
+            if (res.user && (current === '/login' || current === '/register')) {
+              redirectTo('/account');
+            }
+          })
+          .catch(() => {});
+      }
+    });
+
+    const handleUnauthorized = () => {
+      if (!active) return;
+      setUser(null);
+      redirectTo('/login');
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('sb:unauthorized', handleUnauthorized);
+    }
+
+    return () => {
+      active = false;
+      unsubscribe();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('sb:unauthorized', handleUnauthorized);
+      }
+    };
   }, []);
 
   const showNotification = (message) => {
@@ -47,6 +92,7 @@ export function AuthProvider({ children }) {
       }
       if (response.success && response.user) {
         setUser(response.user);
+        broadcastAuthEvent('LOGIN');
         showNotification(`Welcome back, ${response.user.name.split(' ')[0]}!`);
         return { success: true, user: response.user };
       }
@@ -64,6 +110,7 @@ export function AuthProvider({ children }) {
       const response = await api.verify2faLogin({ challengeToken, code });
       if (response.success && response.user) {
         setUser(response.user);
+        broadcastAuthEvent('LOGIN');
         showNotification(`Welcome back, ${response.user.name.split(' ')[0]}!`);
         return { success: true, user: response.user };
       }
@@ -87,6 +134,7 @@ export function AuthProvider({ children }) {
       const response = await api.register(userData);
       if (response.success && response.user) {
         setUser(response.user);
+        broadcastAuthEvent('LOGIN');
         showNotification('Account created! Welcome to Sasta Bazaar.');
         return { success: true, user: response.user, couponCode: response.couponCode };
       }
@@ -117,7 +165,10 @@ export function AuthProvider({ children }) {
     try {
       await api.logout();
       setUser(null);
+      // Notify other open tabs (sender tab does not receive its own message)
+      broadcastAuthEvent('LOGOUT');
       showNotification('You have been signed out.');
+      redirectTo('/login');
       return { success: true };
     } catch (error) {
       showNotification(error.message || 'Could not sign out. Please try again.');

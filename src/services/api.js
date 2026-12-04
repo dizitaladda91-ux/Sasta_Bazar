@@ -2,10 +2,26 @@ import { withCategoryImages, withContentImages, withOrderImages, withProductImag
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
 
+const AUTH_FORM_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/2fa/verify-login',
+  '/auth/session',
+  '/auth/password'
+]);
+
 async function request(path, options) {
   const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', cache: 'no-store', ...options });
   const data = await response.json();
   if (!response.ok || data.success === false) {
+    // Safety net: on unexpected 401 responses, notify AuthContext to clear state and redirect to /login.
+    if (response.status === 401 && typeof window !== 'undefined' && !AUTH_FORM_PATHS.has(path)) {
+      window.dispatchEvent(new CustomEvent('sb:unauthorized'));
+      const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (pathname !== '/login') {
+        window.location.assign('/login');
+      }
+    }
     const error = new Error(data.message || 'The server could not complete this request.');
     error.status = response.status;
     throw error;

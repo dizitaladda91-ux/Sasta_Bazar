@@ -69,10 +69,10 @@ export default function HomePage() {
           loading="lazy"
           className="block w-full aspect-[8/3] object-cover object-center"
         />
-        <div className="absolute inset-y-0 left-0 flex w-full sm:w-[62%] items-end justify-center pb-3 sm:pb-8 lg:pb-12">
+        <div className="flex justify-center py-3 sm:py-0 sm:absolute sm:inset-y-0 sm:left-0 sm:w-[62%] sm:items-end sm:justify-center sm:pb-8 lg:pb-12">
           <Link
             to="/collection/lehenga-choli"
-            className="inline-flex min-h-9 sm:min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-5 sm:px-8 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-md transition-colors hover:bg-[#FFF3C4]"
+            className="inline-flex min-h-10 sm:min-h-11 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 sm:px-8 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4]"
           >
             Explore Now
           </Link>

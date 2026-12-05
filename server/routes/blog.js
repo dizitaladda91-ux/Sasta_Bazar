@@ -541,7 +541,7 @@ router.post('/upload', route(async (req, res) => {
   if (process.env.VERCEL) {
     return res.status(503).json({
       success: false,
-      message: 'Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel to upload images, or paste an image URL.'
+      message: 'Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel to upload images, or paste an image URL.'
     });
   }
 

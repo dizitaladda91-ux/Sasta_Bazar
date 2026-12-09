@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
+import { useCart } from '../../context/CartContext';
 
 function WoodenHanger({ isActive }) {
   return (
@@ -68,7 +69,8 @@ function getHangTag(product) {
 }
 
 export default function ClothingRailSection() {
-  const { products, loading } = useProducts({ limit: 12 });
+  const { products, loading } = useProducts({ limit: 16 });
+  const { addToCart } = useCart();
 
   const railProducts = useMemo(() => {
     const list = Array.isArray(products) ? products : [];
@@ -79,11 +81,14 @@ export default function ClothingRailSection() {
         Number(item.price) > 0 &&
         (item.primaryImage || item.images?.[0])
     );
-    return filtered.slice(0, 8);
+    return filtered.slice(0, 12);
   }, [products]);
 
   const [activeIndex, setActiveIndex] = useState(2);
+  const [addedProductId, setAddedProductId] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const trackRef = useRef(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
 
   useEffect(() => {
     if (railProducts.length > 0 && activeIndex >= railProducts.length) {
@@ -97,12 +102,44 @@ export default function ClothingRailSection() {
 
   const activeProduct = railProducts[activeIndex] || railProducts[0];
 
-  const scrollRail = (direction) => {
+  const handleMouseDown = (e) => {
     const el = trackRef.current;
     if (!el) return;
-    const nextIdx = Math.max(0, Math.min(railProducts.length - 1, activeIndex + direction));
-    setActiveIndex(nextIdx);
-    el.scrollBy({ left: direction * 240, behavior: 'smooth' });
+    dragState.current = {
+      active: true,
+      startX: e.pageX - el.offsetLeft,
+      scrollLeft: el.scrollLeft,
+      moved: false
+    };
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!dragState.current.active || !trackRef.current) return;
+    const x = e.pageX - trackRef.current.offsetLeft;
+    const walk = x - dragState.current.startX;
+    if (Math.abs(walk) > 6) {
+      dragState.current.moved = true;
+    }
+    trackRef.current.scrollLeft = dragState.current.scrollLeft - walk;
+  };
+
+  const stopDragging = () => {
+    dragState.current.active = false;
+    setIsDragging(false);
+  };
+
+  const handleAddToCart = (product, e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!product || product.available === false) return;
+    addToCart(product, product.sizes?.[0] || null, product.colors?.[0] || null);
+    setAddedProductId(product.id);
+    window.setTimeout(() => {
+      setAddedProductId((current) => (current === product.id ? null : current));
+    }, 1500);
   };
 
   return (
@@ -128,41 +165,32 @@ export default function ClothingRailSection() {
             aria-hidden="true"
           />
 
-          {/* Left / Right Controls */}
-          <button
-            type="button"
-            onClick={() => scrollRail(-1)}
-            aria-label="Previous dress on rail"
-            className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 items-center justify-center rounded-full bg-white/90 border border-sasta-border text-sasta-heading shadow-md hover:bg-sasta-gold transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollRail(1)}
-            aria-label="Next dress on rail"
-            className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 items-center justify-center rounded-full bg-white/90 border border-sasta-border text-sasta-heading shadow-md hover:bg-sasta-gold transition-colors"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-
-          {/* Hanging Rack Track */}
+          {/* Hanging Rack Track (drag with cursor or swipe with finger) */}
           <div
             ref={trackRef}
-            className="flex items-start justify-start lg:justify-center gap-2 sm:gap-3.5 overflow-x-auto px-6 sm:px-12 pb-6 pt-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={stopDragging}
+            onMouseLeave={stopDragging}
+            className={`flex items-start justify-start gap-2 sm:gap-3.5 overflow-x-auto px-6 sm:px-12 pb-6 pt-0 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
           >
             {railProducts.map((product, index) => {
               const isActive = index === activeIndex;
               const imgSrc = product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
+              const isAdded = addedProductId === product.id;
 
               return (
                 <div
                   key={product.id}
-                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseEnter={() => {
+                    if (!dragState.current.active) setActiveIndex(index);
+                  }}
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
-                  className={`relative shrink-0 flex flex-col items-center cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
                       ? 'w-56 sm:w-64 md:w-72 z-20'
                       : 'w-24 sm:w-28 md:w-32 opacity-85 hover:opacity-100 z-10'
@@ -174,8 +202,15 @@ export default function ClothingRailSection() {
                   {/* Garment Frame hanging from the hanger */}
                   <Link
                     to={`/product/${product.handle}`}
+                    draggable={false}
                     tabIndex={0}
                     onFocus={() => setActiveIndex(index)}
+                    onClick={(e) => {
+                      if (dragState.current.moved) {
+                        e.preventDefault();
+                        dragState.current.moved = false;
+                      }
+                    }}
                     aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
                     className={`relative block w-full overflow-hidden bg-white shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] -mt-1.5 border ${
                       isActive
@@ -187,6 +222,7 @@ export default function ClothingRailSection() {
                       src={imgSrc}
                       alt={product.title}
                       loading="lazy"
+                      draggable={false}
                       className={`w-full h-full object-cover object-top transition-transform duration-700 ${
                         isActive ? 'scale-100' : 'scale-105'
                       }`}
@@ -203,6 +239,30 @@ export default function ClothingRailSection() {
                       >
                         {tag.text}
                       </span>
+                    )}
+
+                    {/* Quick Add to Cart on active hanging dress */}
+                    {isActive && (
+                      <div className="absolute inset-x-3 bottom-3 z-20">
+                        <button
+                          type="button"
+                          onClick={(e) => handleAddToCart(product, e)}
+                          disabled={product.available === false}
+                          className="w-full inline-flex items-center justify-center gap-1.5 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-[11px] font-bold uppercase tracking-wider py-2.5 shadow-md transition-colors disabled:opacity-60"
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Added to Cart</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                              <span>{product.available === false ? 'Out of Stock' : 'Add to Cart'}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     )}
                   </Link>
                 </div>
@@ -232,6 +292,24 @@ export default function ClothingRailSection() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={(e) => handleAddToCart(activeProduct, e)}
+                disabled={activeProduct.available === false}
+                className="inline-flex items-center gap-2 rounded-full bg-sasta-gold hover:bg-sasta-gold-hover px-7 py-2.5 text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-sm transition-colors disabled:opacity-60"
+              >
+                {addedProductId === activeProduct.id ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Added to Cart</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>{activeProduct.available === false ? 'Out of Stock' : 'Add to Cart'}</span>
+                  </>
+                )}
+              </button>
               <Link
                 to={`/product/${activeProduct.handle}`}
                 className="inline-flex items-center gap-2 rounded-full border border-sasta-heading/30 bg-white px-7 py-2.5 text-xs font-semibold uppercase tracking-wider text-sasta-heading shadow-2xs hover:bg-sasta-heading hover:text-white transition-colors"

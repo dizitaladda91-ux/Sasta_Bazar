@@ -172,7 +172,7 @@ export default function ClothingRailSection() {
             onMouseMove={handleMouseMove}
             onMouseUp={stopDragging}
             onMouseLeave={stopDragging}
-            className={`flex items-start justify-start gap-2 sm:gap-3.5 overflow-x-auto px-6 sm:px-12 pb-6 pt-0 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            className={`flex items-start justify-start gap-1 sm:gap-2 overflow-x-auto px-6 sm:px-14 pb-8 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
@@ -181,6 +181,7 @@ export default function ClothingRailSection() {
               const imgSrc = product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
+              const tiltAngle = isActive ? '0deg' : index < activeIndex ? '38deg' : '-38deg';
 
               return (
                 <div
@@ -190,16 +191,20 @@ export default function ClothingRailSection() {
                   }}
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
+                  style={{
+                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.9})`,
+                    transformStyle: 'preserve-3d'
+                  }}
                   className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
-                      ? 'w-56 sm:w-64 md:w-72 z-20'
-                      : 'w-24 sm:w-28 md:w-32 opacity-85 hover:opacity-100 z-10'
+                      ? 'w-56 sm:w-64 md:w-72 z-20 mx-1 sm:mx-2'
+                      : 'w-28 sm:w-32 md:w-36 opacity-85 hover:opacity-100 z-10 -mx-2 sm:-mx-1'
                   }`}
                 >
                   {/* Wooden Hanger attached to the rail */}
                   <WoodenHanger isActive={isActive} />
 
-                  {/* Garment Frame hanging from the hanger */}
+                  {/* Frameless Hanging Dress (tucked under wooden hanger, no card box) */}
                   <Link
                     to={`/product/${product.handle}`}
                     draggable={false}
@@ -212,26 +217,33 @@ export default function ClothingRailSection() {
                       }
                     }}
                     aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
-                    className={`relative block w-full overflow-hidden bg-white shadow-md transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] -mt-1.5 border ${
+                    className={`relative block w-full -mt-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
-                        ? 'aspect-[3/4] border-sasta-gold shadow-xl scale-100'
-                        : 'aspect-[3/4] border-neutral-200/80 scale-y-[0.94] origin-top brightness-95'
+                        ? 'aspect-[3/4] drop-shadow-[0_18px_24px_rgba(0,0,0,0.22)]'
+                        : 'aspect-[3/4] drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
-                    <img
-                      src={imgSrc}
-                      alt={product.title}
-                      loading="lazy"
-                      draggable={false}
-                      className={`w-full h-full object-cover object-top transition-transform duration-700 ${
-                        isActive ? 'scale-100' : 'scale-105'
-                      }`}
-                    />
+                    <div
+                      className="w-full h-full overflow-hidden"
+                      style={{
+                        clipPath: 'polygon(14% 0%, 86% 0%, 100% 10%, 100% 100%, 0% 100%, 0% 10%)'
+                      }}
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={product.title}
+                        loading="lazy"
+                        draggable={false}
+                        className={`w-full h-full object-cover object-top transition-transform duration-700 ${
+                          isActive ? 'scale-100' : 'scale-105'
+                        }`}
+                      />
+                    </div>
 
                     {/* Physical Hang-Tag Badge */}
                     {tag && (
                       <span
-                        className={`absolute top-2.5 left-2.5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 ${
+                        className={`absolute top-3 left-3 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 ${
                           tag.dark
                             ? 'bg-[#141923] text-white'
                             : 'bg-white text-[#141923] border border-neutral-300'

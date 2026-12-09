@@ -219,16 +219,11 @@ export default function ClothingRailSection() {
                     aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
                     className={`relative block w-full -mt-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
-                        ? 'aspect-[3/4] drop-shadow-[0_18px_24px_rgba(0,0,0,0.22)]'
-                        : 'aspect-[3/4] drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
+                        ? 'aspect-square drop-shadow-[0_18px_24px_rgba(0,0,0,0.22)]'
+                        : 'aspect-square drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
-                    <div
-                      className="w-full h-full overflow-hidden"
-                      style={{
-                        clipPath: 'polygon(14% 0%, 86% 0%, 100% 10%, 100% 100%, 0% 100%, 0% 10%)'
-                      }}
-                    >
+                    <div className="w-full h-full overflow-hidden rounded-none">
                       <img
                         src={imgSrc}
                         alt={product.title}

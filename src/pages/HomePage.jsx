@@ -4,6 +4,7 @@ import SEO from '../components/common/SEO';
 import HeroBanner from '../components/home/HeroBanner';
 import SignatureCollection from '../components/home/SignatureCollection';
 import EverydayWearSection from '../components/home/EverydayWearSection';
+import ClothingRailSection from '../components/home/ClothingRailSection';
 import EditorialBlocks, { ContemporaryGraceSection } from '../components/home/EditorialBlocks';
 import BestSellersCarousel from '../components/home/BestSellersCarousel';
 import ShopYourWaySection from '../components/home/ShopYourWaySection';
@@ -79,6 +80,7 @@ export default function HomePage() {
         </div>
       </section>
       <EverydayWearSection />
+      <ClothingRailSection />
       <EditorialBlocks />
       <BestSellersCarousel />
       <ContemporaryGraceSection />

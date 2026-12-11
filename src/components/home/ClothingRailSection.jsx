@@ -95,7 +95,7 @@ export default function ClothingRailSection() {
     return filtered.slice(0, 12);
   }, [products]);
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(2);
   const [addedProductId, setAddedProductId] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const trackRef = useRef(null);
@@ -112,9 +112,6 @@ export default function ClothingRailSection() {
   }
 
   const activeProduct = railProducts[activeIndex] || railProducts[0];
-  const orderedProducts = activeProduct
-    ? [activeProduct, ...railProducts.filter((_, index) => index !== activeIndex)]
-    : railProducts;
 
   const handleMouseDown = (e) => {
     const el = trackRef.current;
@@ -190,17 +187,21 @@ export default function ClothingRailSection() {
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
-            {orderedProducts.map((product, position) => {
-              const index = railProducts.indexOf(product);
-              const isActive = position === 0;
+            {railProducts.map((product, index) => {
+              const isActive = index === activeIndex;
               const imgSrc = boutiqueImages[index] || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
-              const tiltAngle = isActive ? '0deg' : '-38deg';
+              const tiltAngle = isActive ? '0deg' : index < activeIndex ? '38deg' : '-38deg';
 
               return (
                 <div
                   key={product.id}
+                  onMouseEnter={() => {
+                    if (!dragState.current.active) setActiveIndex(index);
+                  }}
+                  onFocus={() => setActiveIndex(index)}
+                  onClick={() => setActiveIndex(index)}
                   style={{
                     transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.9})`,
                     transformStyle: 'preserve-3d'
@@ -221,12 +222,10 @@ export default function ClothingRailSection() {
                     tabIndex={0}
                     onFocus={() => setActiveIndex(index)}
                     onClick={(e) => {
-                      e.preventDefault();
                       if (dragState.current.moved) {
+                        e.preventDefault();
                         dragState.current.moved = false;
-                        return;
                       }
-                      setActiveIndex(index);
                     }}
                     aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
                     className={`relative block w-full -mt-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -241,7 +240,7 @@ export default function ClothingRailSection() {
                         alt={product.title}
                         loading="lazy"
                         draggable={false}
-                        className={`w-full h-full object-contain object-top transition-transform duration-700 ${
+                        className={`w-full h-full object-cover object-top transition-transform duration-700 ${
                           isActive ? 'scale-100' : 'scale-105'
                         }`}
                       />

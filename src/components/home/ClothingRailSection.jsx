@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ShoppingBag, X } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
@@ -45,6 +45,9 @@ export default function ClothingRailSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [addedProductId, setAddedProductId] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const trackRef = useRef(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
 
   const railProducts = useMemo(() => {
     const list = Array.isArray(products) ? products : [];
@@ -93,6 +96,38 @@ export default function ClothingRailSection() {
     setQuickViewProduct(product);
   };
 
+  const handleMouseDown = (event) => {
+    if (!trackRef.current) return;
+    dragState.current = {
+      active: true,
+      startX: event.pageX - trackRef.current.offsetLeft,
+      scrollLeft: trackRef.current.scrollLeft,
+      moved: false
+    };
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (event) => {
+    if (!dragState.current.active || !trackRef.current) return;
+    const x = event.pageX - trackRef.current.offsetLeft;
+    const distance = x - dragState.current.startX;
+    if (Math.abs(distance) > 6) dragState.current.moved = true;
+    trackRef.current.scrollLeft = dragState.current.scrollLeft - distance;
+  };
+
+  const stopDragging = () => {
+    dragState.current.active = false;
+    setIsDragging(false);
+  };
+
+  const handleLookClick = (product, index) => {
+    if (dragState.current.moved) {
+      dragState.current.moved = false;
+      return;
+    }
+    openProduct(product, index);
+  };
+
   return (
     <section className="overflow-hidden border-y border-sasta-border/60 bg-[#f6f4f0] py-14 sm:py-20">
       <div className="w-full">
@@ -137,7 +172,14 @@ export default function ClothingRailSection() {
             )}
 
             <div className="relative min-w-0 pt-0 lg:pt-2">
-              <div className="flex items-start gap-1 overflow-x-auto px-2 pb-5 pt-0 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3 sm:px-4 lg:gap-2 lg:px-0">
+              <div
+                ref={trackRef}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={stopDragging}
+                onMouseLeave={stopDragging}
+                className={`flex items-start gap-1 overflow-x-auto px-2 pb-5 pt-0 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3 sm:px-4 lg:gap-2 lg:px-0 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+              >
                 {otherProducts.map((product) => {
                   const index = railProducts.indexOf(product);
                   const image = boutiqueImages[index] || product.primaryImage || product.images?.[0];
@@ -146,7 +188,7 @@ export default function ClothingRailSection() {
                     <button
                       key={product.id}
                       type="button"
-                      onClick={() => openProduct(product, index)}
+                      onClick={() => handleLookClick(product, index)}
                       aria-label={`View ${product.title}`}
                       className="group relative flex w-[100px] shrink-0 flex-col items-center pt-0 transition-transform duration-300 hover:-translate-y-1 sm:w-[120px] lg:w-[112px] xl:w-[126px]"
                     >

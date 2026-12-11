@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Check, ShoppingBag, X } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../context/CartContext';
 
@@ -15,336 +15,225 @@ const boutiqueImages = [
   '/Gemini_Generated_Image.png'
 ];
 
-function WoodenHanger({ isActive }) {
+function WoodenHanger({ large = false }) {
   return (
-    <div
-      className={`relative z-20 flex flex-col items-center transition-transform duration-500 ease-out ${
-        isActive ? 'scale-105' : 'scale-90 opacity-90'
-      }`}
+    <svg
+      viewBox="0 0 180 48"
       aria-hidden="true"
+      className={`relative z-10 -mb-1 drop-shadow-sm ${large ? 'h-11 w-40 sm:w-48' : 'h-7 w-24 sm:w-28'}`}
+      fill="none"
     >
-      {/* Chrome Hook resting on the horizontal rail */}
-      <svg
-        viewBox="0 0 40 30"
-        className="w-7 h-5 -mb-1 text-neutral-500 drop-shadow-xs"
-        fill="none"
-      >
-        <path
-          d="M20 26V15C20 10.5 26 9.5 26 5.5C26 3 23.5 1.5 20.5 1.5C17.2 1.5 15 3.8 15 6.8"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-      </svg>
-
-      {/* Wooden Hanger Bar */}
-      <svg
-        viewBox="0 0 180 42"
-        className={`h-8 transition-all duration-500 ease-out drop-shadow-sm ${
-          isActive ? 'w-36 sm:w-44' : 'w-20 sm:w-24'
-        }`}
-        fill="none"
-      >
-        <defs>
-          <linearGradient id="woodGrain" x1="0" y1="0" x2="180" y2="42" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#8d5b34" />
-            <stop offset="50%" stopColor="#b57c4a" />
-            <stop offset="100%" stopColor="#7a4c29" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M90 6L16 30C10 32 10 39 18 39H162C170 39 170 32 164 30L90 6Z"
-          fill="url(#woodGrain)"
-          stroke="#6b4020"
-          strokeWidth="1.5"
-        />
-        <line x1="34" y1="35" x2="146" y2="35" stroke="#5a3418" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-    </div>
+      <path d="M90 8V3c0-3 5-3 5 0v5" stroke="#777" strokeWidth="2" strokeLinecap="round" />
+      <path d="M90 8L16 34c-6 2-5 9 2 9h144c7 0 8-7 2-9L90 8Z" fill="#b98558" stroke="#754a2d" strokeWidth="2" />
+      <path d="M34 38h112" stroke="#754a2d" strokeWidth="2" strokeLinecap="round" />
+    </svg>
   );
 }
 
 function getHangTag(product) {
   const stock = Number(product?.stock ?? 0);
   const discount = Number(product?.discountPercent ?? 0);
-  if (stock > 0 && stock <= 5) {
-    return { text: `ONLY ${stock} LEFT`, dark: true };
-  }
-  if (discount > 0) {
-    return { text: `-${discount}%`, dark: true };
-  }
-  if (product?.isNewArrival) {
-    return { text: 'NEW', dark: false };
-  }
+  if (stock > 0 && stock <= 5) return `ONLY ${stock} LEFT`;
+  if (discount > 0) return `-${discount}%`;
+  if (product?.isNewArrival) return 'NEW';
   return null;
 }
 
 export default function ClothingRailSection() {
   const { products, loading } = useProducts({ limit: 16 });
   const { addToCart } = useCart();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [addedProductId, setAddedProductId] = useState(null);
 
   const railProducts = useMemo(() => {
     const list = Array.isArray(products) ? products : [];
-    const filtered = list.filter(
-      (item) =>
-        item &&
-        item.handle !== 'payment-test-item-001' &&
-        Number(item.price) > 0 &&
-        (item.primaryImage || item.images?.[0])
-    );
-    return filtered.slice(0, 12);
+    return list
+      .filter((item) => item && item.handle !== 'payment-test-item-001' && Number(item.price) > 0 && (item.primaryImage || item.images?.[0]))
+      .slice(0, 12);
   }, [products]);
 
-  const [activeIndex, setActiveIndex] = useState(2);
-  const [addedProductId, setAddedProductId] = useState(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const trackRef = useRef(null);
-  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-
   useEffect(() => {
-    if (railProducts.length > 0 && activeIndex >= railProducts.length) {
-      setActiveIndex(Math.min(2, railProducts.length - 1));
-    }
+    if (railProducts.length > 0 && activeIndex >= railProducts.length) setActiveIndex(0);
   }, [railProducts.length, activeIndex]);
 
-  if (!loading && railProducts.length === 0) {
-    return null;
-  }
+  useEffect(() => {
+    if (!quickViewProduct) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setQuickViewProduct(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [quickViewProduct]);
+
+  if (!loading && railProducts.length === 0) return null;
 
   const activeProduct = railProducts[activeIndex] || railProducts[0];
+  const activeImage = activeProduct
+    ? boutiqueImages[activeIndex] || activeProduct.primaryImage || activeProduct.images?.[0]
+    : null;
+  const otherProducts = railProducts.filter((_, index) => index !== activeIndex);
 
-  const handleMouseDown = (e) => {
-    const el = trackRef.current;
-    if (!el) return;
-    dragState.current = {
-      active: true,
-      startX: e.pageX - el.offsetLeft,
-      scrollLeft: el.scrollLeft,
-      moved: false
-    };
-    setIsDragging(true);
-  };
-
-  const handleMouseMove = (e) => {
-    if (!dragState.current.active || !trackRef.current) return;
-    const x = e.pageX - trackRef.current.offsetLeft;
-    const walk = x - dragState.current.startX;
-    if (Math.abs(walk) > 6) {
-      dragState.current.moved = true;
-    }
-    trackRef.current.scrollLeft = dragState.current.scrollLeft - walk;
-  };
-
-  const stopDragging = () => {
-    dragState.current.active = false;
-    setIsDragging(false);
-  };
-
-  const handleAddToCart = (product, e) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
+  const handleAddToCart = (product, event) => {
+    event?.preventDefault();
+    event?.stopPropagation();
     if (!product || product.available === false) return;
     addToCart(product, product.sizes?.[0] || null, product.colors?.[0] || null);
     setAddedProductId(product.id);
-    window.setTimeout(() => {
-      setAddedProductId((current) => (current === product.id ? null : current));
-    }, 1500);
+    window.setTimeout(() => setAddedProductId((current) => (current === product.id ? null : current)), 1500);
+  };
+
+  const openProduct = (product, index) => {
+    setActiveIndex(index);
+    setQuickViewProduct(product);
   };
 
   return (
-    <section className="py-14 sm:py-20 bg-[#f6f4f0] border-y border-sasta-border/60 overflow-hidden select-none">
+    <section className="overflow-hidden border-y border-sasta-border/60 bg-[#f6f4f0] py-14 sm:py-20">
       <div className="w-full">
-        {/* Eyebrow Header matching the reel structure */}
-        <div className="text-center px-4 mb-10 sm:mb-12">
-          <div className="inline-flex items-center justify-center gap-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-sasta-heading/80">
+        <div className="mb-10 px-4 text-center sm:mb-12">
+          <div className="inline-flex items-center justify-center gap-3 text-[11px] font-semibold uppercase tracking-[0.26em] text-sasta-heading/80 sm:text-xs">
             <span>New Collection</span>
             <span className="h-3 w-px bg-sasta-heading/35" aria-hidden="true" />
             <span>Everyday Luxury</span>
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-sasta-heading mt-2">
+          <h2 className="mt-2 font-serif text-2xl font-bold text-sasta-heading sm:text-3xl md:text-4xl">
             On The Boutique Rail
           </h2>
         </div>
 
-        {/* Horizontal Metallic Clothing Rail + Hanging Garments */}
-        <div className="relative w-full">
-          {/* Full-width Metallic Clothing Rail Bar */}
-          <div
-            className="pointer-events-none absolute left-0 right-0 top-[9px] h-[5px] z-10 bg-gradient-to-b from-neutral-300 via-neutral-500 to-neutral-300 shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
-            aria-hidden="true"
-          />
+        <div className="relative mx-auto max-w-[1600px] px-4 sm:px-8">
+          <div className="pointer-events-none absolute left-0 right-0 top-[20px] z-0 h-[5px] bg-gradient-to-b from-neutral-300 via-neutral-500 to-neutral-300 shadow-[0_2px_6px_rgba(0,0,0,0.18)]" />
 
-          {/* Hanging Rack Track (drag with cursor or swipe with finger) */}
-          <div
-            ref={trackRef}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={stopDragging}
-            onMouseLeave={stopDragging}
-            className={`flex items-start justify-start gap-1 sm:gap-2 overflow-x-auto px-6 sm:px-14 pb-8 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-              isDragging ? 'cursor-grabbing' : 'cursor-grab'
-            }`}
-          >
-            {railProducts.map((product, index) => {
-              const isActive = index === activeIndex;
-              const imgSrc = boutiqueImages[index] || product.primaryImage || product.images?.[0];
-              const tag = getHangTag(product);
-              const isAdded = addedProductId === product.id;
-              const tiltAngle = isActive ? '0deg' : index < activeIndex ? '38deg' : '-38deg';
-
-              return (
-                <div
-                  key={product.id}
-                  onMouseEnter={() => {
-                    if (!dragState.current.active) setActiveIndex(index);
-                  }}
-                  onFocus={() => setActiveIndex(index)}
-                  onClick={() => setActiveIndex(index)}
-                  style={{
-                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.9})`,
-                    transformStyle: 'preserve-3d'
-                  }}
-                  className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isActive
-                      ? 'w-56 sm:w-64 md:w-72 z-20 mx-1 sm:mx-2'
-                      : 'w-28 sm:w-32 md:w-36 opacity-85 hover:opacity-100 z-10 -mx-2 sm:-mx-1'
-                  }`}
+          <div className="relative grid min-h-[410px] grid-cols-1 items-start gap-2 sm:min-h-[500px] lg:grid-cols-[minmax(250px,0.85fr)_minmax(0,2fr)] lg:gap-5">
+            {activeProduct && (
+              <div className="relative z-10 flex min-h-[390px] flex-col items-center lg:min-h-[500px]">
+                <WoodenHanger large />
+                <button
+                  type="button"
+                  onClick={() => setQuickViewProduct(activeProduct)}
+                  aria-label={`View ${activeProduct.title}`}
+                  className="group relative -mt-1 flex h-[345px] w-full max-w-[360px] items-center justify-center sm:h-[440px] lg:h-[450px]"
                 >
-                  {/* Wooden Hanger attached to the rail */}
-                  <WoodenHanger isActive={isActive} />
-
-                  {/* Frameless Hanging Dress (tucked under wooden hanger, no card box) */}
-                  <Link
-                    to={`/product/${product.handle}`}
+                  <img
+                    src={activeImage}
+                    alt={activeProduct.title}
                     draggable={false}
-                    tabIndex={0}
-                    onFocus={() => setActiveIndex(index)}
-                    onClick={(e) => {
-                      if (dragState.current.moved) {
-                        e.preventDefault();
-                        dragState.current.moved = false;
-                      }
-                    }}
-                    aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
-                    className={`relative block w-full -mt-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isActive
-                        ? 'aspect-square drop-shadow-[0_18px_24px_rgba(0,0,0,0.22)]'
-                        : 'aspect-square drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
-                    }`}
-                  >
-                    <div className="w-full h-full overflow-hidden rounded-none">
-                      <img
-                        src={imgSrc}
-                        alt={product.title}
-                        loading="lazy"
-                        draggable={false}
-                        className={`w-full h-full object-cover object-top transition-transform duration-700 ${
-                          isActive ? 'scale-100' : 'scale-105'
-                        }`}
-                      />
-                    </div>
+                    className="h-full w-full object-contain object-top drop-shadow-[0_18px_22px_rgba(0,0,0,0.18)] transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-sasta-gold px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest text-sasta-heading shadow-md sm:text-xs">
+                    Click to view
+                  </span>
+                </button>
+                <p className="mt-2 max-w-full truncate px-3 font-serif text-base font-bold text-sasta-heading sm:text-lg">
+                  {activeProduct.title}
+                </p>
+              </div>
+            )}
 
-                    {/* Physical Hang-Tag Badge */}
-                    {tag && (
-                      <span
-                        className={`absolute top-3 left-3 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 ${
-                          tag.dark
-                            ? 'bg-[#141923] text-white'
-                            : 'bg-white text-[#141923] border border-neutral-300'
-                        } ${isActive ? 'opacity-100' : 'opacity-90'}`}
-                      >
-                        {tag.text}
+            <div className="relative min-w-0 pt-0 lg:pt-2">
+              <div className="flex items-start gap-1 overflow-x-auto px-2 pb-5 pt-0 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3 sm:px-4 lg:gap-2 lg:px-0">
+                {otherProducts.map((product) => {
+                  const index = railProducts.indexOf(product);
+                  const image = boutiqueImages[index] || product.primaryImage || product.images?.[0];
+                  const tag = getHangTag(product);
+                  return (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => openProduct(product, index)}
+                      aria-label={`View ${product.title}`}
+                      className="group relative flex w-[100px] shrink-0 flex-col items-center pt-0 transition-transform duration-300 hover:-translate-y-1 sm:w-[120px] lg:w-[112px] xl:w-[126px]"
+                    >
+                      <WoodenHanger />
+                      {tag && (
+                        <span className="absolute left-0 top-[48px] z-20 bg-[#141923] px-2 py-1 text-[9px] font-bold text-white shadow-sm">
+                          {tag}
+                        </span>
+                      )}
+                      <span className="-mt-1 flex h-[250px] w-full items-start justify-center sm:h-[320px] lg:h-[340px]">
+                        <img
+                          src={image}
+                          alt={product.title}
+                          loading="lazy"
+                          draggable={false}
+                          className="h-full w-full object-contain object-top drop-shadow-[0_10px_12px_rgba(0,0,0,0.12)] transition-transform duration-500 group-hover:scale-[1.04]"
+                        />
                       </span>
-                    )}
-
-                    {/* Quick Add to Cart on active hanging dress */}
-                    {isActive && (
-                      <div className="absolute inset-x-3 bottom-3 z-20">
-                        <button
-                          type="button"
-                          onClick={(e) => handleAddToCart(product, e)}
-                          disabled={product.available === false}
-                          className="w-full inline-flex items-center justify-center gap-1.5 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-[11px] font-bold uppercase tracking-wider py-2.5 shadow-md transition-colors disabled:opacity-60"
-                        >
-                          {isAdded ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Added to Cart</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>{product.available === false ? 'Out of Stock' : 'Add to Cart'}</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </Link>
-                </div>
-              );
-            })}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1 text-center text-[10px] uppercase tracking-[0.2em] text-sasta-body/70 lg:text-left">
+                Tap an outfit to bring it forward
+              </p>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Dynamic Active Product Title, Price & CTA (updates live on hover/focus) */}
-        {activeProduct && (
-          <div className="mt-4 sm:mt-6 px-4 text-center max-w-xl mx-auto">
-            <h3 className="font-serif text-lg sm:text-2xl font-bold text-sasta-heading transition-all duration-300 line-clamp-1">
-              {activeProduct.title}
-            </h3>
-
-            <div className="mt-1.5 flex items-center justify-center gap-2.5 text-sm sm:text-base font-bold text-sasta-navy">
-              <span>£{Number(activeProduct.price).toFixed(2)}</span>
-              {activeProduct.compareAtPrice && Number(activeProduct.compareAtPrice) > Number(activeProduct.price) && (
-                <span className="text-xs sm:text-sm font-medium text-neutral-400 line-through">
-                  £{Number(activeProduct.compareAtPrice).toFixed(2)}
-                </span>
-              )}
+      {quickViewProduct && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setQuickViewProduct(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Quick view: ${quickViewProduct.title}`}
+            className="relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto bg-[#fbfaf8] shadow-2xl sm:grid-cols-2"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setQuickViewProduct(null)}
+              aria-label="Close product preview"
+              className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-sasta-heading shadow-md transition-colors hover:bg-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="flex min-h-[300px] items-center justify-center bg-[#f3f0eb] p-5 sm:min-h-[480px]">
+              <img
+                src={boutiqueImages[railProducts.indexOf(quickViewProduct)] || quickViewProduct.primaryImage || quickViewProduct.images?.[0]}
+                alt={quickViewProduct.title}
+                className="h-full max-h-[68vh] w-full object-contain drop-shadow-xl"
+              />
             </div>
-
-            <p className="mt-2 text-xs sm:text-sm text-sasta-body">
-              Crafted in breathable fabrics. Tailored for effortless elegance.
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-col justify-center p-6 sm:p-9">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-sasta-gold-dark">Boutique Collection</span>
+              <h3 className="mt-2 font-serif text-2xl font-bold text-sasta-heading sm:text-3xl">{quickViewProduct.title}</h3>
+              <div className="mt-3 flex items-center gap-3 font-bold text-sasta-navy">
+                <span>£{Number(quickViewProduct.price).toFixed(2)}</span>
+                {quickViewProduct.compareAtPrice && Number(quickViewProduct.compareAtPrice) > Number(quickViewProduct.price) && (
+                  <span className="text-sm font-medium text-neutral-400 line-through">£{Number(quickViewProduct.compareAtPrice).toFixed(2)}</span>
+                )}
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-sasta-body">Crafted for effortless elegance. Explore this look and find your perfect fit.</p>
               <button
                 type="button"
-                onClick={(e) => handleAddToCart(activeProduct, e)}
-                disabled={activeProduct.available === false}
-                className="inline-flex items-center gap-2 rounded-full bg-sasta-gold hover:bg-sasta-gold-hover px-7 py-2.5 text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-sm transition-colors disabled:opacity-60"
+                onClick={(event) => handleAddToCart(quickViewProduct, event)}
+                disabled={quickViewProduct.available === false}
+                className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 bg-sasta-gold px-6 text-xs font-bold uppercase tracking-wider text-sasta-heading transition-colors hover:bg-sasta-gold-hover disabled:opacity-60"
               >
-                {addedProductId === activeProduct.id ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Added to Cart</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>{activeProduct.available === false ? 'Out of Stock' : 'Add to Cart'}</span>
-                  </>
-                )}
+                {addedProductId === quickViewProduct.id ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+                {addedProductId === quickViewProduct.id ? 'Added to Cart' : quickViewProduct.available === false ? 'Out of Stock' : 'Add to Cart'}
               </button>
               <Link
-                to={`/product/${activeProduct.handle}`}
-                className="inline-flex items-center gap-2 rounded-full border border-sasta-heading/30 bg-white px-7 py-2.5 text-xs font-semibold uppercase tracking-wider text-sasta-heading shadow-2xs hover:bg-sasta-heading hover:text-white transition-colors"
+                to={`/product/${quickViewProduct.handle}`}
+                onClick={() => setQuickViewProduct(null)}
+                className="mt-3 inline-flex min-h-12 items-center justify-center gap-2 border border-sasta-heading/25 bg-white px-6 text-xs font-semibold uppercase tracking-wider text-sasta-heading transition-colors hover:bg-sasta-heading hover:text-white"
               >
-                <span>Shop This Dress</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                to="/shop"
-                className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-sasta-heading/80 hover:text-sasta-gold-dark transition-colors"
-              >
-                <span>Shop the Collection</span>
+                View Product <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

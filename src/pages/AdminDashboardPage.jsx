@@ -69,6 +69,8 @@ export default function AdminDashboardPage() {
 
   const [loading, setLoading] = useState(false);
   const [bulkUploading, setBulkUploading] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [deletingProductId, setDeletingProductId] = useState(null);
   const [notification, setNotification] = useState('');
   const [accessDenied, setAccessDenied] = useState(false);
 
@@ -197,6 +199,7 @@ export default function AdminDashboardPage() {
 
   const handleAddProduct = async (e) => {
     e.preventDefault();
+    setSavingProduct(true);
     try {
       const payload = {
         ...newProduct,
@@ -225,14 +228,22 @@ export default function AdminDashboardPage() {
       }
     } catch (error) {
       showToast(error.message || 'Could not create product.');
+    } finally {
+      setSavingProduct(false);
     }
   };
 
   const handleDeleteProduct = async (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
+    if (!window.confirm('Are you sure you want to permanently delete this product?')) return;
+    setDeletingProductId(id);
+    try {
       await api.deleteProduct(id);
       showToast('Product deleted');
-      fetchAdminData();
+      await fetchAdminData();
+    } catch (error) {
+      showToast(error.message || 'Could not delete product.');
+    } finally {
+      setDeletingProductId(null);
     }
   };
 
@@ -842,6 +853,14 @@ export default function AdminDashboardPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-sasta-gold px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-sasta-heading hover:bg-sasta-gold-hover"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Product</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => exportProductsToExcel(filteredProducts)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-sasta-border bg-sasta-yellow-cream px-3 py-1.5 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-light"
                 >
@@ -940,10 +959,12 @@ export default function AdminDashboardPage() {
                     </Link>
                     <button
                       onClick={() => handleDeleteProduct(p.id)}
-                      className="text-sasta-muted hover:text-red-600 p-1"
+                      disabled={deletingProductId === p.id}
+                      className="inline-flex items-center gap-1.5 text-rose-700 hover:text-rose-800 disabled:opacity-50"
                       title="Delete Product"
                     >
                       <Trash2 className="w-4 h-4" />
+                      <span>{deletingProductId === p.id ? 'Deleting...' : 'Delete'}</span>
                     </button>
                   </div>
                 </div>
@@ -1658,9 +1679,10 @@ export default function AdminDashboardPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold rounded shadow-xs"
+                    disabled={savingProduct}
+                    className="px-5 py-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold rounded shadow-xs disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Save Product
+                    {savingProduct ? 'Adding...' : 'Save Product'}
                   </button>
                 </div>
               </form>

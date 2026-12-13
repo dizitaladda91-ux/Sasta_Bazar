@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateProductionEnvironment } from './runtimeEnv.js';
+
+const validEnv = {
+  DATABASE_URL: 'postgresql://user:secret@db.example/shop',
+  JWT_SECRET: 'a'.repeat(40),
+  STRIPE_SECRET_KEY: 'sk_live_private',
+  STRIPE_WEBHOOK_SECRET: 'whsec_private',
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_public',
+  NEXT_PUBLIC_SITE_URL: 'https://store.example',
+  ALLOWED_ORIGINS: 'https://store.example,https://www.store.example',
+  CRON_SECRET: 'b'.repeat(40),
+  UPSTASH_REDIS_REST_URL: 'https://redis.example',
+  UPSTASH_REDIS_REST_TOKEN: 'redis-private',
+  RESEND_API_KEY: 're_private'
+};
+
+test('accepts valid production environment without returning secrets in errors', () => {
+  assert.equal(validateProductionEnvironment(validEnv).DATABASE_URL, validEnv.DATABASE_URL);
+  assert.throws(() => validateProductionEnvironment({ ...validEnv, JWT_SECRET: 'x' }), (error) => {
+    assert.match(error.message, /JWT_SECRET/);
+    assert.doesNotMatch(error.message, /redis-private|re_private|postgresql/);
+    return true;
+  });
+});
+
+test('requires a complete Redis and email provider configuration', () => {
+  assert.throws(() => validateProductionEnvironment({
+    ...validEnv,
+    UPSTASH_REDIS_REST_TOKEN: '',
+    REDIS_URL: '',
+    RESEND_API_KEY: '',
+    SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: ''
+  }), /UPSTASH_REDIS_REST_URL|RESEND_API_KEY/);
+});

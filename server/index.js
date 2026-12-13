@@ -57,6 +57,7 @@ import {
   customizationLimiter, newsletterLimiter, trackLimiter, checkoutLimiter
 } from './middleware/ratelimit.js';
 import blogAdminRouter from './routes/blog.js';
+import { validateProductionEnvironment } from './services/runtimeEnv.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -1978,6 +1979,7 @@ export default app;
 const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isDirectExecution) {
+  if (process.env.NODE_ENV === 'production') validateProductionEnvironment();
   pool.query('SELECT 1').then(() => {
     app.listen(PORT, () => console.log(`Sasta Bazaar API listening on http://localhost:${PORT}`));
   }).catch((error) => {

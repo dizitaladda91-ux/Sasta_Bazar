@@ -9,8 +9,9 @@ function escapeHtml(value) {
 
 export function renderOrderInvoiceHtml(order) {
   const currency = order.currency || '£';
-  const taxRate = Math.max(0, Number(process.env.STORE_VAT_RATE ?? 0));
-  const vatNumber = String(process.env.STORE_VAT_NUMBER || '').trim();
+  const vatEnabled = process.env.STORE_VAT_ENABLED === 'true';
+  const taxRate = vatEnabled ? Math.max(0, Number(process.env.STORE_VAT_RATE ?? 0)) : 0;
+  const vatNumber = vatEnabled ? String(process.env.STORE_VAT_NUMBER || '').trim() : '';
   const sellerName = process.env.STORE_LEGAL_NAME || 'SASTA BAZAAR - Everyday Luxury';
   const sellerAddress = process.env.STORE_SELLER_ADDRESS || process.env.STORE_ADDRESS || '';
 

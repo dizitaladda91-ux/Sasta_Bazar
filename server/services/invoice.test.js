@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { renderOrderInvoiceHtml } from './invoice.js';
 
 test('renderOrderInvoiceHtml generates a UK invoice for paid card orders without VAT registration', () => {
+  process.env.STORE_VAT_ENABLED = 'false';
+  process.env.STORE_VAT_RATE = '20';
+  process.env.STORE_VAT_NUMBER = 'GB123456789';
   const html = renderOrderInvoiceHtml({
     orderId: 'SB-TEST123',
     createdAt: '2026-11-26T10:00:00.000Z',
@@ -37,4 +40,7 @@ test('renderOrderInvoiceHtml generates a UK invoice for paid card orders without
   assert.ok(!html.includes('GST'));
   assert.ok(!html.includes('VAT Number:'));
   assert.ok(html.includes('Included VAT (0%)'));
+  delete process.env.STORE_VAT_ENABLED;
+  delete process.env.STORE_VAT_RATE;
+  delete process.env.STORE_VAT_NUMBER;
 });

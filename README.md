@@ -57,8 +57,9 @@ If your database password contains URL-reserved characters, URL-encode it first.
 The backend connects to Supabase's PostgreSQL database using the `pg` driver;
 keep the database connection string on the server and never expose it in frontend
 code. After saving `.env`, initialize the schema and import legacy orders,
-users, inquiries, and subscribers. Products are stored in PostgreSQL and synced
-from Shopify with the catalog command below:
+users, inquiries, and subscribers. Products, variants, inventory, and catalog
+images are managed from the admin interface and stored in PostgreSQL. There is
+no Shopify product sync or Shopify API connection.
 
 The PostgreSQL pool is capped at three connections per server instance. Keep
 `PG_POOL_MAX` at or below three and use the database provider's pooled connection
@@ -72,11 +73,10 @@ The legacy import is safe to rerun: existing accounts, orders, inquiries, and su
 are not duplicated. Legacy account passwords are hashed with bcryptjs; the demo account
 using the plaintext password `password123` is not imported.
 
-Preview the Shopify catalog import before writing data with `npm run products:sync:dry`.
-Run `npm run products:sync` to upsert catalog details, deactivate products removed upstream,
-and report products that need a manual stock count. Missing inventory imports as zero.
-Use `npm run images:migrate:dry` to preview and `npm run images:migrate` to copy Shopify
-CDN images to Cloudinary; configure the Cloudinary server credentials first.
+Use `npm run images:migrate:dry` to preview and `npm run images:migrate` to copy
+external product images currently referenced by the PostgreSQL catalog to
+Cloudinary. This optional migration reads and updates the database only; it
+does not connect to Shopify. Configure Cloudinary server credentials first.
 
 ## 🚀 How to Run
 
@@ -161,7 +161,7 @@ the refund in Stripe's test-mode dashboard and confirm `refunded_amount` and
 
 ---
 
-## 🛒 Features Built Just Like Shopify (Custom Coding)
+## 🛒 Database-Managed Store Features
 
 1. **Independent Product Management**:
    - Add new suits, lehengas, or hijabs directly from the Admin Panel (`/admin`).

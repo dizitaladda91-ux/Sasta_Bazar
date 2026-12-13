@@ -3,21 +3,22 @@ import { inTransaction, pool, query } from '../server/db.js';
 import { uploadToCloudinary } from '../server/services/cloudinary.js';
 
 const dryRun = process.argv.includes('--dry-run');
-const isShopifyImage = (value) => /^https:\/\/cdn\.shopify\.com\//i.test(String(value || ''));
-const urlToPublicId = (url) => `shopify-${crypto.createHash('sha256').update(url).digest('hex')}`;
+const isExternalImage = (value) => /^https:\/\//i.test(String(value || ''))
+  && !/res\.cloudinary\.com|supabase\.co/i.test(String(value));
+const urlToPublicId = (url) => `catalog-${crypto.createHash('sha256').update(url).digest('hex')}`;
 
 async function main() {
   const products = await query('SELECT id,images,primary_image,hover_image FROM products');
   const variants = await query('SELECT id,image_url FROM variants WHERE image_url IS NOT NULL');
   const sources = new Set();
   for (const product of products.rows) {
-    for (const image of product.images || []) if (isShopifyImage(image)) sources.add(image);
-    if (isShopifyImage(product.primary_image)) sources.add(product.primary_image);
-    if (isShopifyImage(product.hover_image)) sources.add(product.hover_image);
+    for (const image of product.images || []) if (isExternalImage(image)) sources.add(image);
+    if (isExternalImage(product.primary_image)) sources.add(product.primary_image);
+    if (isExternalImage(product.hover_image)) sources.add(product.hover_image);
   }
-  for (const variant of variants.rows) if (isShopifyImage(variant.image_url)) sources.add(variant.image_url);
+  for (const variant of variants.rows) if (isExternalImage(variant.image_url)) sources.add(variant.image_url);
   if (dryRun) {
-    console.log(`Dry run: ${sources.size} unique Shopify images would be copied; database was not changed.`);
+    console.log(`Dry run: ${sources.size} external catalog images would be copied; database was not changed.`);
     return;
   }
 
@@ -49,12 +50,12 @@ async function main() {
       if (image) await client.query('UPDATE variants SET image_url=$2 WHERE id=$1', [variant.id, image]);
     }
   });
-  console.log(`Copied ${copied.size} Shopify images to Cloudinary and rewrote the catalog URLs.`);
+  console.log(`Copied ${copied.size} external catalog images to Cloudinary and rewrote the database image URLs.`);
 }
 
 main()
   .catch((error) => {
-    console.error('Image migration failed:', error.message);
+    console.error('Catalog image migration failed:', error.message);
     process.exitCode = 1;
   })
   .finally(() => pool.end());

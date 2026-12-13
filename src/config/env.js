@@ -10,8 +10,6 @@ export const ENV = {
   instagramHandle: process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || '@sastabazaarclothing',
 
   // Optional external integrations
-  shopifyDomain: process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || '',
-  shopifyToken: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN || '',
   stripeKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '',
   gaId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '',
   pixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID || '',

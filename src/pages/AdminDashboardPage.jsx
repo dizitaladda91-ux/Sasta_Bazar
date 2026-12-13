@@ -87,7 +87,7 @@ export default function AdminDashboardPage() {
     compareAtPrice: '',
     stock: '0',
     sizes: 'S, M, L, XL, XXL',
-    images: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448',
+    images: '/product-placeholder.svg',
     description: ''
   });
   const [showAddModal, setShowAddModal] = useState(false);
@@ -221,7 +221,7 @@ export default function AdminDashboardPage() {
           compareAtPrice: '',
           stock: '0',
           sizes: 'S, M, L, XL, XXL',
-          images: 'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/1E1687CB-99B0-4DF8-B0A1-477F97E542DC.png?v=1782829448',
+          images: '/product-placeholder.svg',
           description: ''
         });
         fetchAdminData();
@@ -1650,7 +1650,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1">Image URL (Shopify CDN or direct URL)</label>
+                  <label className="block font-semibold mb-1">Product image URL</label>
                   <input
                     type="url"
                     value={newProduct.images}

@@ -162,6 +162,7 @@ export const productsQuery = z.object({
   subcategory: optionalText(120),
   search: optionalText(200),
   collection: optionalText(120),
+  style: z.enum(['sharara', 'salwar-suit', 'dresses', 'lehenga']).optional(),
   filter: z.enum(['sale', 'new', 'best-seller']).optional(),
   sort: z.enum(['price-low', 'price-high', 'discount', 'newest']).optional()
 }).strict();

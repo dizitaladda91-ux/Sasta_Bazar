@@ -41,6 +41,10 @@ export const api = {
     const query = new URLSearchParams(params).toString();
     return (await request(`/products${query ? `?${query}` : ''}`)).products.map(withProductImages);
   },
+  async getProductColors(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return (await request(`/products/colors${query ? `?${query}` : ''}`)).colors;
+  },
   async getProduct(handle) { return withProductImages((await request(`/products/${encodeURIComponent(handle)}`)).product); },
   async getProductReviews(handle) { return request(`/products/${encodeURIComponent(handle)}/reviews`); },
   async submitProductReview(handle, payload) { return request(`/products/${encodeURIComponent(handle)}/reviews`, json('POST', payload)); },

@@ -11,6 +11,40 @@ export const COLOR_HEX = Object.freeze({
   orange: '#E07B39',
   brown: '#5A3A2E',
   multigrain: '#CDB79E',
+  cream: '#FFF4D6',
+  'off white': '#F8F5E9',
+  beige: '#D8C3A5',
+  'dark beige': '#A98B68',
+  'light grey': '#D9DCE1',
+  'pearl grey': '#D5D2CD',
+  'cool grey': '#AEB7C2',
+  'slate mist': '#8793A1',
+  'dusty pink': '#D69AA5',
+  'dusky pink': '#C57D8E',
+  'sweet rose': '#D98291',
+  'blush nude': '#D8A9A0',
+  'mulberry rose': '#A64D68',
+  'denim blue': '#496D9A',
+  'ocean blue': '#287C9E',
+  'sky blue': '#77B7D8',
+  'navy blue': '#172B4D',
+  'vibrant purple': '#8246AF',
+  'dusty mauve': '#9A7889',
+  'rose taupe': '#A8847A',
+  'moss ivy': '#68754A',
+  'forest sage': '#526B56',
+  pistachio: '#A9BC83',
+  'bottle green': '#145A3A',
+  'sage green': '#91A88A',
+  'mustard yellow': '#D4A82A',
+  mustard: '#D4A82A',
+  wine: '#722F45',
+  lavender: '#A18BC1',
+  lilac: '#C2A8D8',
+  'cocoa brown': '#65443A',
+  hazelnut: '#A87952',
+  linen: '#DED2B8',
+  mushroom: '#A49384',
   white: '#F4F2EC',
   black: '#1A2030'
 });
@@ -20,7 +54,14 @@ const titleCaseName = (name) => name.replace(/\b\w/g, (letter) => letter.toUpper
   .replace(/Dark Green/, 'Dark green');
 
 export function getColorHex(name) {
-  return COLOR_HEX[String(name || '').trim().toLowerCase()] || '#9CA3AF';
+  const value = String(name || '').trim();
+  if (/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(value)) return value;
+  const normalized = value.toLowerCase();
+  if (COLOR_HEX[normalized]) return COLOR_HEX[normalized];
+  const family = COLOR_ORDER
+    .filter((colorName) => normalized.includes(colorName))
+    .sort((a, b) => b.length - a.length)[0];
+  return family ? COLOR_HEX[family] : '#9CA3AF';
 }
 
 export function getAvailableColors(products = []) {

@@ -231,7 +231,10 @@ async function getProducts(where = '', values = [], orderBy = '', pagination = n
       })
         ? []
         : (row.sizes.length ? row.sizes : productVariants.map((variant) => variant.size).filter(Boolean)),
-      colors: row.colors.length ? row.colors : productVariants.map((variant) => variant.color).filter(Boolean),
+      colors: [...new Map([
+        ...(Array.isArray(row.colors) ? row.colors : []),
+        ...productVariants.map((variant) => variant.color)
+      ].filter(Boolean).map((color) => [String(color).trim().toLowerCase(), String(color).trim()])).values()],
       vendor: row.vendor,
       isBestSeller: row.is_best_seller,
       isNewArrival: row.is_new_arrival,
@@ -454,6 +457,54 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
   res.json(response);
+}));
+
+app.get('/api/products/colors', validate({ query: productsQuery }), route(async (req, res) => {
+  const { category, subcategory, collection, style } = req.validated.query;
+  const values = [];
+  const filters = ['p.is_active = TRUE'];
+  const addFilter = (sql, value) => {
+    values.push(value);
+    filters.push(sql.replace(/\?/g, `$${values.length}`));
+  };
+  if (category && category !== 'All') addFilter('(c.name = ? OR parent.name = ?)', category);
+  if (subcategory) addFilter('c.name = ?', subcategory);
+  if (collection) addFilter('p.collection_slug = ?', collection);
+  const styleKeywords = {
+    sharara: ['sharara', 'gharara'],
+    'salwar-suit': ['salwar', 'patiala', 'suit'],
+    dresses: ['dress', 'gown', 'frock', 'anarkali'],
+    lehenga: ['lehenga', 'lehnga', 'chaniya']
+  }[style];
+  if (styleKeywords) {
+    const clauses = styleKeywords.map((keyword) => {
+      values.push(`%${keyword}%`);
+      const placeholder = `$${values.length}`;
+      return `(p.title ILIKE ${placeholder} OR p.subcategory ILIKE ${placeholder} OR p.description ILIKE ${placeholder})`;
+    });
+    filters.push(`(${clauses.join(' OR ')})`);
+  }
+
+  const { rows } = await query(
+    `WITH matching_products AS (
+       SELECT p.id, p.colors
+       FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN categories parent ON parent.id = c.parent_id
+       WHERE ${filters.join(' AND ')}
+     )
+     SELECT DISTINCT BTRIM(color_value) AS color
+     FROM (
+       SELECT UNNEST(COALESCE(colors, ARRAY[]::text[])) AS color_value FROM matching_products
+       UNION ALL
+       SELECT v.color AS color_value FROM matching_products mp JOIN variants v ON v.product_id = mp.id
+     ) colors
+     WHERE NULLIF(BTRIM(color_value), '') IS NOT NULL
+     ORDER BY color`,
+    values
+  );
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.json({ success: true, colors: rows.map((row) => row.color) });
 }));
 
 app.get('/api/products/:handle', route(async (req, res) => {

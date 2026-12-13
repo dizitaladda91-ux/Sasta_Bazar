@@ -3,11 +3,11 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { ArrowLeft, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
-import { getAvailableColors } from '../data/colorHex.js';
 import { matchesProductFilters } from '../utils/productFilters.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useStorefrontContent } from '../hooks/useStorefrontContent';
+import { useProductColors } from '../hooks/useProductColors';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
 
@@ -89,7 +89,10 @@ export default function CollectionPage() {
     });
   }, [styleFilteredProducts]);
 
-  const availableColors = useMemo(() => getAvailableColors(styleFilteredProducts), [styleFilteredProducts]);
+  const { colors: availableColors } = useProductColors({
+    collection: slug,
+    ...(styleMeta ? { style: styleParam } : {})
+  });
 
   const products = useMemo(() => {
     return styleFilteredProducts.filter((product) => matchesProductFilters(product, {

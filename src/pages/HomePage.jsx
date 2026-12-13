@@ -62,6 +62,7 @@ export default function HomePage() {
         schema={homeSchema}
       />
       <HeroBanner />
+      <EverydayWearSection />
       <SignatureCollection />
       <section className="relative w-full overflow-hidden bg-white">
         <img
@@ -79,11 +80,10 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
-      <EverydayWearSection />
       <ClothingRailSection />
-      <EditorialBlocks />
-      <BestSellersCarousel />
       <ContemporaryGraceSection />
+      <BestSellersCarousel />
+      <EditorialBlocks />
       <ShopYourWaySection />
       <CustomerReviews />
       <TrustStrip />

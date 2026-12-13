@@ -3,10 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
-import { getAvailableColors } from '../data/colorHex.js';
 import { matchesProductFilters } from '../utils/productFilters.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
+import { useProductColors } from '../hooks/useProductColors';
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,10 +58,9 @@ export default function ShopPage() {
 
   const sizes = ['All', 'S', 'M', 'L', 'XL', 'XXL'];
 
-  const categoryProducts = useMemo(() => catalogProducts.filter((product) => (
-    selectedCategory === 'All' || product.category === selectedCategory || product.subcategory === selectedCategory
-  )), [catalogProducts, selectedCategory]);
-  const availableColors = useMemo(() => getAvailableColors(categoryProducts), [categoryProducts]);
+  const { colors: availableColors } = useProductColors({
+    ...(selectedCategory !== 'All' ? { category: selectedCategory } : {})
+  });
 
   // Filter and Sort Logic
   const filteredProducts = useMemo(() => {

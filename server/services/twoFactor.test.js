@@ -45,11 +45,26 @@ test('generates and consumes single-use backup codes', async () => {
 });
 
 test('encrypts and decrypts TOTP secrets with legacy plaintext compatibility', () => {
-  process.env.JWT_SECRET = 'test-secret-key-at-least-32-characters-long';
+  process.env.TWO_FACTOR_ENCRYPTION_KEY = 'test-encryption-key-at-least-32-characters-long';
   const secret = 'JBSWY3DPEHPK3PXP';
   const encrypted = encryptTotpSecret(secret);
   assert.ok(encrypted.startsWith('enc:v1:'));
   assert.notEqual(encrypted, secret);
   assert.equal(decryptTotpSecret(encrypted), secret);
   assert.equal(decryptTotpSecret(secret), secret);
+});
+
+test('does not use JWT_SECRET as a 2FA encryption key fallback', () => {
+  const originalKey = process.env.TWO_FACTOR_ENCRYPTION_KEY;
+  const originalJwt = process.env.JWT_SECRET;
+  delete process.env.TWO_FACTOR_ENCRYPTION_KEY;
+  process.env.JWT_SECRET = 'jwt-secret-with-more-than-32-characters';
+  try {
+    assert.throws(() => encryptTotpSecret('JBSWY3DPEHPK3PXP'), /TWO_FACTOR_ENCRYPTION_KEY/);
+  } finally {
+    if (originalKey === undefined) delete process.env.TWO_FACTOR_ENCRYPTION_KEY;
+    else process.env.TWO_FACTOR_ENCRYPTION_KEY = originalKey;
+    if (originalJwt === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalJwt;
+  }
 });

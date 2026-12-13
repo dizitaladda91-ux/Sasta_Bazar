@@ -3,6 +3,7 @@ import { z } from 'zod';
 const productionSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
+  TWO_FACTOR_ENCRYPTION_KEY: z.string().min(32),
   STRIPE_SECRET_KEY: z.string().regex(/^sk_(test|live)_\S+$/),
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_\S+$/),
   STRIPE_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_\S+$/).optional(),

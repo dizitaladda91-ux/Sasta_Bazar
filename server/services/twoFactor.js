@@ -5,10 +5,8 @@ const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const ENC_PREFIX = 'enc:v1:';
 
 function getTwoFactorCipherKey() {
-  const raw = process.env.TWO_FACTOR_ENCRYPTION_KEY || process.env.JWT_SECRET || '';
-  if (!raw) {
-    throw new Error('TWO_FACTOR_ENCRYPTION_KEY or JWT_SECRET must be configured for 2FA secret encryption.');
-  }
+  const raw = process.env.TWO_FACTOR_ENCRYPTION_KEY || '';
+  if (raw.length < 32) throw new Error('TWO_FACTOR_ENCRYPTION_KEY must be configured with at least 32 characters.');
   return crypto.createHash('sha256').update(`sasta-bazaar:2fa:${raw}`).digest();
 }
 

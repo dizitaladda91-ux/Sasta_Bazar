@@ -118,6 +118,11 @@ derive identity from that cookie. Guest order tracking and invoice links use a
 random, unguessable bearer token. Card payments create Pending orders; fulfillment starts
 only after Stripe's signed payment webhook confirms success.
 
+Set `TWO_FACTOR_ENCRYPTION_KEY` to a random value of at least 32 characters.
+Back it up securely: rotating or losing this key makes already encrypted
+authenticator secrets unreadable, so users must disable and re-enroll 2FA unless
+you first decrypt and re-encrypt every stored secret during a planned rotation.
+
 For local Stripe testing, start the app, then run the Stripe CLI in another
 terminal:
 

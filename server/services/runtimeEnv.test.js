@@ -5,6 +5,7 @@ import { validateProductionEnvironment } from './runtimeEnv.js';
 const validEnv = {
   DATABASE_URL: 'postgresql://user:secret@db.example/shop',
   JWT_SECRET: 'a'.repeat(40),
+  TWO_FACTOR_ENCRYPTION_KEY: 'c'.repeat(40),
   STRIPE_SECRET_KEY: 'sk_live_private',
   STRIPE_WEBHOOK_SECRET: 'whsec_private',
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_public',
@@ -34,4 +35,8 @@ test('requires a complete Redis and email provider configuration', () => {
     REDIS_URL: '',
     SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: ''
   }), /UPSTASH_REDIS_REST_URL|SMTP_HOST/);
+});
+
+test('requires a dedicated 2FA encryption key', () => {
+  assert.throws(() => validateProductionEnvironment({ ...validEnv, TWO_FACTOR_ENCRYPTION_KEY: '' }), /TWO_FACTOR_ENCRYPTION_KEY/);
 });

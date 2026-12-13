@@ -54,6 +54,35 @@ export function verifyTwoFactorChallenge(token) {
   return payload;
 }
 
+export async function verifyAdminFromToken(token, {
+  secret = JWT_SECRET,
+  sessions = sessionStore,
+  queryFn = query
+} = {}) {
+  if (!token || !secret) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  let payload;
+  try {
+    payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+  } catch {
+    throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  }
+  if (!payload || typeof payload !== 'object' || !payload.sub || payload.role !== 'admin' || !payload.jti) {
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  }
+  const session = await sessions.getSession(payload.jti);
+  if (!session) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  const { rows } = await queryFn(
+    'SELECT role, tokens_valid_after FROM users WHERE id = $1 LIMIT 1',
+    [payload.sub]
+  );
+  if (!rows.length || rows[0].role !== 'admin') throw Object.assign(new Error('Forbidden'), { status: 403 });
+  if (rows[0].tokens_valid_after && payload.iat) {
+    const validAfterSec = Math.floor(new Date(rows[0].tokens_valid_after).getTime() / 1000);
+    if (payload.iat < validAfterSec) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  }
+  return payload;
+}
+
 export function signPasswordResetToken(user) {
   return jwt.sign(
     { sub: String(user.id), purpose: 'password_reset' },

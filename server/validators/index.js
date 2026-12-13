@@ -113,7 +113,7 @@ export const checkoutBody = z.object({
 }).strict();
 
 export const trackingQuery = z.object({
-  email: email.optional()
+  token: z.string().trim().min(40).max(100).optional()
 }).strict();
 
 export const contactBody = z.object({

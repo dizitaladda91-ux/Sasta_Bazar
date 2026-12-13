@@ -41,6 +41,7 @@ import { cacheAside, invalidateRedisPrefix } from './services/redisCache.js';
 import { getRedisClient, isRedisEnabled } from './lib/redis.js';
 import { sessionStore } from './services/sessionStore.js';
 import { renderOrderInvoiceHtml } from './services/invoice.js';
+import { matchesTrackingToken } from './services/orderTrackingRules.js';
 import { cartStore, getCartKey } from './services/cartStore.js';
 import { verifyPassword } from './services/passwordRules.js';
 import { calculateCouponDiscount, couponEmailAllowed, hasCouponUsageAvailable } from './services/couponRules.js';
@@ -765,13 +766,14 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         .map((v) => String(v || '').trim())
         .filter(Boolean)
         .join(', ');
+      const trackingToken = crypto.randomBytes(32).toString('base64url');
       const inserted = await client.query(
         `INSERT INTO orders
-          (order_ref,user_id,coupon_id,customer_name,customer_email,customer_ip,customer_phone,shipping_address,shipping_city,
+          (order_ref,user_id,coupon_id,customer_name,customer_email,tracking_token,customer_ip,customer_phone,shipping_address,shipping_city,
            shipping_postcode,subtotal,shipping,discount,total,payment_method,payment_status,order_status,courier)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Pending',$16,'Royal Mail Tracked 48')
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'Pending',$17,'Royal Mail Tracked 48')
          RETURNING id`,
-        [orderRef, req.user?.id || null, coupon?.id || null, customer.name, customer.email, customerIp, customer.phone,
+        [orderRef, req.user?.id || null, coupon?.id || null, customer.name, customer.email, trackingToken, customerIp, customer.phone,
           fullShippingAddress, customer.city, customer.postcode, subtotal, shipping, discount, total, 'Stripe', orderStatus]
       );
       const orderId = inserted.rows[0].id;
@@ -790,7 +792,7 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
       }
       for (const productId of productIds) await syncProductStock(client, productId);
       invalidateCatalogCache();
-      return { id: orderId, orderRef, total };
+      return { id: orderId, orderRef, total, trackingToken };
     });
   };
 
@@ -968,9 +970,8 @@ app.get('/api/orders/:orderId', trackLimiter, optionalAuth,
     if (!rows.length) return res.status(404).json({ success: false, message: 'Order not found.' });
     const orderRecord = rows[0];
     const isOwner = req.user && String(req.user.id) === String(orderRecord.user_id);
-    const hasMatchingEmail = req.validated.query.email
-      && orderRecord.customer_email.toLowerCase() === req.validated.query.email;
-    if (!isOwner && !hasMatchingEmail) {
+    const hasValidTrackingToken = matchesTrackingToken(orderRecord.tracking_token, req.validated.query.token);
+    if (!isOwner && !hasValidTrackingToken) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
     }
     return res.json({ success: true, order: await getOrder(orderId) });
@@ -987,9 +988,8 @@ app.get('/api/orders/:orderId/invoice', trackLimiter, optionalAuth,
     const orderRecord = rows[0];
     const isAdmin = req.user?.role === 'admin';
     const isOwner = req.user && String(req.user.id) === String(orderRecord.user_id);
-    const hasMatchingEmail = req.validated.query.email
-      && orderRecord.customer_email.toLowerCase() === req.validated.query.email;
-    if (!isAdmin && !isOwner && !hasMatchingEmail) {
+    const hasValidTrackingToken = matchesTrackingToken(orderRecord.tracking_token, req.validated.query.token);
+    if (!isAdmin && !isOwner && !hasValidTrackingToken) {
       return res.status(404).send('Order not found.');
     }
     const order = await getOrder(orderId);
@@ -1660,13 +1660,15 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
 
   const order = await getOrder(req.validated.params.orderId);
   if (updated.statusChangedToDispatch) {
+    const tracking = await query('SELECT tracking_token FROM orders WHERE order_ref=$1', [updated.orderRef]);
     await sendOrderDispatchedEmail({
       orderRef: updated.orderRef,
       customerName: updated.customerName,
       customerEmail: updated.customerEmail,
       orderStatus: order.orderStatus,
       trackingNumber: order.trackingNumber,
-      courier: order.courier
+      courier: order.courier,
+      trackingToken: tracking.rows[0]?.tracking_token
     });
   }
   res.json({ success: true, message: 'Order status updated', order });

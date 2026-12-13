@@ -6,7 +6,7 @@ import { api } from '../services/api';
 export default function TrackOrderPage() {
   const [searchParams] = useSearchParams();
   const [orderIdInput, setOrderIdInput] = useState(searchParams.get('id') || '');
-  const [emailInput, setEmailInput] = useState(searchParams.get('email') || '');
+  const [tokenInput, setTokenInput] = useState(searchParams.get('token') || '');
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -15,16 +15,16 @@ export default function TrackOrderPage() {
     document.title = 'Track Your Order | SASTA BAZAAR';
     window.scrollTo(0, 0);
     const initialId = searchParams.get('id');
-    const initialEmail = searchParams.get('email');
-    if (initialId && initialEmail) {
-      handleSearch(initialId, initialEmail);
+    const initialToken = searchParams.get('token');
+    if (initialId && initialToken) {
+      handleSearch(initialId, initialToken);
     }
   }, [searchParams]);
 
-  const handleSearch = async (idToSearch, emailToSearch) => {
+  const handleSearch = async (idToSearch, tokenToSearch) => {
     const queryId = (idToSearch || orderIdInput).trim();
-    const queryEmail = (emailToSearch || emailInput).trim();
-    if (!queryId || !queryEmail) return;
+    const queryToken = (tokenToSearch || tokenInput).trim();
+    if (!queryId || !queryToken) return;
 
     setLoading(true);
     setError('');
@@ -32,7 +32,7 @@ export default function TrackOrderPage() {
 
     let result;
     try {
-      result = await api.trackOrder(queryId, queryEmail);
+      result = await api.trackOrder(queryId, queryToken);
     } catch (requestError) {
       result = { success: false, message: requestError.message };
     }
@@ -66,7 +66,7 @@ export default function TrackOrderPage() {
             Track Your Order
           </h1>
           <p className="text-xs sm:text-sm text-sasta-body">
-            Enter your order ID and the email address used at checkout to check dispatch &amp; courier status.
+            Enter your order reference and the secure tracking token from your order email.
           </p>
         </div>
 
@@ -90,10 +90,10 @@ export default function TrackOrderPage() {
             />
           </div>
           <input
-            type="email"
-            value={emailInput}
-            onChange={(e) => setEmailInput(e.target.value)}
-            placeholder="Email used at checkout"
+            type="text"
+            value={tokenInput}
+            onChange={(e) => setTokenInput(e.target.value)}
+            placeholder="Secure tracking token"
             required
             className="flex-1 px-3 py-3 bg-sasta-yellow-cream/40 border border-sasta-border rounded-md text-xs sm:text-sm text-sasta-heading placeholder-sasta-muted focus:outline-none focus:border-sasta-gold"
           />
@@ -142,7 +142,7 @@ export default function TrackOrderPage() {
                   </p>
                 )}
                 <a
-                  href={`/api/orders/${encodeURIComponent(order.orderId)}/invoice?email=${encodeURIComponent(emailInput || order.customer?.email || '')}`}
+                  href={`/api/orders/${encodeURIComponent(order.orderId)}/invoice?token=${encodeURIComponent(tokenInput)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-2 inline-block rounded-full border border-sasta-border bg-white px-3.5 py-1.5 text-[11px] font-bold text-sasta-navy hover:bg-sasta-yellow-light"

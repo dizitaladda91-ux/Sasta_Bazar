@@ -11,3 +11,4 @@
 - Required Redis at production API startup, made Redis rate limit increments/expiry atomic, corrected decrements, and constrained JWT verification to HS256.
 - Added an atomic per-account TOTP counter check to prevent reuse of the same authenticator code for multiple sign-ins.
 - Replaced the vulnerable xlsx spreadsheet parser with ExcelJS and added Resend API email delivery with SMTP retained as a development fallback.
+- Replaced guest order email query authentication with random tracking tokens for order and invoice links.

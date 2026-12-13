@@ -100,10 +100,11 @@ export async function sendEmail({ to, subject, html }) {
   }
 }
 
-export async function sendOrderConfirmationEmail({ orderRef, customerName, customerEmail, total, paymentMethod = 'Stripe' }) {
+export async function sendOrderConfirmationEmail({ orderRef, customerName, customerEmail, total, paymentMethod = 'Stripe', trackingToken }) {
   const siteUrl = getSiteUrl();
-  const trackUrl = `${siteUrl}/track-order?id=${encodeURIComponent(orderRef)}&email=${encodeURIComponent(customerEmail)}`;
-  const invoiceUrl = `${siteUrl}/api/orders/${encodeURIComponent(orderRef)}/invoice?email=${encodeURIComponent(customerEmail)}`;
+  const tokenQuery = `token=${encodeURIComponent(trackingToken || '')}`;
+  const trackUrl = `${siteUrl}/track-order?id=${encodeURIComponent(orderRef)}&${tokenQuery}`;
+  const invoiceUrl = `${siteUrl}/api/orders/${encodeURIComponent(orderRef)}/invoice?${tokenQuery}`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
       <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR - Everyday Luxury</p>
@@ -134,8 +135,8 @@ export async function sendAdminNewOrderAlert({ orderRef, customerName, customerE
   });
 }
 
-export async function sendOrderDispatchedEmail({ orderRef, customerName, customerEmail, orderStatus, trackingNumber, courier }) {
-  const trackUrl = `${getSiteUrl()}/track-order?id=${encodeURIComponent(orderRef)}&email=${encodeURIComponent(customerEmail)}`;
+export async function sendOrderDispatchedEmail({ orderRef, customerName, customerEmail, orderStatus, trackingNumber, courier, trackingToken }) {
+  const trackUrl = `${getSiteUrl()}/track-order?id=${encodeURIComponent(orderRef)}&token=${encodeURIComponent(trackingToken || '')}`;
   return sendEmail({
     to: customerEmail,
     subject: `Order ${orderStatus}: ${orderRef} — SASTA BAZAAR`,

@@ -114,8 +114,8 @@ npm run admin:create
 ```
 
 The app uses an httpOnly `sb_token` cookie. User profile and order history APIs
-derive identity from that cookie. Guest order tracking requires both the order
-ID and checkout email. Card payments create Pending orders; fulfillment starts
+derive identity from that cookie. Guest order tracking and invoice links use a
+random, unguessable bearer token. Card payments create Pending orders; fulfillment starts
 only after Stripe's signed payment webhook confirms success.
 
 For local Stripe testing, start the app, then run the Stripe CLI in another

@@ -39,7 +39,7 @@ export async function processStripeEvent(event) {
                shipping_city = COALESCE($5, shipping_city),
                shipping_postcode = COALESCE($6, shipping_postcode)
            WHERE order_ref = $1 AND payment_status = 'Pending'
-           RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
+           RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method, tracking_token`,
           [
             orderRef,
             paymentIntentId,
@@ -67,7 +67,7 @@ export async function processStripeEvent(event) {
            SET payment_status='Paid', order_status='Processing', paid_at=NOW(),
                stripe_payment_intent_id=COALESCE($2, stripe_payment_intent_id)
            WHERE order_ref=$1 AND payment_status='Pending'
-           RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
+           RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method, tracking_token`,
           [orderRef, paymentIntentId]
         );
         if (order.rows[0]?.coupon_id != null) {
@@ -94,7 +94,7 @@ export async function processStripeEvent(event) {
       const order = await client.query(
         `UPDATE orders SET payment_status = 'Paid', order_status = 'Processing', paid_at = NOW()
          WHERE stripe_payment_intent_id = $1 AND payment_status = 'Pending'
-         RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
+         RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method, tracking_token`,
         [object.id]
       );
       if (order.rows[0]?.coupon_id != null) {
@@ -156,7 +156,8 @@ export async function processStripeEvent(event) {
       customerName: confirmedOrderForEmail.customer_name,
       customerEmail: confirmedOrderForEmail.customer_email,
       total: confirmedOrderForEmail.total,
-      paymentMethod: confirmedOrderForEmail.payment_method || 'Stripe'
+      paymentMethod: confirmedOrderForEmail.payment_method || 'Stripe',
+      trackingToken: confirmedOrderForEmail.tracking_token
     };
     await Promise.allSettled([
       sendOrderConfirmationEmail(payload),

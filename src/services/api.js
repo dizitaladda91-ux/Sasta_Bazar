@@ -60,8 +60,8 @@ export const api = {
   async validateCoupon(payload) {
     return request('/coupons/validate', json('POST', payload));
   },
-  async trackOrder(orderId, email) {
-    const query = email ? `?email=${encodeURIComponent(email)}` : '';
+  async trackOrder(orderId, token) {
+    const query = token ? `?token=${encodeURIComponent(token)}` : '';
     const result = await request(`/orders/${encodeURIComponent(orderId)}${query}`);
     return { ...result, order: withOrderImages(result.order) };
   },

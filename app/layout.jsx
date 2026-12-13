@@ -1,5 +1,8 @@
 import '../src/index.css';
 import { getSiteUrl } from '../lib/blog-seo';
+import { Playfair_Display } from 'next/font/google';
+
+const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair-display', display: 'swap' });
 
 export const metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -22,7 +25,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="bg-white text-sasta-body font-sans antialiased selection:bg-sasta-gold selection:text-sasta-heading">
+      <body className={`${playfair.variable} bg-white text-sasta-body font-sans antialiased selection:bg-sasta-gold selection:text-sasta-heading`}>
         {children}
       </body>
     </html>

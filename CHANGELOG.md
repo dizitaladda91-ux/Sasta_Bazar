@@ -11,3 +11,4 @@
 - Separated 2FA secret encryption from JWT signing and recreated the environment example with placeholder values.
 - Added shared per-IP and per-account rate limits to login, password recovery, and 2FA verification.
 - Made invoice printing CSP-safe, allocated discounts before VAT, removed the default courier claim, and simplified invoice email wording.
+- Added the Playfair Display font through `next/font` for both Next.js routers.

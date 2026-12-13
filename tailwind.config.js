@@ -31,7 +31,7 @@ export default {
         'sasta-muted': '#525252',
       },
       fontFamily: {
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        serif: ['var(--font-playfair-display)', 'Georgia', 'serif'],
         sans: ['Futura', '"Futura PT"', '"Century Gothic"', 'sans-serif'],
       },
       boxShadow: {

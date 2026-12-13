@@ -9,7 +9,7 @@ function normalizeIp(ip) {
   return raw;
 }
 
-function createRedisRateLimitStore(prefix, windowMs) {
+export function createRedisRateLimitStore(prefix, windowMs) {
   return {
     async increment(key) {
       const redis = getRedisClient();
@@ -17,10 +17,7 @@ function createRedisRateLimitStore(prefix, windowMs) {
         return { totalHits: 1, resetTime: new Date(Date.now() + windowMs) };
       }
       const fullKey = `sb:v1:rl:${prefix}:${key}`;
-      const totalHits = Number(await redis.incr(fullKey));
-      if (totalHits === 1) {
-        await redis.pexpire(fullKey, windowMs);
-      }
+      const totalHits = Number(await redis.rateLimitIncrement(fullKey, windowMs));
       const ttlMs = Number(await redis.pttl(fullKey));
       const resetTime = new Date(Date.now() + (ttlMs > 0 ? ttlMs : windowMs));
       return { totalHits, resetTime };
@@ -28,7 +25,7 @@ function createRedisRateLimitStore(prefix, windowMs) {
     async decrement(key) {
       const redis = getRedisClient();
       if (!redis) return;
-      await redis.del(`sb:v1:rl:${prefix}:${key}`).catch(() => {});
+      await redis.rateLimitDecrement(`sb:v1:rl:${prefix}:${key}`).catch(() => {});
     },
     async resetKey(key) {
       const redis = getRedisClient();

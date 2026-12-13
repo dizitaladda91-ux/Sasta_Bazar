@@ -38,7 +38,7 @@ import { issueSubscriberCoupon } from './services/newsletterCoupons.js';
 import { sanitizeProductHtml } from './services/productHtml.js';
 import { appCache, TTL } from './services/cache.js';
 import { cacheAside, invalidateRedisPrefix } from './services/redisCache.js';
-import { getRedisClient } from './lib/redis.js';
+import { getRedisClient, isRedisEnabled } from './lib/redis.js';
 import { sessionStore } from './services/sessionStore.js';
 import { renderOrderInvoiceHtml } from './services/invoice.js';
 import { cartStore, getCartKey } from './services/cartStore.js';
@@ -59,6 +59,9 @@ import blogAdminRouter from './routes/blog.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+if (process.env.NODE_ENV === 'production' && !isRedisEnabled()) {
+  throw new Error('Redis must be configured in production (Upstash REST or REDIS_URL).');
+}
 const route = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 

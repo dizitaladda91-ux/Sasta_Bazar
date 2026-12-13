@@ -29,6 +29,12 @@ class UpstashRestClient {
   incr(key) { return this.cmd(['INCR', key]); }
   pexpire(key, ms) { return this.cmd(['PEXPIRE', key, String(ms)]); }
   pttl(key) { return this.cmd(['PTTL', key]); }
+  async rateLimitIncrement(key, windowMs) {
+    return this.cmd(['EVAL', "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n", '1', key, String(windowMs)]);
+  }
+  async rateLimitDecrement(key) {
+    return this.cmd(['EVAL', "if redis.call('EXISTS',KEYS[1])==1 then return redis.call('DECR',KEYS[1]); end; return 0", '1', key]);
+  }
   ping() { return this.cmd(['PING']); }
 
   async scanKeys(pattern, count = 100) {
@@ -65,6 +71,12 @@ class IoRedisClient {
   incr(key) { return this.client.incr(key); }
   pexpire(key, ms) { return this.client.pexpire(key, ms); }
   pttl(key) { return this.client.pttl(key); }
+  rateLimitIncrement(key, windowMs) {
+    return this.client.eval("local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n", 1, key, String(windowMs));
+  }
+  rateLimitDecrement(key) {
+    return this.client.eval("if redis.call('EXISTS',KEYS[1])==1 then return redis.call('DECR',KEYS[1]); end; return 0", 1, key);
+  }
   ping() { return this.client.ping(); }
 
   async scanKeys(pattern, count = 100) {

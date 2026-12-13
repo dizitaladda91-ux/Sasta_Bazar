@@ -47,7 +47,7 @@ export function signTwoFactorChallenge(user) {
 }
 
 export function verifyTwoFactorChallenge(token) {
-  const payload = jwt.verify(token, JWT_SECRET);
+  const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
   if (!payload || typeof payload !== 'object' || payload.purpose !== '2fa' || !payload.sub) {
     throw Object.assign(new Error('Invalid or expired 2FA challenge.'), { status: 401 });
   }
@@ -63,7 +63,7 @@ export function signPasswordResetToken(user) {
 }
 
 export function verifyPasswordResetToken(token, passwordHash) {
-  const payload = jwt.verify(token, `${JWT_SECRET}:${passwordHash}`);
+  const payload = jwt.verify(token, `${JWT_SECRET}:${passwordHash}`, { algorithms: ['HS256'] });
   if (!payload || typeof payload !== 'object' || payload.purpose !== 'password_reset' || !payload.sub) {
     throw Object.assign(new Error('Invalid or expired password reset link.'), { status: 400 });
   }
@@ -79,7 +79,7 @@ export function signEmailVerifyToken(user) {
 }
 
 export function verifyEmailVerifyToken(token) {
-  const payload = jwt.verify(token, JWT_SECRET);
+  const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
   if (!payload || typeof payload !== 'object' || payload.purpose !== 'email_verify' || !payload.sub) {
     throw Object.assign(new Error('Invalid or expired verification link.'), { status: 400 });
   }
@@ -95,7 +95,7 @@ export async function clearAuthCookie(res, req = null) {
   const token = req?.cookies?.sb_token;
   if (token) {
     try {
-      const payload = jwt.verify(token, JWT_SECRET);
+      const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
       if (payload?.jti) {
         await sessionStore.revokeSession(payload.jti, payload.sub);
         if (sessionStore.backendKind === 'memory') {
@@ -122,7 +122,7 @@ export async function optionalAuth(req, _res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (!payload || typeof payload !== 'object' || !payload.sub) {
       req.user = null;
       req.sessionJti = null;

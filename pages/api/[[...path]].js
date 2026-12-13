@@ -3,8 +3,7 @@ import { validateProductionEnvironment } from '../../server/services/runtimeEnv.
 
 let productionEnvironmentValidated = false;
 
-export const config = { api: { bodyParser: false } };
-export const maxDuration = 60;
+export const config = { api: { bodyParser: false }, maxDuration: 60 };
 
 export default function apiHandler(req, res) {
   if (process.env.NODE_ENV === 'production' && !productionEnvironmentValidated) {

@@ -23,13 +23,29 @@ export function renderOrderInvoiceHtml(order) {
   const items = order.items || [];
   let totalTaxable = 0;
   let totalTax = 0;
+  const grossLinesPence = items.map((item) => Math.round(Number(item.price || 0) * Number(item.quantity || 1) * 100));
+  const grossItemsPence = grossLinesPence.reduce((sum, value) => sum + value, 0);
+  const discountPence = Math.min(
+    Math.max(0, Math.round(Number(order.discount || 0) * 100)),
+    Math.round(Number(order.subtotal ?? grossItemsPence / 100) * 100),
+    grossItemsPence
+  );
+  let discountAllocatedPence = 0;
 
   const itemRowsHtml = items.map((item, idx) => {
     const qty = Number(item.quantity || 1);
-    const unitPrice = Number(item.price || 0);
-    const lineTotal = unitPrice * qty;
-    const taxable = taxRate > 0 ? lineTotal / (1 + taxRate / 100) : lineTotal;
-    const taxAmount = lineTotal - taxable;
+    const grossLinePence = grossLinesPence[idx];
+    const lineDiscountPence = idx === items.length - 1
+      ? discountPence - discountAllocatedPence
+      : grossItemsPence > 0 ? Math.round(discountPence * grossLinePence / grossItemsPence) : 0;
+    discountAllocatedPence += lineDiscountPence;
+    const lineTotalPence = Math.max(0, grossLinePence - lineDiscountPence);
+    const taxablePence = taxRate > 0 ? Math.round(lineTotalPence / (1 + taxRate / 100)) : lineTotalPence;
+    const taxPence = lineTotalPence - taxablePence;
+    const lineTotal = lineTotalPence / 100;
+    const unitPrice = qty > 0 ? lineTotal / qty : 0;
+    const taxable = taxablePence / 100;
+    const taxAmount = taxPence / 100;
     totalTaxable += taxable;
     totalTax += taxAmount;
 
@@ -93,9 +109,6 @@ export function renderOrderInvoiceHtml(order) {
   </style>
 </head>
 <body>
-  <div class="toolbar">
-    <button type="button" class="btn" onclick="window.print()">Print / Save PDF Invoice</button>
-  </div>
   <div class="sheet">
     <div class="header">
       <div>
@@ -126,7 +139,7 @@ export function renderOrderInvoiceHtml(order) {
         Payment Method: <strong>${escapeHtml(order.paymentMethod || 'Stripe')}</strong><br />
         Payment Status: <strong>${escapeHtml(order.paymentStatus || 'Pending')}</strong><br />
         Order Status: <strong>${escapeHtml(order.orderStatus || 'Processing')}</strong><br />
-        Courier: <strong>${escapeHtml(order.courier || 'Royal Mail Tracked 48')}</strong>
+        ${order.courier ? `Courier: <strong>${escapeHtml(order.courier)}</strong>` : ''}
         ${order.trackingNumber ? `<br />Tracking No: <strong>${escapeHtml(order.trackingNumber)}</strong>` : ''}
       </div>
     </div>

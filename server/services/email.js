@@ -80,7 +80,7 @@ export async function sendOrderConfirmationEmail({ orderRef, customerName, custo
       <p style="font-size:14px;line-height:1.6;color:#555555;">Thank you for shopping with Sasta Bazaar! Your order <strong>${escapeHtml(orderRef)}</strong> (${escapeHtml(paymentMethod)}) for <strong>£${Number(total || 0).toFixed(2)}</strong> is confirmed and now being prepared.</p>
       <p style="margin:20px 0;">
         <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#F2C94C;color:#1F1F1F;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;margin-right:8px;">Track Your Order</a>
-        <a href="${escapeHtml(invoiceUrl)}" style="display:inline-block;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">Download Tax Invoice</a>
+        <a href="${escapeHtml(invoiceUrl)}" style="display:inline-block;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">Download Invoice</a>
       </p>
       <p style="font-size:12px;color:#888888;margin:0;">Questions? Reply to this email or contact support@sastabazaarclothing.com.</p>
     </div>

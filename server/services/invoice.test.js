@@ -44,3 +44,27 @@ test('renderOrderInvoiceHtml generates a UK invoice for paid card orders without
   delete process.env.STORE_VAT_RATE;
   delete process.env.STORE_VAT_NUMBER;
 });
+
+test('allocates order discount across VAT lines and reconciles invoice amounts', () => {
+  process.env.STORE_VAT_ENABLED = 'true';
+  process.env.STORE_VAT_RATE = '20';
+  delete process.env.STORE_VAT_NUMBER;
+  const html = renderOrderInvoiceHtml({
+    orderId: 'SB-DISCOUNT', subtotal: 50, discount: 5, shipping: 3.99, total: 48.99,
+    customer: { name: 'Buyer', email: 'buyer@example.com' },
+    items: [
+      { title: 'Item A', price: 30, quantity: 1 },
+      { title: 'Item B', price: 10, quantity: 2 }
+    ]
+  });
+  assert.ok(html.includes('22.50'));
+  assert.ok(html.includes('15.00'));
+  assert.ok(html.includes('Included VAT (20%)'));
+  assert.ok(html.includes('7.50'));
+  assert.ok(html.includes('Grand Total'));
+  assert.ok(html.includes('48.99'));
+  assert.ok(!html.includes('Royal Mail Tracked 48'));
+  assert.ok(!html.includes('onclick='));
+  delete process.env.STORE_VAT_ENABLED;
+  delete process.env.STORE_VAT_RATE;
+});

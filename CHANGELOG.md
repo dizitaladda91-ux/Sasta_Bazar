@@ -13,3 +13,4 @@
 - Made invoice printing CSP-safe, allocated discounts before VAT, removed the default courier claim, and simplified invoice email wording.
 - Added the Playfair Display font through `next/font` for both Next.js routers.
 - Added database-backed collection/product 404 validation, collection sitemap generation, blog search noindex metadata, and the SSR migration plan.
+- Blog data query failures now log context and rethrow in production so ISR can keep the last good page; development sample fallback remains.

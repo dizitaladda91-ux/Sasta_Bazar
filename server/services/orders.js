@@ -36,13 +36,13 @@ export async function restoreStock(client, orderId) {
 
 export const restoreOrderReservation = restoreStock;
 
-export async function releaseStaleOrders({ olderThanMinutes = 30 } = {}) {
+export async function releaseStaleOrders({ olderThanMinutes = 35 } = {}) {
   if (!Number.isInteger(olderThanMinutes) || olderThanMinutes < 1) {
     throw new TypeError('olderThanMinutes must be a positive integer.');
   }
 
   const { rows } = await query(
-    `SELECT id, order_ref, stripe_payment_intent_id
+    `SELECT id, order_ref, stripe_payment_intent_id, stripe_checkout_session_id
      FROM orders
      WHERE payment_status='Pending'
        AND created_at < NOW() - ($1::int * INTERVAL '1 minute')
@@ -55,6 +55,22 @@ export async function releaseStaleOrders({ olderThanMinutes = 30 } = {}) {
 
   for (const candidate of rows) {
     try {
+    if (candidate.stripe_checkout_session_id) {
+      stripe ||= getStripe();
+      try {
+        await stripe.checkout.sessions.expire(candidate.stripe_checkout_session_id);
+      } catch (expireError) {
+        let latestSession;
+        try {
+          latestSession = await stripe.checkout.sessions.retrieve(candidate.stripe_checkout_session_id);
+        } catch {
+          throw expireError;
+        }
+        if (latestSession.payment_status === 'paid') continue;
+        if (latestSession.status === 'open') throw expireError;
+      }
+    }
+
     if (candidate.stripe_payment_intent_id) {
       stripe ||= getStripe();
       const intent = await stripe.paymentIntents.retrieve(candidate.stripe_payment_intent_id);

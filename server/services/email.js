@@ -102,6 +102,18 @@ export async function sendAdminNewOrderAlert({ orderRef, customerName, customerE
   });
 }
 
+export async function sendLatePaymentRefundNotice({ orderRef, customerName, customerEmail, total }) {
+  const adminTo = process.env.ORDER_ALERT_EMAIL || process.env.ADMIN_EMAIL;
+  const amount = Number(total || 0).toFixed(2);
+  const safeOrderRef = escapeHtml(orderRef);
+  const customerHtml = `<p>Hello ${escapeHtml(customerName || 'Customer')},</p><p>Payment for cancelled order <strong>${safeOrderRef}</strong> arrived after the order was closed. We have automatically issued a full refund of GBP ${amount} to your original payment method. Your bank may take several working days to show it.</p>`;
+  const adminHtml = `<p>A late payment for cancelled order <strong>${safeOrderRef}</strong> was automatically refunded in full.</p><p>Customer: ${escapeHtml(customerEmail)}; amount: GBP ${amount}.</p>`;
+  return Promise.allSettled([
+    sendEmail({ to: customerEmail, subject: `Refund issued for cancelled order ${orderRef}`, html: customerHtml }),
+    sendEmail({ to: adminTo, subject: `Late payment refunded: ${orderRef}`, html: adminHtml })
+  ]);
+}
+
 export async function sendOrderDispatchedEmail({ orderRef, customerName, customerEmail, orderStatus, trackingNumber, courier, trackingToken }) {
   const { tracking: trackUrl } = buildOrderTrackingLinks(orderRef, trackingToken);
   return sendEmail({

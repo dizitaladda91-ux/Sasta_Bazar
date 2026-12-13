@@ -1,11 +1,13 @@
-import { inTransaction } from '../db.js';
+import { inTransaction, query } from '../db.js';
+import { getStripe } from './stripe.js';
 import { restoreOrderReservation } from './orders.js';
-import { sendAdminNewOrderAlert, sendOrderConfirmationEmail } from './email.js';
+import { sendAdminNewOrderAlert, sendLatePaymentRefundNotice, sendOrderConfirmationEmail } from './email.js';
 import { cartStore, getCartKey } from './cartStore.js';
 import { shouldMarkCheckoutSessionPaid } from './stripeWebhookRules.js';
 
 export async function processStripeEvent(event) {
   let confirmedOrderForEmail = null;
+  let latePayment = null;
 
   const processed = await inTransaction(async (client) => {
     const recorded = await client.query(
@@ -54,6 +56,17 @@ export async function processStripeEvent(event) {
         }
         if (order.rows[0]) {
           confirmedOrderForEmail = order.rows[0];
+        } else {
+          const stale = await client.query(
+            `SELECT id, order_ref, customer_name, customer_email, total, stripe_payment_intent_id,
+                    payment_status, order_status
+             FROM orders WHERE order_ref=$1 FOR UPDATE`,
+            [orderRef]
+          );
+          if (stale.rows[0] && ['Failed', 'Cancelled'].includes(stale.rows[0].payment_status)
+            || (stale.rows[0] && ['Failed', 'Cancelled'].includes(stale.rows[0].order_status))) {
+            latePayment = { ...stale.rows[0], stripe_payment_intent_id: paymentIntentId || stale.rows[0].stripe_payment_intent_id };
+          }
         }
       }
     } else if (event.type === 'checkout.session.async_payment_succeeded') {
@@ -74,6 +87,18 @@ export async function processStripeEvent(event) {
           await client.query('UPDATE coupons SET redemption_count=redemption_count+1 WHERE id=$1', [order.rows[0].coupon_id]);
         }
         if (order.rows[0]) confirmedOrderForEmail = order.rows[0];
+        else {
+          const stale = await client.query(
+            `SELECT id, order_ref, customer_name, customer_email, total, stripe_payment_intent_id,
+                    payment_status, order_status
+             FROM orders WHERE order_ref=$1 FOR UPDATE`,
+            [orderRef]
+          );
+          if (stale.rows[0] && (['Failed', 'Cancelled'].includes(stale.rows[0].payment_status)
+            || ['Failed', 'Cancelled'].includes(stale.rows[0].order_status))) {
+            latePayment = { ...stale.rows[0], stripe_payment_intent_id: paymentIntentId || stale.rows[0].stripe_payment_intent_id };
+          }
+        }
       }
     } else if (['checkout.session.expired', 'checkout.session.async_payment_failed'].includes(event.type)) {
       const orderRef = object.metadata?.order_ref;
@@ -102,6 +127,15 @@ export async function processStripeEvent(event) {
       }
       if (order.rows[0]) {
         confirmedOrderForEmail = order.rows[0];
+      } else {
+        const stale = await client.query(
+          `SELECT id, order_ref, customer_name, customer_email, total, stripe_payment_intent_id,
+                  payment_status, order_status
+           FROM orders WHERE stripe_payment_intent_id=$1 FOR UPDATE`,
+          [object.id]
+        );
+        if (stale.rows[0] && (['Failed', 'Cancelled'].includes(stale.rows[0].payment_status)
+          || ['Failed', 'Cancelled'].includes(stale.rows[0].order_status))) latePayment = stale.rows[0];
       }
     } else if (['payment_intent.payment_failed', 'payment_intent.canceled'].includes(event.type)) {
       const order = await client.query(
@@ -147,6 +181,15 @@ export async function processStripeEvent(event) {
     return true;
   });
 
+  if (latePayment) {
+    try {
+      await refundLatePayment(latePayment);
+    } catch (error) {
+      await query('DELETE FROM stripe_events WHERE event_id=$1', [event.id]).catch(() => {});
+      throw error;
+    }
+  }
+
   if (confirmedOrderForEmail) {
     if (confirmedOrderForEmail.user_id) {
       await cartStore.clearCart(getCartKey({ userId: confirmedOrderForEmail.user_id })).catch(() => {});
@@ -166,4 +209,39 @@ export async function processStripeEvent(event) {
   }
 
   return processed;
+}
+
+export async function refundLatePayment(order, { stripe = getStripe(), persist = persistLateRefund, notify = sendLatePaymentRefundNotice } = {}) {
+  if (!order?.stripe_payment_intent_id) throw new Error(`Late payment for ${order?.order_ref || 'unknown order'} has no PaymentIntent.`);
+  const amount = Math.round(Number(order.total) * 100);
+  const refund = await stripe.refunds.create({
+    payment_intent: order.stripe_payment_intent_id,
+    amount
+  }, { idempotencyKey: `late-pay-${order.order_ref}` });
+  const firstNotice = await persist(order, refund, amount / 100);
+  if (firstNotice) {
+    await notify({
+      orderRef: order.order_ref,
+      customerName: order.customer_name,
+      customerEmail: order.customer_email,
+      total: amount / 100
+    });
+  }
+  return refund;
+}
+
+async function persistLateRefund(order, refund, amount) {
+  return inTransaction(async (client) => {
+    const recorded = await client.query(
+      `INSERT INTO order_refunds (order_id, idempotency_key, stripe_refund_id, amount)
+       VALUES ($1,$2,$3,$4) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+      [order.id, `late-pay-${order.order_ref}`, refund.id, amount]
+    );
+    await client.query(
+      `UPDATE orders SET refunded_amount=GREATEST(refunded_amount,$2), payment_status='Refunded'
+       WHERE id=$1`,
+      [order.id, amount]
+    );
+    return recorded.rowCount === 1;
+  });
 }

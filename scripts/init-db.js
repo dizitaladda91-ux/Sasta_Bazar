@@ -19,7 +19,10 @@ const schema = await fs.readFile(path.join(root, 'server', 'db', 'schema.sql'), 
 const migrations = [
   '001_enable_sensitive_table_rls.sql',
   '002_single_use_subscriber_coupons.sql',
-  '003_remove_unverified_sale_claim.sql'
+  '003_remove_unverified_sale_claim.sql',
+  '004_totp_replay_protection.sql',
+  '005_order_tracking_tokens.sql',
+  '006_late_checkout_payments.sql'
 ];
 
 try {

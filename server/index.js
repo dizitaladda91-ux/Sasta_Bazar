@@ -922,6 +922,7 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
 
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      expires_at: Math.floor(Date.now() / 1000) + (30 * 60),
       managed_payments: { enabled: false },
       customer_email: customer.email,
       line_items: lineItems,
@@ -933,12 +934,13 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
       cancel_url: `${siteOrigin}/cancel?orderId=${encodeURIComponent(pendingOrder.orderRef)}`
     }, { idempotencyKey: `cs_${pendingOrder.orderRef}` });
 
-    if (session.payment_intent) {
-      await query('UPDATE orders SET stripe_payment_intent_id=$2 WHERE id=$1', [
-        pendingOrder.id,
-        typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent.id
-      ]);
-    }
+    await query(
+      `UPDATE orders SET stripe_checkout_session_id=$2,
+         stripe_payment_intent_id=COALESCE($3,stripe_payment_intent_id) WHERE id=$1`,
+      [pendingOrder.id, session.id, session.payment_intent
+        ? (typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent.id)
+        : null]
+    );
     console.info(`[stripe:checkout] Created session=${session.id} order=${pendingOrder.orderRef} total=GBP ${pendingOrder.total}`);
   } catch (error) {
     console.error(`[stripe:checkout] Failed for order=${pendingOrder.orderRef}:`, error.message);

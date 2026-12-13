@@ -22,3 +22,4 @@
 - Fixed blog HTML sanitizer module placement and ensured only new-window links receive the safe rel attributes.
 - Documented why the current CSP retains inline scripts and added a tested nonce migration plan.
 - Added a dependency health endpoint for PostgreSQL and Redis plus structured logs that exclude raw error messages.
+- Completed the CI production environment with non-secret placeholders required by runtime validation.

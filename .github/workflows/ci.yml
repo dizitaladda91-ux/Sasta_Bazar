@@ -11,10 +11,18 @@ jobs:
       NODE_ENV: production
       JWT_SECRET: ci-only-jwt-secret-at-least-32-characters-long
       TWO_FACTOR_ENCRYPTION_KEY: ci-only-two-factor-encryption-key-32-chars
+      DATABASE_URL: postgres://ci:ci@example.test:5432/ci
       UPSTASH_REDIS_REST_URL: https://example.upstash.io
       UPSTASH_REDIS_REST_TOKEN: ci-placeholder-token
       STRIPE_SECRET_KEY: sk_test_ci_placeholder
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_ci_placeholder
+      NEXT_PUBLIC_SITE_URL: https://example.test
       ALLOWED_ORIGINS: https://example.test
+      CRON_SECRET: ci-only-cron-secret-at-least-32-characters-long
+      SMTP_HOST: smtp.example.test
+      SMTP_USER: ci@example.test
+      SMTP_PASS: ci-placeholder-password
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

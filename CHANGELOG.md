@@ -14,3 +14,4 @@
 - Replaced guest order email query authentication with random tracking tokens for order and invoice links.
 - Removed the Gmail-specific SMTP fallback; production email now uses Resend, with generic SMTP available for development.
 - Added Zod production environment validation for database, JWT, Stripe, Redis, cron, origins, site URL, and email provider settings.
+- Added expired revoked-token cleanup to the existing authenticated daily cron route.

@@ -1587,7 +1587,8 @@ app.get('/api/auth/orders', requireAuth, route(async (req, res) => {
 
 app.get('/api/cron/release-stale-orders', requireCronSecret, route(async (_req, res) => {
   const summary = await releaseStaleOrders();
-  return res.json({ success: true, ...summary });
+  const cleanup = await query('DELETE FROM revoked_tokens WHERE expires_at < NOW()');
+  return res.json({ success: true, ...summary, revokedTokensRemoved: cleanup.rowCount });
 }));
 
 app.use('/api/admin', requireAdmin);

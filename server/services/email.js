@@ -17,23 +17,9 @@ function getSiteUrl() {
 }
 
 function getMailTransporter() {
-  const gmailUser = String(process.env.GMAIL_USER || '').trim();
-  const gmailPass = String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
   const smtpHost = String(process.env.SMTP_HOST || '').trim();
-  const smtpUser = String(process.env.SMTP_USER || gmailUser).trim();
-  const smtpPass = String(process.env.SMTP_PASS || gmailPass).trim();
-
-  if (gmailUser && gmailPass) {
-    const key = `gmail:${gmailUser}:${gmailPass.length}`;
-    if (!cachedTransporter || cachedKey !== key) {
-      cachedTransporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: { user: gmailUser, pass: gmailPass }
-      });
-      cachedKey = key;
-    }
-    return { transporter: cachedTransporter, defaultFrom: `SASTA BAZAAR <${gmailUser}>` };
-  }
+  const smtpUser = String(process.env.SMTP_USER || '').trim();
+  const smtpPass = String(process.env.SMTP_PASS || '').trim();
 
   if (smtpHost && smtpUser && smtpPass) {
     const port = Number(process.env.SMTP_PORT || 587);
@@ -82,7 +68,7 @@ export async function sendEmail({ to, subject, html }) {
   const { transporter, defaultFrom } = getMailTransporter();
   const from = process.env.EMAIL_FROM || defaultFrom;
   if (!transporter || !to) {
-    console.info(`[email:skipped] to=${to || 'none'} subject="${subject}" (set GMAIL_USER and GMAIL_APP_PASSWORD to enable live emails)`);
+    console.info(`[email:skipped] to=${to || 'none'} subject="${subject}" (configure RESEND_API_KEY or SMTP settings to enable email)`);
     return { sent: false, skipped: true };
   }
 

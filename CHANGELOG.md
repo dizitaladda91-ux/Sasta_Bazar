@@ -12,3 +12,4 @@
 - Added an atomic per-account TOTP counter check to prevent reuse of the same authenticator code for multiple sign-ins.
 - Replaced the vulnerable xlsx spreadsheet parser with ExcelJS and added Resend API email delivery with SMTP retained as a development fallback.
 - Replaced guest order email query authentication with random tracking tokens for order and invoice links.
+- Removed the Gmail-specific SMTP fallback; production email now uses Resend, with generic SMTP available for development.

@@ -24,7 +24,8 @@ const migrations = [
   '004_totp_replay_protection.sql',
   '005_order_tracking_tokens.sql',
   '006_late_checkout_payments.sql',
-  '007_refund_reservations.sql'
+  '007_refund_reservations.sql',
+  '008_kids_blog_gbp_redirect.sql'
 ];
 
 try {

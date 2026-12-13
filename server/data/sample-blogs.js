@@ -214,8 +214,8 @@ export const SAMPLE_BLOG_POSTS = [
 `
   },
   {
-    title: 'Kids Festive Outfit Ideas under ₹1500',
-    slug: 'kids-festive-outfit-ideas-under-1500',
+    title: 'Kids Festive Outfit Ideas under £15',
+    slug: 'kids-festive-outfit-ideas-under-15-gbp',
     categorySlug: 'kids-ethnic-wear',
     authorName: 'Sasta Bazaar Editorial',
     status: 'published',
@@ -225,9 +225,9 @@ export const SAMPLE_BLOG_POSTS = [
     featuredImageWidth: 1200,
     featuredImageHeight: 675,
     focusKeyword: 'Kids Festive Outfit Ideas',
-    metaTitle: 'Kids Festive Outfit Ideas under ₹1500 | Sasta Bazaar',
-    metaDescription: 'Discover adorable Kids Festive Outfit Ideas under ₹1500: soft net lehengas, cotton kurta sets, and comfortable ethnic wear at Sasta Bazaar.',
-    excerpt: 'Bacchon ke liye festive kapde kharidte waqt style ke saath comfort sabse zaroori hai. Dekhiye budget-friendly Kids Festive Outfit Ideas under ₹1500.',
+    metaTitle: 'Kids Festive Outfit Ideas under £15 | Sasta Bazaar',
+    metaDescription: 'Discover adorable Kids Festive Outfit Ideas under £15: soft net lehengas, cotton kurta sets, and comfortable ethnic wear at Sasta Bazaar.',
+    excerpt: 'Bacchon ke liye festive kapde kharidte waqt style ke saath comfort sabse zaroori hai. Dekhiye budget-friendly Kids Festive Outfit Ideas under £15.',
     tags: ['Kids Collection', 'Festive Outfits', 'Budget Fashion', 'Ethnic Wear'],
     productHandles: [
       'k001-kids-pista-green-embroidered-net-lehenga-choli-set'
@@ -238,7 +238,7 @@ export const SAMPLE_BLOG_POSTS = [
         answer: 'Cotton lining wale soft net, pure cotton, aur modal silk fabrics bacchon ki sensitive skin ke liye sabse safe aur irritation-free hote hain.'
       },
       {
-        question: 'Kya under ₹1500 mein acche embroidered kids lehenga mil jaate hain?',
+        question: 'Kya under £15 mein acche embroidered kids lehenga mil jaate hain?',
         answer: 'Haan, Sasta Bazaar par aap affordable prices par quality kids ethnic wear kharid sakte hain.'
       },
       {
@@ -247,7 +247,7 @@ export const SAMPLE_BLOG_POSTS = [
       }
     ],
     contentHtml: `
-<p>Tyohaar aur shaadiyon mein bacche sabse zyada excited hote hain — aur unki khushi tab dugni ho jaati hai jab unka outfit colourful aur comfortable ho! Lekin parents ke liye sabse bada challenge hota hai aise <strong>Kids Festive Outfit Ideas</strong> dhoondhna jo skin-friendly hon, durable hon, aur pocket par heavy na padein. Is article mein hum laye hain best budget festive outfits under ₹1500 (aur equivalent value range) jo har celebration mein hit rahenge.</p>
+<p>Tyohaar aur shaadiyon mein bacche sabse zyada excited hote hain — aur unki khushi tab dugni ho jaati hai jab unka outfit colourful aur comfortable ho! Lekin parents ke liye sabse bada challenge hota hai aise <strong>Kids Festive Outfit Ideas</strong> dhoondhna jo skin-friendly hon, durable hon, aur pocket par heavy na padein. Is article mein hum laye hain best budget festive outfits under £15 (aur equivalent value range) jo har celebration mein hit rahenge.</p>
 
 <h2>1. Pista Green Embroidered Soft Net Lehenga Choli</h2>
 <p>Chhoti bachiyon ke liye pastel lehenga choli hamesha favourite hota hai. Pista green ya peach net lehenga jismein soft cotton inner lining ho, poore function mein bina itching ke pehna ja sakta hai. Hamara <a href="/collection/kids-collection">Kids Ethnic Collection</a> isi comfort-first philosophy par bana hai.</p>

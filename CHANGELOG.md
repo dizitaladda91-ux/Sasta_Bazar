@@ -6,3 +6,4 @@
 - Removed bundled sample orders, users, and subscribers; production database initialization now skips their legacy JSON imports unless explicitly enabled.
 - Refund requests now require a request ID and reserve available balance under an order row lock before contacting Stripe.
 - Removed the unverified percentage-off claim from the blog call-to-action.
+- Restricted product HTML to an explicit tag, attribute, and URL scheme allowlist, including safe external image and link handling.

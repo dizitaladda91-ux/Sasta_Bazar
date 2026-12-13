@@ -1,5 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import jwt from 'jsonwebtoken';
+import { AUTH_RATE_LIMITS, getAuthIdentityRateLimitKey } from './ratelimit.js';
+
+test('auth rate limits use shared IP and normalized account identity quotas', () => {
+  assert.deepEqual(AUTH_RATE_LIMITS, { windowMs: 15 * 60 * 1000, perIp: 20, perIdentity: 10 });
+  assert.equal(getAuthIdentityRateLimitKey({ body: { email: 'Buyer@Example.com' } }), 'email:buyer@example.com');
+  assert.equal(getAuthIdentityRateLimitKey({ body: { uid: 'USR-1001' } }), 'identity:usr-1001');
+  const challengeToken = jwt.sign({ sub: 'USR-1001' }, 'test-secret');
+  assert.equal(getAuthIdentityRateLimitKey({ body: { challengeToken } }), 'identity:usr-1001');
+});
 
 test('Redis rate limit store increments with one atomic EVAL operation and decrements', async () => {
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example';

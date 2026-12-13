@@ -54,7 +54,8 @@ import {
 import { requireCronSecret } from './middleware/cronAuth.js';
 import {
   generalLimiter, loginLimiter, registerLimiter, contactLimiter,
-  customizationLimiter, newsletterLimiter, trackLimiter, checkoutLimiter
+  customizationLimiter, newsletterLimiter, trackLimiter, checkoutLimiter,
+  loginPerIpLimiter, loginPerIdentityLimiter
 } from './middleware/ratelimit.js';
 import blogAdminRouter from './routes/blog.js';
 import { validateProductionEnvironment } from './services/runtimeEnv.js';
@@ -1172,7 +1173,7 @@ app.post('/api/auth/register', registerLimiter, validate({ body: registerBody })
   }
 }));
 
-app.post('/api/auth/login', loginLimiter, validate({ body: loginBody }), route(async (req, res) => {
+app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, validate({ body: loginBody }), route(async (req, res) => {
   const { email, password } = req.validated.body;
   const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const envAdminPassword = process.env.ADMIN_PASSWORD;
@@ -1216,7 +1217,7 @@ app.post('/api/auth/login', loginLimiter, validate({ body: loginBody }), route(a
   });
 }));
 
-app.post('/api/auth/forgot-password', loginLimiter, validate({ body: forgotPasswordBody }), route(async (req, res) => {
+app.post('/api/auth/forgot-password', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, validate({ body: forgotPasswordBody }), route(async (req, res) => {
   const { email } = req.validated.body;
   const { rows } = await query('SELECT id, public_id, name, email, password_hash FROM users WHERE LOWER(email) = LOWER($1)', [email]);
   if (rows.length && rows[0].password_hash) {
@@ -1233,7 +1234,7 @@ app.post('/api/auth/forgot-password', loginLimiter, validate({ body: forgotPassw
   res.json({ success: true, message: 'If an account exists for that email, a password reset link has been sent.' });
 }));
 
-app.post('/api/auth/reset-password', loginLimiter, validate({ body: resetPasswordBody }), route(async (req, res) => {
+app.post('/api/auth/reset-password', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, validate({ body: resetPasswordBody }), route(async (req, res) => {
   const { uid, token, newPassword } = req.validated.body;
   const numericId = /^USR-(\d+)$/i.test(uid) ? Number(uid.slice(4)) : null;
   const { rows } = await query(
@@ -1313,7 +1314,7 @@ app.post('/api/auth/resend-verification', requireAuth, loginLimiter, route(async
   res.json({ success: true, message: 'Verification email sent! Please check your inbox.' });
 }));
 
-app.post('/api/auth/2fa/verify-login', loginLimiter, route(async (req, res) => {
+app.post('/api/auth/2fa/verify-login', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, route(async (req, res) => {
   const challengeToken = String(req.body?.challengeToken || '');
   const code = String(req.body?.code || '').trim();
   if (!challengeToken || !code) {

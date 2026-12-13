@@ -1,4 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
+import jwt from 'jsonwebtoken';
 import { getRedisClient } from '../lib/redis.js';
 
 function normalizeIp(ip) {
@@ -52,6 +53,18 @@ const ipAndEmailKey = (req) => (
   `${normalizeIp(req.ip)}|${String(req.body?.email || '').trim().toLowerCase()}`
 );
 
+export const AUTH_RATE_LIMITS = Object.freeze({ windowMs: 15 * minute, perIp: 20, perIdentity: 10 });
+
+export function getAuthIdentityRateLimitKey(req) {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (email) return `email:${email}`;
+  const uid = String(req.body?.uid || req.body?.userId || '').trim().toLowerCase();
+  if (uid) return `identity:${uid}`;
+  const challengeToken = String(req.body?.challengeToken || '');
+  const payload = challengeToken ? jwt.decode(challengeToken) : null;
+  return payload?.sub ? `identity:${String(payload.sub).toLowerCase()}` : 'identity:unknown';
+}
+
 export const generalLimiter = makeLimiter({
   windowMs: 15 * minute,
   limit: 300,
@@ -63,6 +76,22 @@ export const loginLimiter = makeLimiter({
   limit: 5,
   keyGenerator: ipAndEmailKey,
   message: 'Too many login attempts. Please try again later.'
+});
+
+export const loginPerIpLimiter = makeLimiter({
+  name: 'auth-ip',
+  windowMs: AUTH_RATE_LIMITS.windowMs,
+  limit: AUTH_RATE_LIMITS.perIp,
+  keyGenerator: (req) => normalizeIp(req.ip),
+  message: 'Too many sign-in or recovery attempts from this address. Try again in 15 minutes.'
+});
+
+export const loginPerIdentityLimiter = makeLimiter({
+  name: 'auth-identity',
+  windowMs: AUTH_RATE_LIMITS.windowMs,
+  limit: AUTH_RATE_LIMITS.perIdentity,
+  keyGenerator: getAuthIdentityRateLimitKey,
+  message: 'Too many sign-in or recovery attempts for this account. Try again in 15 minutes.'
 });
 
 export const registerLimiter = makeLimiter({

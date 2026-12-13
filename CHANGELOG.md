@@ -9,3 +9,4 @@
 - Restricted product HTML to an explicit tag, attribute, and URL scheme allowlist, including safe external image and link handling.
 - Moved the Pages API execution duration setting into the route config Next.js reads.
 - Separated 2FA secret encryption from JWT signing and recreated the environment example with placeholder values.
+- Added shared per-IP and per-account rate limits to login, password recovery, and 2FA verification.

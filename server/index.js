@@ -649,7 +649,7 @@ app.post('/api/coupons/validate', generalLimiter, route(async (req, res) => {
   });
 }));
 
-async function createReservedOrder({ req, customer, items, promoCode, paymentMethod = 'Stripe', orderStatus = 'Awaiting Payment' }) {
+async function createReservedOrder({ req, customer, items, promoCode, orderStatus = 'Awaiting Payment' }) {
   const orderedItems = sortCheckoutItems(items);
   const attemptCreate = () => {
     const orderRef = createOrderReference();
@@ -763,12 +763,9 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'Pending',$16,'Royal Mail Tracked 48')
          RETURNING id`,
         [orderRef, req.user?.id || null, coupon?.id || null, customer.name, customer.email, customerIp, customer.phone,
-          fullShippingAddress, customer.city, customer.postcode, subtotal, shipping, discount, total, paymentMethod, orderStatus]
+          fullShippingAddress, customer.city, customer.postcode, subtotal, shipping, discount, total, 'Stripe', orderStatus]
       );
       const orderId = inserted.rows[0].id;
-      if (paymentMethod === 'COD' && coupon?.id != null) {
-        await client.query('UPDATE coupons SET redemption_count=redemption_count+1 WHERE id=$1', [coupon.id]);
-      }
       const productIds = new Set();
       for (const { product, variant, quantity, unitPrice } of resolvedItems) {
         await client.query('UPDATE variants SET stock=stock-$2 WHERE id=$1', [variant.id, quantity]);
@@ -797,37 +794,6 @@ async function createReservedOrder({ req, customer, items, promoCode, paymentMet
   }
 }
 
-app.post('/api/checkout/cod', checkoutLimiter, requireAuth, validate({ body: checkoutBody }), route(async (req, res) => {
-  const { customer, items, promoCode } = req.validated.body;
-  const order = await createReservedOrder({
-    req,
-    customer,
-    items,
-    promoCode,
-    paymentMethod: 'COD',
-    orderStatus: 'Processing'
-  });
-
-  const emailPayload = {
-    orderRef: order.orderRef,
-    customerName: customer.name,
-    customerEmail: customer.email,
-    total: order.total,
-    paymentMethod: 'COD'
-  };
-  await Promise.allSettled([
-    sendOrderConfirmationEmail(emailPayload),
-    sendAdminNewOrderAlert(emailPayload)
-  ]);
-
-  return res.status(201).json({
-    success: true,
-    orderId: order.orderRef,
-    total: order.total,
-    paymentMethod: 'COD'
-  });
-}));
-
 app.post('/api/checkout/create-payment-intent', checkoutLimiter, requireAuth, validate({ body: checkoutBody }), route(async (req, res) => {
   const { customer, items, promoCode } = req.validated.body;
   const stripe = getStripe();
@@ -836,7 +802,6 @@ app.post('/api/checkout/create-payment-intent', checkoutLimiter, requireAuth, va
     customer,
     items,
     promoCode,
-    paymentMethod: 'Stripe',
     orderStatus: 'Awaiting Payment'
   });
 
@@ -885,7 +850,6 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
     customer,
     items,
     promoCode,
-    paymentMethod: 'Stripe',
     orderStatus: 'Awaiting Payment'
   });
 
@@ -1582,18 +1546,15 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
     if (!current.rowCount) return null;
     const row = current.rows[0];
     if (orderStatus) {
-      assertOrderStatusTransition(row.order_status, orderStatus, row.payment_status, row.payment_method);
+      assertOrderStatusTransition(row.order_status, orderStatus, row.payment_status);
     }
-    const markCodPaid = row.payment_method === 'COD' && orderStatus === 'Delivered' && row.payment_status !== 'Paid';
     await client.query(
       `UPDATE orders
        SET order_status=COALESCE($2,order_status),
            tracking_number=COALESCE($3,tracking_number),
-           courier=COALESCE($4,courier),
-           payment_status=CASE WHEN $5 THEN 'Paid' ELSE payment_status END,
-           paid_at=CASE WHEN $5 THEN NOW() ELSE paid_at END
+           courier=COALESCE($4,courier)
        WHERE id=$1`,
-      [row.id, orderStatus || null, trackingNumber || null, courier || null, markCodPaid]
+      [row.id, orderStatus || null, trackingNumber || null, courier || null]
     );
     if (orderStatus === 'Cancelled' && row.order_status !== 'Cancelled') {
       await restoreStock(client, row.id);

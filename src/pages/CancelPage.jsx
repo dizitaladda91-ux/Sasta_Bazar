@@ -22,7 +22,7 @@ export default function CancelPage() {
           Payment Was Not Completed
         </h1>
         <p className="text-xs sm:text-sm text-sasta-body leading-relaxed">
-          No charges were made to your card. Your items are still saved in your shopping bag if you&apos;d like to try again or choose Cash on Delivery.
+          No charges were made to your card. Your items are still saved in your shopping bag if you&apos;d like to try again.
         </p>
 
         {orderId && (

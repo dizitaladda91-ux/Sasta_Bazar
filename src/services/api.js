@@ -57,9 +57,6 @@ export const api = {
   async createCheckoutSession(payload) {
     return request('/checkout/create-checkout-session', json('POST', payload));
   },
-  async placeCodOrder(payload) {
-    return request('/checkout/cod', json('POST', payload));
-  },
   async validateCoupon(payload) {
     return request('/coupons/validate', json('POST', payload));
   },

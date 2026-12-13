@@ -113,7 +113,6 @@ export default function CartPage() {
   const [loading, setLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [payment, setPayment] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState('stripe');
 
   // Customer Checkout Details
   const { user, isAuthenticated } = useAuth();
@@ -205,19 +204,6 @@ export default function CartPage() {
     };
 
     try {
-      if (paymentMethod === 'cod') {
-        const result = await api.placeCodOrder(payload);
-        setConfirmedOrder({
-          orderId: result.orderId,
-          total: Number(result.total),
-          paymentMethod: 'Cash on Delivery (COD)',
-          customer
-        });
-        setCheckoutStep('confirmed');
-        clearCart();
-        return;
-      }
-
       const result = await api.createCheckoutSession(payload);
       if (result.url) {
         window.location.assign(result.url);
@@ -274,9 +260,7 @@ export default function CartPage() {
               Thank You, {confirmedOrder.customer?.name}!
             </h2>
             <p className="text-xs sm:text-sm text-sasta-body leading-relaxed">
-              {confirmedOrder.paymentMethod === 'Cash on Delivery (COD)'
-                ? 'Your COD order is confirmed! Please pay on delivery. We will prepare your tracked delivery shortly.'
-                : 'Your payment is confirmed. We will prepare your tracked UK delivery shortly.'}
+              Your payment is confirmed. We will prepare your tracked UK delivery shortly.
             </p>
             <div className="p-4 bg-white rounded-lg border border-sasta-border text-xs space-y-1 text-left">
               <div className="flex justify-between">
@@ -288,7 +272,7 @@ export default function CartPage() {
                 <strong>{confirmedOrder.paymentMethod || 'Stripe'}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-sasta-muted">{confirmedOrder.paymentMethod === 'Cash on Delivery (COD)' ? 'Amount Due on Delivery:' : 'Total Paid:'}</span>
+                <span className="text-sasta-muted">Total Paid:</span>
                 <strong>£{confirmedOrder.total?.toFixed(2)}</strong>
               </div>
               <div className="flex justify-between">
@@ -458,41 +442,6 @@ export default function CartPage() {
                 </div>
               </div>
 
-              {/* Payment Method Selector */}
-              <div className="space-y-2">
-                <label className="block font-bold text-sasta-heading">Payment Method *</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className={`flex items-center gap-2.5 rounded-lg border p-3 cursor-pointer transition-colors ${paymentMethod === 'stripe' ? 'border-sasta-gold bg-sasta-yellow-cream' : 'border-sasta-border bg-white'}`}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="stripe"
-                      checked={paymentMethod === 'stripe'}
-                      onChange={() => setPaymentMethod('stripe')}
-                      className="accent-sasta-gold"
-                    />
-                    <span>
-                      <strong className="block text-sasta-heading font-bold">Pay Online (Stripe)</strong>
-                      <span className="text-[11px] font-semibold text-sasta-body">Card, Apple Pay, Google Pay</span>
-                    </span>
-                  </label>
-                  <label className={`flex items-center gap-2.5 rounded-lg border p-3 cursor-pointer transition-colors ${paymentMethod === 'cod' ? 'border-sasta-gold bg-sasta-yellow-cream' : 'border-sasta-border bg-white'}`}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="cod"
-                      checked={paymentMethod === 'cod'}
-                      onChange={() => setPaymentMethod('cod')}
-                      className="accent-sasta-gold"
-                    />
-                    <span>
-                      <strong className="block text-sasta-heading font-bold">Cash on Delivery (COD)</strong>
-                      <span className="text-[11px] font-semibold text-sasta-body">Pay when your parcel arrives</span>
-                    </span>
-                  </label>
-                </div>
-              </div>
-
               {checkoutError && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">{checkoutError}</p>}
               <button
                 type="submit"
@@ -501,9 +450,7 @@ export default function CartPage() {
               >
                 <Lock className="w-4 h-4" />
                 <span>
-                  {loading
-                    ? (paymentMethod === 'cod' ? 'Confirming Order...' : 'Redirecting to Stripe...')
-                    : (paymentMethod === 'cod' ? `Confirm COD Order (£${grandTotal.toFixed(2)})` : `Pay Now (£${grandTotal.toFixed(2)})`)}
+                  {loading ? 'Redirecting to Stripe...' : `Pay Now (£${grandTotal.toFixed(2)})`}
                 </span>
               </button>
             </form> : (

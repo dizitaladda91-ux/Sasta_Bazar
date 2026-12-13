@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Instagram, Facebook, Banknote } from 'lucide-react';
+import { Mail, Instagram, Facebook } from 'lucide-react';
 
 function PaymentBadges() {
   return (
@@ -52,11 +52,6 @@ function PaymentBadges() {
         <span className="text-[11px] font-black tracking-tight text-white">stripe</span>
       </span>
 
-      {/* Cash on Delivery */}
-      <span className="inline-flex h-8 items-center gap-1 rounded-md border border-emerald-700 bg-emerald-50 px-2.5 shadow-xs text-emerald-800" title="Cash on Delivery">
-        <Banknote className="h-3.5 w-3.5" />
-        <span className="text-[10px] font-extrabold uppercase tracking-wide">COD</span>
-      </span>
     </div>
   );
 }

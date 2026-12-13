@@ -16,3 +16,4 @@
 - Kept Gmail SMTP as the configured mail provider, and documented its App Password settings.
 - Added Zod production environment validation for database, JWT, Stripe, Redis, cron, origins, site URL, and SMTP settings.
 - Added expired revoked-token cleanup to the existing authenticated daily cron route.
+- Pinned htmlparser2 to its CommonJS-exporting line to keep sanitize-html compatible with Vercel's Node runtime.

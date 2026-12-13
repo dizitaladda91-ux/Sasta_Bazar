@@ -1,315 +1,141 @@
-import dns from 'node:dns';
-import { execFile } from 'node:child_process';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { inTransaction, pool } from '../server/db.js';
+import { transformShopifyProduct } from '../server/services/shopifyProductTransform.js';
 
-dns.setDefaultResultOrder('ipv4first');
-const execFileAsync = promisify(execFile);
+const SOURCE_URL = 'https://sastabazaarclothing.com/products.json?limit=250';
+const dryRun = process.argv.includes('--dry-run');
+const slugify = (value) => String(value || '').toLowerCase().trim()
+  .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE_URL = 'https://sastabazaarclothing.com/collections/all/products.json';
-
-const slugify = (value) => String(value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-
-function cleanTitle(str) {
-  if (!str) return '';
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/^📛-product-title-|^product-title-|^Product Title:\s*/i, '')
-    .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function determineCategory(p) {
-  const handle = (p.handle || '').toLowerCase();
-  const title = (p.title || '').toLowerCase();
-  const type = (p.product_type || '').toLowerCase();
-
-  if (handle.includes('hijab') || handle.includes('scarf') || title.includes('hijab') || title.includes('scarf') || type.includes('scarf') || type.includes('hijab')) {
-    return { category: 'Scarves', subcategory: 'Premium Jersey Hijabs', collection: 'scarves' };
-  }
-  if (handle.startsWith('k0') || title.includes('kids') || type.includes('kids')) {
-    return { category: 'Kids Collection', subcategory: 'Kids Ethnic Wear', collection: 'kids-collection' };
-  }
-  if (handle.startsWith('l0') || title.includes('lehenga') || type.includes('lehenga')) {
-    return { category: 'Ladies Collection', subcategory: 'Lehenga Choli', collection: 'lehenga-choli' };
-  }
-  if (handle.startsWith('s001') || title.includes('sharara') || title.includes('gharara')) {
-    return { category: 'Ladies Collection', subcategory: 'Sharara & Gharara Suits', collection: 'sharara-gharara-suits' };
-  }
-  if (handle.startsWith('d0') || title.includes('saree drape') || title.includes('long dress') || title.includes('dress') || title.includes('gown')) {
-    return { category: 'Ladies Collection', subcategory: 'Dresses', collection: 'dresses' };
-  }
-  if (handle.startsWith('sl0') || title.includes('salwar')) {
-    return { category: 'Ladies Collection', subcategory: 'Salwar Kameez / Suit Sets', collection: 'salwar-kameez-suit-sets' };
-  }
-  if (handle.includes('unstitched') || title.includes('unstitched')) {
-    return { category: 'Unstitched Suits', subcategory: 'Unstitched Suits', collection: 'unstitched-suits' };
-  }
-  return { category: 'Ladies Collection', subcategory: 'Casual Everyday Wear Suits', collection: 'casual-wear' };
-}
-
-const ethnicSuitPlaceholders = [
-  'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/A9A58E82-7169-4537-965C-00EEEA5F386E.jpg?v=1782830760',
-  'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/8DA859B8-D954-4D4A-A052-1E1973B90BC9.jpg?v=1782830836',
-  'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/8D3E0A65-E3E2-4A12-AD6E-B8322A127AC5.jpg?v=1782830892',
-  'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/5B4516CE-1744-4BC4-B5F8-496E0908B7B8.jpg?v=1782830970',
-  'https://cdn.shopify.com/s/files/1/1083/5361/8269/files/IMG_3452.jpg?v=1782585999'
-];
-
-function transformProduct(p, index) {
-  const cleanedName = cleanTitle(p.title);
-  const catInfo = determineCategory(p);
-  const rawImages = Array.isArray(p.images) && p.images.length > 0 ? p.images.map((img) => img.src).filter(Boolean) : [];
-  const isImagePlaceholder = rawImages.length === 0;
-  const images = !isImagePlaceholder
-    ? rawImages
-    : [
-        ethnicSuitPlaceholders[index % ethnicSuitPlaceholders.length],
-        ethnicSuitPlaceholders[(index + 1) % ethnicSuitPlaceholders.length]
-      ];
-
-  const firstVariant = p.variants?.[0] || {};
-  const price = parseFloat(firstVariant.price || '9.99');
-  let compareAt = firstVariant.compare_at_price ? parseFloat(firstVariant.compare_at_price) : null;
-
-  const discount = compareAt && compareAt > price ? Math.round(((compareAt - price) / compareAt) * 100) : 0;
-  const isAvailable = Array.isArray(p.variants) ? p.variants.some((v) => v.available) : true;
-
-  let sizes = ['S', 'M', 'L', 'XL', 'XXL'];
-  let colors = [];
-  if (Array.isArray(p.options) && p.options.length > 0) {
-    const sizeOpt = p.options.find((o) => o.name && o.name.toLowerCase() === 'size');
-    if (sizeOpt?.values?.length) sizes = sizeOpt.values;
-    const colorOpt = p.options.find(
-      (o) => o.name && ['color', 'colour', 'title'].includes(o.name.toLowerCase())
-    );
-    if (colorOpt?.values?.length && !sizeOpt) {
-      colors = colorOpt.values.filter((v) => v !== 'Default Title');
-    }
-  }
-
-  return {
-    id: p.id,
-    handle: p.handle,
-    title: cleanedName,
-    rawTitle: p.title,
-    category: catInfo.category,
-    subcategory: catInfo.subcategory,
-    collectionSlug: catInfo.collection,
-    price,
-    compareAtPrice: compareAt,
-    discountPercent: discount,
-    currency: '£',
-    available: isAvailable,
-    images,
-    primaryImage: images[0],
-    hoverImage: images[1] || images[0],
-    isImagePlaceholder,
-    description: p.body_html || '<p>Experience authentic ethnic luxury crafted with premium fabrics and timeless detailing.</p>',
-    sizes,
-    colors,
-    vendor: p.vendor || 'SASTA BAZAAR',
-    isBestSeller: false,
-    isNewArrival: true,
-    variants: (p.variants || []).map((v) => ({
-      id: v.id,
-      title: v.title,
-      price: parseFloat(v.price || String(price)),
-      compareAtPrice: v.compare_at_price ? parseFloat(v.compare_at_price) : null,
-      available: Boolean(v.available),
-      stock: v.available ? 10 : 0,
-      image: v.featured_image ? v.featured_image.src : null
-    }))
-  };
-}
-
-async function fetchJsonWithRetry(url) {
+async function fetchPage(page) {
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
-      const res = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          Accept: 'application/json'
-        },
+      const response = await fetch(`https://sastabazaarclothing.com/products.json?limit=250&page=${page}`, {
+        headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(30_000)
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+      if (!response.ok) throw new Error(`Shopify returned HTTP ${response.status}.`);
+      const data = await response.json();
+      if (!Array.isArray(data.products)) throw new Error('Shopify returned an invalid product list.');
+      return data.products;
     } catch (error) {
       lastError = error;
-      if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 1000));
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
     }
   }
-  try {
-    const { stdout } = await execFileAsync('curl', [
-      '-fsSL', '--max-time', '30', '-H', 'Accept: application/json',
-      '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', url
-    ], { maxBuffer: 25 * 1024 * 1024 });
-    return JSON.parse(stdout);
-  } catch (curlError) {
-    const reason = lastError?.cause?.message || lastError?.message || curlError.message;
-    throw new Error(`Could not fetch ${url}: ${reason}`);
-  }
+  throw lastError;
 }
 
-async function fetchAllShopifyProducts() {
-  const byHandle = new Map();
+async function fetchAllProducts() {
+  const products = [];
   for (let page = 1; page <= 50; page += 1) {
-    const data = await fetchJsonWithRetry(`https://sastabazaarclothing.com/products.json?limit=250&page=${page}`);
-    const batch = data.products || [];
+    const batch = await fetchPage(page);
     if (!batch.length) break;
-    for (const p of batch) byHandle.set(p.handle, p);
+    products.push(...batch);
     if (batch.length < 250) break;
   }
-  const cols = await fetchJsonWithRetry('https://sastabazaarclothing.com/collections.json?limit=250').catch(() => ({ collections: [] }));
-  for (const col of cols.collections || []) {
-    const data = await fetchJsonWithRetry(`https://sastabazaarclothing.com/collections/${col.handle}/products.json?limit=250`).catch(() => ({ products: [] }));
-    for (const p of data.products || []) {
-      if (!byHandle.has(p.handle)) byHandle.set(p.handle, p);
-    }
+  return products;
+}
+
+async function upsertProduct(client, product) {
+  const parentSlug = slugify(product.category) || 'uncategorized';
+  const parent = await client.query(
+    `INSERT INTO categories (name,slug) VALUES ($1,$2)
+     ON CONFLICT (slug) DO UPDATE SET name=EXCLUDED.name RETURNING id`,
+    [product.category, parentSlug]
+  );
+  const childSlug = `${parentSlug}-${slugify(product.subcategory)}`;
+  const child = await client.query(
+    `INSERT INTO categories (parent_id,name,slug) VALUES ($1,$2,$3)
+     ON CONFLICT (slug) DO UPDATE SET parent_id=EXCLUDED.parent_id,name=EXCLUDED.name RETURNING id`,
+    [parent.rows[0].id, product.subcategory, childSlug]
+  );
+  const existing = await client.query(
+    `SELECT id FROM products WHERE external_id=$1 OR handle=$2 LIMIT 1 FOR UPDATE`,
+    [product.externalId, product.handle]
+  );
+  const values = [
+    product.externalId, child.rows[0].id, product.handle, product.title, product.rawTitle,
+    product.subcategory, product.collectionSlug, product.description, product.price, product.stock,
+    product.compareAtPrice, product.discountPercent, product.images, product.sizes, product.colors,
+    product.primaryImage, product.hoverImage, product.vendor
+  ];
+  let productId;
+  if (existing.rowCount) {
+    const updated = await client.query(
+      `UPDATE products SET external_id=$2,category_id=$3,handle=$4,title=$5,raw_title=$6,
+         subcategory=$7,collection_slug=$8,description=$9,price=$10,stock=$11,
+         compare_at_price=$12,discount_percent=$13,images=$14,sizes=$15,colors=$16,
+         primary_image=$17,hover_image=$18,vendor=$19,is_active=TRUE,updated_at=NOW()
+       WHERE id=$1 RETURNING id`,
+      [existing.rows[0].id, ...values]
+    );
+    productId = updated.rows[0].id;
+  } else {
+    const inserted = await client.query(
+      `INSERT INTO products
+         (external_id,category_id,handle,title,raw_title,subcategory,collection_slug,description,
+          price,stock,compare_at_price,discount_percent,images,sizes,colors,primary_image,hover_image,vendor,is_active)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,TRUE)
+       RETURNING id`,
+      values
+    );
+    productId = inserted.rows[0].id;
   }
-  return [...byHandle.values()];
+
+  const variantIds = [];
+  for (const variant of product.variants) {
+    if (!variant.externalId) throw new Error(`Shopify variant on ${product.handle} has no ID.`);
+    variantIds.push(variant.externalId);
+    await client.query(
+      `INSERT INTO variants
+         (external_id,product_id,title,size,color,stock,is_available,price,compare_at_price,image_url)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (external_id) DO UPDATE SET
+         product_id=EXCLUDED.product_id,title=EXCLUDED.title,size=EXCLUDED.size,color=EXCLUDED.color,
+         stock=EXCLUDED.stock,is_available=EXCLUDED.is_available,price=EXCLUDED.price,
+         compare_at_price=EXCLUDED.compare_at_price,image_url=EXCLUDED.image_url`,
+      [variant.externalId, productId, variant.title, variant.size, variant.color, variant.stock,
+        variant.available, variant.price, variant.compareAtPrice, variant.image]
+    );
+  }
+  await client.query(
+    `UPDATE variants SET stock=0,is_available=FALSE
+     WHERE product_id=$1 AND NOT (external_id=ANY($2::text[]))`,
+    [productId, variantIds]
+  );
 }
 
 async function main() {
-  console.log(`Fetching products from ${SOURCE_URL}...`);
-  const scraped = await fetchAllShopifyProducts();
-  console.log(`Scraped ${scraped.length} total products from sastabazaarclothing.com.`);
+  console.log(`Fetching catalog from ${SOURCE_URL}`);
+  const rawProducts = await fetchAllProducts();
+  if (!rawProducts.length) throw new Error('Shopify returned no products; refusing to deactivate the current catalog.');
+  const products = rawProducts.map(transformShopifyProduct);
+  const externalIds = products.map((product) => product.externalId).filter(Boolean);
+  if (externalIds.length !== products.length) throw new Error('At least one Shopify product has no ID.');
+  const needingStock = products.filter((product) => product.stock === 0);
 
-  const srcPath = path.join(root, 'src', 'data', 'products.json');
-  const serverPath = path.join(root, 'server', 'data', 'products.json');
-
-  const existingSrc = JSON.parse(await fs.readFile(srcPath, 'utf8'));
-  const existingServer = JSON.parse(await fs.readFile(serverPath, 'utf8'));
-
-  const knownHandles = new Set(existingSrc.map((p) => p.handle));
-  const knownIds = new Set(existingSrc.map((p) => String(p.id)));
-
-  const newProducts = [];
-  let skippedJson = 0;
-
-  scraped.forEach((raw, idx) => {
-    if (knownHandles.has(raw.handle) || knownIds.has(String(raw.id))) {
-      skippedJson += 1;
-      return;
-    }
-    knownHandles.add(raw.handle);
-    knownIds.add(String(raw.id));
-    newProducts.push(transformProduct(raw, idx));
-  });
-
-  if (newProducts.length > 0) {
-    const mergedSrc = [...existingSrc, ...newProducts];
-    const mergedServer = [...existingServer, ...newProducts];
-    await fs.writeFile(srcPath, JSON.stringify(mergedSrc, null, 2));
-    await fs.writeFile(serverPath, JSON.stringify(mergedServer, null, 2));
-    console.log(`Added ${newProducts.length} new products to JSON files (skipped ${skippedJson} already listed).`);
-  } else {
-    console.log(`No new products to add to JSON files (all ${skippedJson} already listed).`);
+  console.log(`Fetched ${products.length} products; ${needingStock.length} have no imported stock and need a stock count.`);
+  if (needingStock.length) console.log(`Stock entry required: ${needingStock.map((product) => product.handle).join(', ')}`);
+  if (dryRun) {
+    console.log('Dry run complete; database was not changed.');
+    return;
   }
 
-  // Transfer new/missing products to DB, skipping already-listed DB products
-  const allForDb = newProducts.length > 0 ? newProducts : existingServer;
-  let dbInserted = 0;
-  let dbSkipped = 0;
-
   await inTransaction(async (client) => {
-    const existingRows = await client.query('SELECT handle, external_id FROM products');
-    const dbHandles = new Set(existingRows.rows.map((r) => r.handle));
-    const dbExtIds = new Set(existingRows.rows.map((r) => r.external_id).filter(Boolean));
-
-    for (const product of allForDb) {
-      if (dbHandles.has(product.handle) || dbExtIds.has(String(product.id))) {
-        dbSkipped += 1;
-        continue;
-      }
-
-      const parentSlug = slugify(product.category || 'Uncategorized') || 'uncategorized';
-      const parent = await client.query(
-        `INSERT INTO categories (name, slug) VALUES ($1, $2)
-         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-        [product.category || 'Uncategorized', parentSlug]
-      );
-      let categoryId = parent.rows[0].id;
-      if (product.subcategory) {
-        const childSlug = `${parentSlug}-${slugify(product.subcategory)}`;
-        const child = await client.query(
-          `INSERT INTO categories (parent_id, name, slug)
-           VALUES ($1, $2, $3)
-           ON CONFLICT (slug) DO UPDATE SET parent_id = EXCLUDED.parent_id, name = EXCLUDED.name
-           RETURNING id`,
-          [categoryId, product.subcategory, childSlug]
-        );
-        categoryId = child.rows[0].id;
-      }
-
-      const stockTotal = (product.variants || []).reduce((sum, v) => sum + (Number(v.stock) || (v.available ? 10 : 0)), 0);
-      const inserted = await client.query(
-        `INSERT INTO products
-          (external_id, category_id, handle, title, raw_title, subcategory, collection_slug,
-           description, price, stock, compare_at_price, discount_percent, currency, images, sizes, colors,
-           primary_image, hover_image, is_image_placeholder, vendor, is_best_seller, is_new_arrival)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'GBP', $13, $14, $15, $16, $17, $18, $19, $20, $21)
-         ON CONFLICT (handle) DO NOTHING
-         RETURNING id`,
-        [
-          String(product.id), categoryId, product.handle, product.title, product.rawTitle || product.title,
-          product.subcategory || '', product.collectionSlug || '', product.description || '',
-          product.price || 0, stockTotal, product.compareAtPrice || null, product.discountPercent || 0,
-          product.images || [], product.sizes || [], product.colors || [],
-          product.primaryImage || '', product.hoverImage || '', Boolean(product.isImagePlaceholder),
-          product.vendor || 'SASTA BAZAAR', Boolean(product.isBestSeller), Boolean(product.isNewArrival)
-        ]
-      );
-
-      if (!inserted.rowCount) {
-        dbSkipped += 1;
-        continue;
-      }
-
-      const productId = inserted.rows[0].id;
-      for (const variant of product.variants || []) {
-        const title = variant.title || '';
-        const isSize = (product.sizes || []).includes(title);
-        const isColor = (product.colors || []).includes(title);
-        await client.query(
-          `INSERT INTO variants
-            (external_id, product_id, title, size, color, stock, is_available, price, compare_at_price, image_url)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-           ON CONFLICT (external_id) DO NOTHING`,
-          [
-            variant.id == null ? null : String(variant.id), productId, title,
-            isSize ? title : null, isColor ? title : null,
-            Number(variant.stock) || (variant.available ? 10 : 0),
-            Boolean(variant.available),
-            variant.price ?? product.price ?? 0,
-            variant.compareAtPrice || null,
-            variant.image || null
-          ]
-        );
-      }
-
-      dbHandles.add(product.handle);
-      dbExtIds.add(String(product.id));
-      dbInserted += 1;
-    }
+    for (const product of products) await upsertProduct(client, product);
+    await client.query(
+      `UPDATE products SET is_active=FALSE,updated_at=NOW()
+       WHERE external_id IS NOT NULL AND NOT (external_id=ANY($1::text[]))`,
+      [externalIds]
+    );
   });
-
-  console.log(`DB transfer complete: ${dbInserted} inserted, ${dbSkipped} skipped (already in DB).`);
+  console.log(`Catalog sync complete: ${products.length} products upserted and ${needingStock.length} need stock entry.`);
 }
 
 main()
   .catch((error) => {
-    console.error('Sync failed:', error.message);
+    console.error('Shopify sync failed:', error.message);
     process.exitCode = 1;
   })
   .finally(() => pool.end());

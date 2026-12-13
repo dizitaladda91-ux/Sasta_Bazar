@@ -34,8 +34,8 @@ export const SAMPLE_BLOG_POSTS = [
     excerpt: 'Shaadi season aa gaya hai! Chahe sangeet ho, mehendi ho ya reception, jaaniye Top 10 Lehenga Designs jo aapko royal look dein bina budget bigaade.',
     tags: ['Lehenga Choli', 'Wedding Wear', 'Bridal Trends', 'Ethnic Fashion'],
     productHandles: [
-      'l001-multicolour-digital-print-silk-lehenga-choli-set-✨',
-      'k001-kids-pista-green-embroidered-net-lehenga-choli-set-✨'
+      'l001-multicolour-digital-print-silk-lehenga-choli-set',
+      'k001-kids-pista-green-embroidered-net-lehenga-choli-set'
     ],
     faqs: [
       {
@@ -137,7 +137,7 @@ export const SAMPLE_BLOG_POSTS = [
     excerpt: 'Eid par har koi graceful aur festive dikhna chahta hai. Jaaniye apni body type, weather aur budget ke hisaab se best Sharara Set kaise select karein.',
     tags: ['Sharara Suits', 'Eid Fashion', 'Festive Wear', 'Modest Style'],
     productHandles: [
-      's001-sky-blue-heavy-embroidered-sharara-suit-set-✨',
+      's001-sky-blue-heavy-embroidered-sharara-suit-set',
       'premium-jersey-hijab-black-double-stitch'
     ],
     faqs: [
@@ -230,7 +230,7 @@ export const SAMPLE_BLOG_POSTS = [
     excerpt: 'Bacchon ke liye festive kapde kharidte waqt style ke saath comfort sabse zaroori hai. Dekhiye budget-friendly Kids Festive Outfit Ideas under ₹1500.',
     tags: ['Kids Collection', 'Festive Outfits', 'Budget Fashion', 'Ethnic Wear'],
     productHandles: [
-      'k001-kids-pista-green-embroidered-net-lehenga-choli-set-✨'
+      'k001-kids-pista-green-embroidered-net-lehenga-choli-set'
     ],
     faqs: [
       {
@@ -239,7 +239,7 @@ export const SAMPLE_BLOG_POSTS = [
       },
       {
         question: 'Kya under ₹1500 mein acche embroidered kids lehenga mil jaate hain?',
-        answer: 'Haan, Sasta Bazaar par festive offers ke dauraan aap up to 50% off ke saath affordable prices par quality kids ethnic wear kharid sakte hain.'
+        answer: 'Haan, Sasta Bazaar par aap affordable prices par quality kids ethnic wear kharid sakte hain.'
       },
       {
         question: 'Kids ethnic wear ka size kaise select karein?',

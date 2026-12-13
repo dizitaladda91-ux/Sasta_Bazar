@@ -56,8 +56,9 @@ If your database password contains URL-reserved characters, URL-encode it first.
 
 The backend connects to Supabase's PostgreSQL database using the `pg` driver;
 keep the database connection string on the server and never expose it in frontend
-code. After saving `.env`, initialize the schema and import the existing JSON
-catalog, orders, users, inquiries, and subscribers:
+code. After saving `.env`, initialize the schema and import legacy orders,
+users, inquiries, and subscribers. Products are stored in PostgreSQL and synced
+from Shopify with the catalog command below:
 
 The PostgreSQL pool is capped at three connections per server instance. Keep
 `PG_POOL_MAX` at or below three and use the database provider's pooled connection
@@ -67,11 +68,15 @@ string when deploying multiple serverless instances.
 npm run db:init
 ```
 
-The import is safe to rerun: existing products, accounts, orders, inquiries, and subscribers
+The legacy import is safe to rerun: existing accounts, orders, inquiries, and subscribers
 are not duplicated. Legacy account passwords are hashed with bcryptjs; the demo account
 using the plaintext password `password123` is not imported.
-Variant stock initializes to `0` because the current JSON catalog does not contain
-stock counts; existing availability flags are retained separately.
+
+Preview the Shopify catalog import before writing data with `npm run products:sync:dry`.
+Run `npm run products:sync` to upsert catalog details, deactivate products removed upstream,
+and report products that need a manual stock count. Missing inventory imports as zero.
+Use `npm run images:migrate:dry` to preview and `npm run images:migrate` to copy Shopify
+CDN images to Cloudinary; configure the Cloudinary server credentials first.
 
 ## 🚀 How to Run
 

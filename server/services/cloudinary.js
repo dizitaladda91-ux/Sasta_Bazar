@@ -8,7 +8,7 @@ export function isCloudinaryConfigured() {
   );
 }
 
-export async function uploadToCloudinary({ dataUri, folder = 'sasta-bazaar', publicId = '' }) {
+export async function uploadToCloudinary({ dataUri, fileUrl, folder = 'sasta-bazaar', publicId = '', overwrite = false }) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
@@ -21,6 +21,7 @@ export async function uploadToCloudinary({ dataUri, folder = 'sasta-bazaar', pub
   const paramsToSign = {
     folder,
     ...(publicId ? { public_id: publicId } : {}),
+    ...(overwrite ? { overwrite: true } : {}),
     timestamp
   };
 
@@ -34,11 +35,12 @@ export async function uploadToCloudinary({ dataUri, folder = 'sasta-bazaar', pub
     .digest('hex');
 
   const form = new FormData();
-  form.append('file', dataUri);
+  form.append('file', dataUri || fileUrl);
   form.append('api_key', apiKey);
   form.append('timestamp', String(timestamp));
   form.append('folder', folder);
   if (publicId) form.append('public_id', publicId);
+  if (overwrite) form.append('overwrite', 'true');
   form.append('signature', signature);
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {

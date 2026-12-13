@@ -35,6 +35,7 @@ import {
   sendPasswordResetEmail, sendVerificationEmail, sendNewsletterVerificationEmail
 } from './services/email.js';
 import { issueSubscriberCoupon } from './services/newsletterCoupons.js';
+import { sanitizeProductHtml } from './services/productHtml.js';
 import { appCache, TTL } from './services/cache.js';
 import { cacheAside, invalidateRedisPrefix } from './services/redisCache.js';
 import { getRedisClient } from './lib/redis.js';
@@ -208,7 +209,7 @@ async function getProducts(where = '', values = [], orderBy = '', pagination = n
       currency: '£',
       stock: row.stock,
       available: row.stock > 0,
-      description: row.description,
+      description: sanitizeProductHtml(row.description),
       images: row.images,
       primaryImage: row.primary_image,
       hoverImage: row.hover_image,
@@ -359,7 +360,7 @@ async function createProduct(client, input) {
       (category_id, handle, title, raw_title, subcategory, collection_slug, description, price, stock,
        compare_at_price, discount_percent, images, sizes, colors, primary_image, hover_image, is_new_arrival)
      VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,TRUE) RETURNING id`,
-    [categoryId, handle, input.title, subcategory, parentSlug, input.description || '',
+    [categoryId, handle, input.title, subcategory, parentSlug, sanitizeProductHtml(input.description),
       price, Number(input.stock) || 0, compareAtPrice, discount, images, sizes, colors, images[0], images[1] || images[0]]
   );
   const productId = result.rows[0].id;
@@ -1770,7 +1771,7 @@ app.put('/api/admin/products/:id', validate({ params: productIdParams, body: pro
     if (!existing) throw Object.assign(new Error('Product not found'), { status: 404 });
     const updated = {
       title: fields.title ?? existing.title,
-      description: fields.description ?? existing.description,
+      description: sanitizeProductHtml(fields.description ?? existing.description),
       price: fields.price ?? existing.price,
       compareAtPrice: fields.compareAtPrice === undefined ? existing.compareAtPrice : fields.compareAtPrice,
       stock: fields.stock ?? existing.stock,

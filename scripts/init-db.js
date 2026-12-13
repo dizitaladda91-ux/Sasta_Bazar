@@ -15,11 +15,11 @@ const readJson = async (relativePath, fallback = []) => {
   }
 };
 
-const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const schema = await fs.readFile(path.join(root, 'server', 'db', 'schema.sql'), 'utf8');
 const migrations = [
   '001_enable_sensitive_table_rls.sql',
-  '002_single_use_subscriber_coupons.sql'
+  '002_single_use_subscriber_coupons.sql',
+  '003_remove_unverified_sale_claim.sql'
 ];
 
 try {
@@ -78,74 +78,6 @@ try {
        WHERE content_key = 'home_copy' AND NOT (content ? 'announcement')`,
       ['Elegance Crafted for Your Most Beautiful Moments']
     );
-
-    const products = await readJson('server/data/products.json');
-    for (const product of products) {
-      const parentSlug = slugify(product.category || 'Uncategorized') || 'uncategorized';
-      const parent = await client.query(
-        `INSERT INTO categories (name, slug) VALUES ($1, $2)
-         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-        [product.category || 'Uncategorized', parentSlug]
-      );
-      let categoryId = parent.rows[0].id;
-      if (product.subcategory) {
-        const childSlug = `${parentSlug}-${slugify(product.subcategory)}`;
-        const child = await client.query(
-          `INSERT INTO categories (parent_id, name, slug)
-           VALUES ($1, $2, $3)
-           ON CONFLICT (slug) DO UPDATE SET parent_id = EXCLUDED.parent_id, name = EXCLUDED.name
-           RETURNING id`,
-          [categoryId, product.subcategory, childSlug]
-        );
-        categoryId = child.rows[0].id;
-      }
-
-      const inserted = await client.query(
-        `INSERT INTO products
-          (external_id, category_id, handle, title, raw_title, subcategory, collection_slug,
-           description, price, compare_at_price, discount_percent, currency, images, sizes, colors,
-           primary_image, hover_image, is_image_placeholder, vendor, is_best_seller, is_new_arrival)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'GBP', $12, $13, $14, $15, $16, $17, $18, $19, $20)
-         ON CONFLICT (handle) DO UPDATE SET
-           category_id = EXCLUDED.category_id, title = EXCLUDED.title, raw_title = EXCLUDED.raw_title,
-           subcategory = EXCLUDED.subcategory, collection_slug = EXCLUDED.collection_slug,
-           description = EXCLUDED.description, price = EXCLUDED.price,
-           compare_at_price = EXCLUDED.compare_at_price, discount_percent = EXCLUDED.discount_percent,
-           images = EXCLUDED.images, sizes = EXCLUDED.sizes, colors = EXCLUDED.colors,
-           primary_image = EXCLUDED.primary_image, hover_image = EXCLUDED.hover_image,
-           is_image_placeholder = EXCLUDED.is_image_placeholder, vendor = EXCLUDED.vendor,
-           is_best_seller = EXCLUDED.is_best_seller, is_new_arrival = EXCLUDED.is_new_arrival
-         RETURNING id`,
-        [
-          String(product.id), categoryId, product.handle, product.title, product.rawTitle || product.title,
-          product.subcategory || '', product.collectionSlug || '', product.description || '',
-          product.price || 0, product.compareAtPrice || null, product.discountPercent || 0,
-          product.images || [], product.sizes || [], product.colors || [],
-          product.primaryImage || '', product.hoverImage || '', Boolean(product.isImagePlaceholder),
-          product.vendor || 'SASTA BAZAAR', Boolean(product.isBestSeller), Boolean(product.isNewArrival)
-        ]
-      );
-      const productId = inserted.rows[0].id;
-      for (const variant of product.variants || []) {
-        const title = variant.title || '';
-        const isSize = (product.sizes || []).includes(title);
-        const isColor = (product.colors || []).includes(title);
-        await client.query(
-          `INSERT INTO variants
-            (external_id, product_id, title, size, color, stock, is_available, price, compare_at_price, image_url)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-           ON CONFLICT (external_id) DO UPDATE SET
-             product_id = EXCLUDED.product_id, title = EXCLUDED.title, size = EXCLUDED.size,
-             color = EXCLUDED.color, stock = EXCLUDED.stock, is_available = EXCLUDED.is_available, price = EXCLUDED.price,
-             compare_at_price = EXCLUDED.compare_at_price, image_url = EXCLUDED.image_url`,
-          [
-            variant.id == null ? null : String(variant.id), productId, title,
-            isSize ? title : null, isColor ? title : null, Number(variant.stock) || 0, Boolean(variant.available),
-            variant.price ?? product.price ?? 0, variant.compareAtPrice || null, variant.image || null
-          ]
-        );
-      }
-    }
 
     const users = await readJson('server/data/users.json');
     for (const user of users) {

@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { isAllowedImageHost } from '../../lib/image-host.js';
 
 export default function BlogCard({ post }) {
+  const imageSrc = post.featuredImage || '/hero-collection-1.png';
   const dateStr = post.publishedAt
     ? new Date(post.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : '';
@@ -10,10 +12,11 @@ export default function BlogCard({ post }) {
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-sasta-border bg-white shadow-card transition-transform duration-200 hover:-translate-y-0.5">
       <Link href={`/blog/${post.slug}`} className="relative block aspect-[16/9] w-full overflow-hidden bg-sasta-yellow-cream">
         <Image
-          src={post.featuredImage || '/hero-collection-1.png'}
+          src={imageSrc}
           alt={post.featuredImageAlt || post.title}
           width={post.featuredImageWidth || 1200}
           height={post.featuredImageHeight || 675}
+          unoptimized={!isAllowedImageHost(imageSrc)}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />

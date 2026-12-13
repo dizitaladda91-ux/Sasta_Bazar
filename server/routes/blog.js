@@ -8,6 +8,7 @@ import { inTransaction, query } from '../db.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { evaluateSeoScore, escapeLikeWildcards, sanitizeBlogHtml, slugify } from '../../lib/blog-seo.js';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinary.js';
+import { isAllowedImageHost } from '../../lib/image-host.js';
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -44,6 +45,11 @@ const postPayloadSchema = z.object({
   faqs: z.array(faqSchema).default([]),
   productIds: z.array(z.coerce.number().int().positive()).default([])
 }).superRefine((data, ctx) => {
+  for (const field of ['featuredImage', 'ogImage']) {
+    if (!isAllowedImageHost(data[field])) {
+      ctx.addIssue({ code: 'custom', path: [field], message: 'Use a local image path or an image host supported by the storefront.' });
+    }
+  }
   if (data.publishedAt && !Number.isFinite(new Date(data.publishedAt).getTime())) {
     ctx.addIssue({ code: 'custom', path: ['publishedAt'], message: 'Publication date must be valid.' });
   }

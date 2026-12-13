@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { isAllowedImageHost } from '../../../lib/image-host.js';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Calendar, Clock, RefreshCw, ShoppingBag, User, MessageCircle } from 'lucide-react';
 import BlogCard from '../../../components/blog/BlogCard';
@@ -180,7 +181,7 @@ export default async function BlogPostPage({ params }) {
               width={post.featuredImageWidth || 1200}
               height={post.featuredImageHeight || 675}
               sizes="(max-width: 896px) 100vw, 896px"
-              unoptimized
+              unoptimized={!isAllowedImageHost(post.featuredImage)}
               priority
               className="h-auto w-full object-cover"
             />
@@ -251,6 +252,7 @@ export default async function BlogPostPage({ params }) {
                         alt={product.title}
                         width={112}
                         height={140}
+                        unoptimized={!isAllowedImageHost(product.primaryImage || '/product-placeholder.svg')}
                         className="h-32 w-24 rounded-lg object-cover bg-sasta-yellow-cream"
                       />
                     </Link>

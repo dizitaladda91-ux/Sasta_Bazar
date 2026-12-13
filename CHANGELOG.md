@@ -14,3 +14,4 @@
 - Added the Playfair Display font through `next/font` for both Next.js routers.
 - Added database-backed collection/product 404 validation, collection sitemap generation, blog search noindex metadata, and the SSR migration plan.
 - Blog data query failures now log context and rethrow in production so ISR can keep the last good page; development sample fallback remains.
+- Blog images now use Next's optimizer only for configured hosts, and blog image hosts are checked when posts are saved.

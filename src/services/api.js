@@ -73,6 +73,7 @@ export const api = {
   async subscribeNewsletter(email) { return request('/newsletter', json('POST', { email })); },
   async verifyNewsletter(token) { return request('/newsletter/verify', json('POST', { token })); },
   async getAdminStats() { return request('/admin/stats'); },
+  async getAdminProducts() { return request('/admin/products'); },
   async getAdminOrders(params = {}) {
     const query = new URLSearchParams(params).toString();
     return request(`/admin/orders${query ? `?${query}` : ''}`);

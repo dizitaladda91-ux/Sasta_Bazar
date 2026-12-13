@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
       const [statsRes, ordersRes, productsRes, inquiriesRes, subscribersRes, reviewsRes] = await Promise.all([
         api.getAdminStats(),
         api.getAdminOrders({ page, limit: 20 }),
-        api.getProducts(),
+        api.getAdminProducts(),
         api.getAdminInquiries({ page: 1, limit: 50 }).catch(() => ({ inquiries: [] })),
         api.getAdminSubscribers({ page: 1, limit: 100 }).catch(() => ({ subscribers: [] })),
         api.getAdminReviews({ page: 1, limit: 50 }).catch(() => ({ reviews: [] }))
@@ -122,7 +122,7 @@ export default function AdminDashboardPage() {
         setOrderPages(ordersRes.pages);
         setOrderTotal(ordersRes.total);
       }
-      setProducts(productsRes);
+      setProducts(productsRes.products || []);
       if (inquiriesRes?.inquiries) setInquiries(inquiriesRes.inquiries);
       if (subscribersRes?.subscribers) setSubscribers(subscribersRes.subscribers);
       if (reviewsRes?.reviews) setReviews(reviewsRes.reviews);
@@ -203,6 +203,18 @@ export default function AdminDashboardPage() {
     try {
       const payload = {
         ...newProduct,
+        collectionSlug: newProduct.category === 'Kids Collection'
+          ? 'kids-collection'
+          : newProduct.category === 'Unstitched Suits'
+            ? 'unstitched-suits'
+            : newProduct.category === 'Scarves'
+              ? 'scarves'
+              : ({
+                  'Salwar Kameez / Suit Sets': 'salwar-kameez-suit-sets',
+                  'Sharara & Gharara Suits': 'sharara-gharara-suits',
+                  'Lehenga Choli': 'lehenga-choli',
+                  Dresses: 'dresses'
+                }[newProduct.subcategory] || 'casual-wear'),
         price: parseFloat(newProduct.price),
         compareAtPrice: newProduct.compareAtPrice ? parseFloat(newProduct.compareAtPrice) : null,
         stock: parseInt(newProduct.stock, 10) || 0,
@@ -234,7 +246,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeleteProduct = async (id) => {
-    if (!window.confirm('Are you sure you want to permanently delete this product?')) return;
+    if (!window.confirm('Remove this product from the live store? You can restore it later from the product list.')) return;
     setDeletingProductId(id);
     try {
       await api.deleteProduct(id);
@@ -929,6 +941,9 @@ export default function AdminDashboardPage() {
                       <span className="text-[10px] font-bold uppercase tracking-wider text-sasta-gold-dark truncate">
                         {p.subcategory || p.category}
                       </span>
+                      {p.isActive === false && (
+                        <span className="text-[10px] font-bold uppercase rounded-full bg-rose-100 px-2 py-0.5 text-rose-700">Inactive</span>
+                      )}
                     </div>
                     <h4 className="font-medium text-xs text-sasta-heading line-clamp-2" title={p.title}>
                       {p.title}
@@ -954,6 +969,21 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="pt-3 border-t border-sasta-border/60 flex items-center justify-between text-xs mt-3">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await api.updateProduct(p.id, { isActive: p.isActive === false });
+                          showToast(p.isActive === false ? 'Product restored to the live store.' : 'Product hidden from the live store.');
+                          await fetchAdminData();
+                        } catch (error) {
+                          showToast(error.message || 'Could not update product visibility.');
+                        }
+                      }}
+                      className={`font-semibold ${p.isActive === false ? 'text-emerald-700 hover:text-emerald-800' : 'text-amber-700 hover:text-amber-800'}`}
+                    >
+                      {p.isActive === false ? 'Restore' : 'Hide'}
+                    </button>
                     <Link to={`/product/${p.handle}`} target="_blank" className="text-sasta-gold-dark font-semibold hover:underline">
                       View Live &rarr;
                     </Link>

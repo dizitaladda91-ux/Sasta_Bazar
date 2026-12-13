@@ -158,7 +158,7 @@ const withoutImages = (value) => {
     .map(([key, entry]) => [key, withoutImages(entry)]));
 };
 
-async function getProducts(where = '', values = [], orderBy = '', pagination = null, runQuery = query) {
+async function getProducts(where = '', values = [], orderBy = '', pagination = null, runQuery = query, includeInactive = false) {
   const queryValues = [...values];
   let pageClause = '';
   if (pagination) {
@@ -176,7 +176,7 @@ async function getProducts(where = '', values = [], orderBy = '', pagination = n
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
      LEFT JOIN categories parent ON parent.id = c.parent_id
-     WHERE p.is_active = TRUE ${where} ${orderBy}${pageClause}`,
+     WHERE ${includeInactive ? 'TRUE' : 'p.is_active = TRUE'} ${where} ${orderBy}${pageClause}`,
     queryValues
   );
   if (!rows.length) return [];
@@ -331,10 +331,10 @@ async function createProduct(client, input) {
   const price = Number(input.price);
   const compareAtPrice = input.compareAtPrice ? Number(input.compareAtPrice) : null;
   const incomingVariants = getIncomingVariants(input, price, compareAtPrice);
-  assertTopLevelStockAllowed(input.stock, incomingVariants.length);
 
   const parentName = input.category || 'Ladies Collection';
   const parentSlug = categorySlug(parentName);
+  const collectionSlug = input.collectionSlug || parentSlug;
   const parent = await client.query(
     `INSERT INTO categories (name, slug) VALUES ($1, $2)
      ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
@@ -372,17 +372,21 @@ async function createProduct(client, input) {
       (category_id, handle, title, raw_title, subcategory, collection_slug, description, price, stock,
        compare_at_price, discount_percent, images, sizes, colors, primary_image, hover_image, is_new_arrival)
      VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,TRUE) RETURNING id`,
-    [categoryId, handle, input.title, subcategory, parentSlug, sanitizeProductHtml(input.description),
+    [categoryId, handle, input.title, subcategory, collectionSlug, sanitizeProductHtml(input.description),
       price, Number(input.stock) || 0, compareAtPrice, discount, images, sizes, colors, images[0], images[1] || images[0]]
   );
   const productId = result.rows[0].id;
   for (const [index, variant] of incomingVariants.entries()) {
+    const totalStock = Math.max(0, Number(input.stock) || 0);
+    const variantStock = incomingVariants.length
+      ? Math.floor(totalStock / incomingVariants.length) + (index < totalStock % incomingVariants.length ? 1 : 0)
+      : 0;
     await client.query(
       `INSERT INTO variants (product_id, external_id, title, size, color, stock, price, compare_at_price, image_url)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
       [productId, variant.externalId ?? (variant.id == null ? null : String(variant.id)),
         variant.title || variant.size || variant.color || '', variant.size || null,
-        variant.color || null, Number(variant.stock ?? (index === 0 ? input.stock : 0)) || 0, Number(variant.price ?? price),
+        variant.color || null, Number(variant.stock ?? variantStock) || 0, Number(variant.price ?? price),
         variant.compareAtPrice ? Number(variant.compareAtPrice) : compareAtPrice, variant.image || null]
     );
   }
@@ -1650,6 +1654,11 @@ app.get('/api/cron/release-stale-orders', requireCronSecret, route(async (_req, 
 
 app.use('/api/admin', requireAdmin);
 
+app.get('/api/admin/products', route(async (_req, res) => {
+  const products = await getProducts('', [], 'ORDER BY p.updated_at DESC, p.id DESC', null, query, true);
+  res.json({ success: true, count: products.length, products });
+}));
+
 app.get('/api/admin/stats', route(async (_req, res) => {
   const { rows } = await query(`
     SELECT (SELECT COUNT(*) FROM products WHERE is_active=TRUE)::int AS total_products,
@@ -1841,7 +1850,7 @@ app.put('/api/admin/products/:id', validate({ params: productIdParams, body: pro
     const locked = await client.query('SELECT id FROM products WHERE id=$1 FOR UPDATE', [productId]);
     if (!locked.rowCount) throw Object.assign(new Error('Product not found'), { status: 404 });
     const runQuery = (text, values) => client.query(text, values);
-    const existing = (await getProducts('AND p.id=$1', [productId], '', null, runQuery))[0];
+    const existing = (await getProducts('AND p.id=$1', [productId], '', null, runQuery, true))[0];
     if (!existing) throw Object.assign(new Error('Product not found'), { status: 404 });
     const updated = {
       title: fields.title ?? existing.title,

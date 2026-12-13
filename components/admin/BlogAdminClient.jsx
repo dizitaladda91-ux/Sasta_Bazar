@@ -110,7 +110,7 @@ export default function BlogAdminClient() {
   const loadDashboard = useCallback(async () => {
     const [blogRes, prodRes] = await Promise.all([
       apiJson(`/api/admin/blog/posts?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(searchTerm)}`),
-      apiJson('/api/products?limit=250').catch(() => ({ products: [] }))
+      apiJson('/api/admin/products').catch(() => ({ products: [] }))
     ]);
     setPosts(blogRes.posts || []);
     setCategories(blogRes.categories || []);
@@ -409,6 +409,16 @@ export default function BlogAdminClient() {
   }, [form.customSchema]);
 
   const openProductEditor = (product) => {
+    if (!product) {
+      setEditingProduct({
+        id: null, title: '', price: '', compareAtPrice: '', stock: '0', originalStock: '0',
+        collectionSlug: 'casual-wear', category: 'Ladies Collection',
+        subcategory: 'Casual Everyday Wear Suits', images: [], newImageUrl: '',
+        sizesInput: 'S, M, L, XL, XXL', colorsInput: '', isNewArrival: true,
+        isBestSeller: false, isActive: true, variants: [], description: ''
+      });
+      return;
+    }
     const initialImages = Array.isArray(product.images) && product.images.length
       ? product.images.filter(Boolean)
       : product.primaryImage
@@ -490,18 +500,31 @@ export default function BlogAdminClient() {
         isActive: Boolean(editingProduct.isActive),
         description: editingProduct.description
       };
-      await apiJson(`/api/admin/products/${encodeURIComponent(editingProduct.id)}`, {
-        method: 'PUT',
+      await apiJson(editingProduct.id
+        ? `/api/admin/products/${encodeURIComponent(editingProduct.id)}`
+        : '/api/admin/products', {
+        method: editingProduct.id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       await loadDashboard();
       setEditingProduct(null);
-      notify('Product updated successfully!');
+      notify(editingProduct.id ? 'Product updated successfully!' : 'Product added successfully!');
     } catch (err) {
       notify(err.message);
     } finally {
       setSavingProduct(false);
+    }
+  };
+
+  const handleDeleteProduct = async (product) => {
+    if (!window.confirm(`Remove “${product.title}” from the live store? You can restore it later by editing it and turning Active on.`)) return;
+    try {
+      await apiJson(`/api/admin/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
+      await loadDashboard();
+      notify('Product removed from the live store.');
+    } catch (err) {
+      notify(err.message);
     }
   };
 
@@ -712,6 +735,13 @@ export default function BlogAdminClient() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => openProductEditor(null)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-sasta-gold px-3 py-2 text-xs font-bold text-sasta-heading hover:bg-sasta-gold-hover"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Product
+                </button>
+                <button
+                  type="button"
                   onClick={() => exportProductsToExcel(filteredAllProducts)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-sasta-border bg-sasta-yellow-cream px-3 py-2 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-light"
                 >
@@ -794,6 +824,13 @@ export default function BlogAdminClient() {
                       className="inline-flex items-center gap-1 rounded-lg bg-sasta-gold px-3.5 py-1.5 text-xs font-bold text-sasta-heading hover:bg-sasta-gold-hover"
                     >
                       <Edit3 className="h-3.5 w-3.5" /> Edit Product
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(product)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
                     </button>
                   </div>
                 </div>
@@ -1317,7 +1354,7 @@ export default function BlogAdminClient() {
             >
               <div className="flex items-center justify-between border-b border-sasta-border pb-3 sticky top-0 bg-white z-10">
                 <div>
-                  <h2 className="text-lg font-bold text-sasta-heading">Edit Store Product</h2>
+                  <h2 className="text-lg font-bold text-sasta-heading">{editingProduct.id ? 'Edit Store Product' : 'Add Store Product'}</h2>
                   <p className="text-[11px] text-sasta-muted">Update every detail shown on product cards and product pages.</p>
                 </div>
                 <button
@@ -1645,7 +1682,7 @@ export default function BlogAdminClient() {
                   disabled={savingProduct}
                   className="rounded-full bg-sasta-gold px-5 py-2 text-xs font-bold uppercase tracking-wider text-sasta-heading hover:bg-sasta-gold-hover disabled:opacity-60"
                 >
-                  {savingProduct ? 'Saving…' : 'Save Product'}
+                  {savingProduct ? 'Saving…' : editingProduct.id ? 'Save Product' : 'Add Product'}
                 </button>
               </div>
             </form>

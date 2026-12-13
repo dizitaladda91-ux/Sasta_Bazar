@@ -6,14 +6,17 @@ const dryRun = process.argv.includes('--dry-run');
 try {
   const { rows } = await query(
     `SELECT p.id, p.colors,
-            COALESCE(
-              ARRAY_REMOVE(ARRAY_AGG(DISTINCT NULLIF(BTRIM(v.color), '')), NULL),
-              '{}'::text[]
+            ARRAY(
+              SELECT DISTINCT ON (LOWER(BTRIM(v.color))) BTRIM(v.color)
+              FROM variants v
+              WHERE v.product_id = p.id AND NULLIF(BTRIM(v.color), '') IS NOT NULL
+              ORDER BY LOWER(BTRIM(v.color)), BTRIM(v.color)
             ) AS variant_colors
      FROM products p
-     LEFT JOIN variants v ON v.product_id = p.id
-     GROUP BY p.id
-     HAVING COUNT(*) FILTER (WHERE NULLIF(BTRIM(v.color), '') IS NOT NULL) > 0`
+     WHERE EXISTS (
+       SELECT 1 FROM variants v
+       WHERE v.product_id = p.id AND NULLIF(BTRIM(v.color), '') IS NOT NULL
+     )`
   );
 
   const updates = rows

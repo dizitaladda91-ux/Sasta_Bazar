@@ -4,25 +4,12 @@ import { ArrowLeft, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
 import { getAvailableColors } from '../data/colorHex.js';
+import { matchesProductFilters } from '../utils/productFilters.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useStorefrontContent } from '../hooks/useStorefrontContent';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
-
-function matchesColorFilter(product, selectedColor) {
-  if (selectedColor === 'All') return true;
-  const target = selectedColor.trim().toLowerCase();
-  return getProductColors(product).some((color) => color.toLowerCase() === target);
-}
-
-function getProductColors(product) {
-  const fromField = Array.isArray(product?.colors) ? product.colors : [];
-  const fromVariants = Array.isArray(product?.variants)
-    ? product.variants.map((v) => v?.color).filter(Boolean)
-    : [];
-  return [...new Set([...fromField, ...fromVariants].map((c) => String(c).trim()).filter(Boolean))];
-}
 
 function getProductSizes(product) {
   const fromField = Array.isArray(product?.sizes) ? product.sizes : [];
@@ -105,14 +92,10 @@ export default function CollectionPage() {
   const availableColors = useMemo(() => getAvailableColors(styleFilteredProducts), [styleFilteredProducts]);
 
   const products = useMemo(() => {
-    return styleFilteredProducts.filter((product) => {
-      if (!matchesColorFilter(product, selectedColor)) return false;
-      if (selectedSize !== 'All') {
-        const sizes = getProductSizes(product).map((s) => s.toLowerCase());
-        if (!sizes.includes(selectedSize.toLowerCase())) return false;
-      }
-      return true;
-    });
+    return styleFilteredProducts.filter((product) => matchesProductFilters(product, {
+      color: selectedColor === 'All' ? null : selectedColor,
+      size: selectedSize === 'All' ? null : selectedSize
+    }));
   }, [styleFilteredProducts, selectedColor, selectedSize]);
 
   useEffect(() => {
@@ -246,18 +229,30 @@ export default function CollectionPage() {
             ) : (
               <div className="py-20 text-center bg-sasta-yellow-cream/40 border border-dashed border-sasta-border space-y-4">
                 <p className="font-serif text-lg font-bold text-sasta-heading">
-                  New styles coming soon to this collection!
+                  {selectedColor !== 'All' ? `No ${selectedColor} styles match these filters` : 'New styles coming soon to this collection!'}
                 </p>
                 <p className="text-xs text-sasta-body max-w-sm mx-auto">
-                  Our artisans are currently crafting fresh designs. Explore our other popular collections in the meantime.
+                  {selectedColor !== 'All'
+                    ? 'Try another size or show all colours to see the rest of this collection.'
+                    : 'Our artisans are currently crafting fresh designs. Explore our other popular collections in the meantime.'}
                 </p>
-                <Link
-                  to="/shop"
-                  className="inline-flex items-center gap-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider px-6 py-2.5 shadow-xs"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Explore All Products</span>
-                </Link>
+                {selectedColor !== 'All' ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedColor('All')}
+                    className="inline-flex items-center gap-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider px-6 py-2.5 shadow-xs"
+                  >
+                    Show all colours
+                  </button>
+                ) : (
+                  <Link
+                    to="/shop"
+                    className="inline-flex items-center gap-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider px-6 py-2.5 shadow-xs"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Explore All Products</span>
+                  </Link>
+                )}
               </div>
             )}
           </div>

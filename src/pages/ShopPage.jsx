@@ -4,6 +4,7 @@ import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown } from 'lucide-r
 import ProductCard from '../components/common/ProductCard';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
 import { getAvailableColors } from '../data/colorHex.js';
+import { matchesProductFilters } from '../utils/productFilters.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 
@@ -81,21 +82,11 @@ export default function ShopPage() {
         return false;
       }
 
-      if (selectedColor) {
-        const target = selectedColor.trim().toLowerCase();
-        const productColors = [
-          ...(Array.isArray(product.colors) ? product.colors : []),
-          ...(Array.isArray(product.variants) ? product.variants.map((variant) => variant?.color) : [])
-        ];
-        if (!productColors.some((color) => String(color || '').trim().toLowerCase() === target)) return false;
-      }
-
       // Size filter
-      if (selectedSize !== 'All') {
-        if (!product.sizes || !product.sizes.includes(selectedSize)) {
-          return false;
-        }
-      }
+      if (!matchesProductFilters(product, {
+        color: selectedColor,
+        size: selectedSize === 'All' ? null : selectedSize
+      })) return false;
 
       // Price filter
       if (product.price > priceRange) {
@@ -249,7 +240,7 @@ export default function ShopPage() {
                   </span>
                 )}
                 <button
-                  onClick={clearAllFilters}
+                  onClick={selectedColor ? () => changeColor(null) : clearAllFilters}
                   className="ml-auto text-xs font-semibold text-red-600 hover:underline"
                 >
                   Clear All

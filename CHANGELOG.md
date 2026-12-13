@@ -9,3 +9,4 @@
 - Hardened blog HTML sanitization and search, retained custom schema when duplicating posts, required schedule dates, and added active products to the sitemap.
 - Made PostgreSQL pool creation lazy for Next.js builds, removed duplicate document metadata and blocking remote font links, and added noindex crawling guidance for blog search URLs.
 - Required Redis at production API startup, made Redis rate limit increments/expiry atomic, corrected decrements, and constrained JWT verification to HS256.
+- Added an atomic per-account TOTP counter check to prevent reuse of the same authenticator code for multiple sign-ins.

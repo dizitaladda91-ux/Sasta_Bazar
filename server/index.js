@@ -15,7 +15,7 @@ import {
 } from './middleware/auth.js';
 import {
   buildOtpAuthUri, consumeBackupCode, decryptTotpSecret, encryptTotpSecret,
-  generateBackupCodes, generateTotpSecret, verifyTotpCode
+  generateBackupCodes, generateTotpSecret, getVerifiedTotpCounter, verifyTotpCode
 } from './services/twoFactor.js';
 import { validate } from './middleware/validate.js';
 import {
@@ -1328,7 +1328,17 @@ app.post('/api/auth/2fa/verify-login', loginLimiter, route(async (req, res) => {
   }
   const userRow = rows[0];
   const decryptedSecret = decryptTotpSecret(userRow.two_factor_secret);
-  let valid = verifyTotpCode(decryptedSecret, code);
+  const matchedCounter = getVerifiedTotpCounter(decryptedSecret, code);
+  let valid = matchedCounter !== null;
+  if (valid) {
+    const consumed = await query(
+      `UPDATE users SET last_used_totp_counter=$2
+       WHERE id=$1 AND (last_used_totp_counter IS NULL OR last_used_totp_counter < $2)
+       RETURNING id`,
+      [userRow.id, matchedCounter]
+    );
+    valid = consumed.rowCount === 1;
+  }
   if (!valid) {
     const backup = await consumeBackupCode(code, userRow.two_factor_backup_hashes || []);
     if (backup.matched) {

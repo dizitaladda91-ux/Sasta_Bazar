@@ -99,8 +99,12 @@ export function generateTotpCode(secret, timeMs = Date.now(), stepSeconds = 30) 
 }
 
 export function verifyTotpCode(secret, token, windowSteps = 1, timeMs = Date.now()) {
+  return getVerifiedTotpCounter(secret, token, windowSteps, timeMs) !== null;
+}
+
+export function getVerifiedTotpCounter(secret, token, windowSteps = 1, timeMs = Date.now()) {
   const cleanToken = String(token || '').replace(/\s+/g, '');
-  if (!/^\d{6}$/.test(cleanToken) || !secret) return false;
+  if (!/^\d{6}$/.test(cleanToken) || !secret) return null;
 
   const stepMs = 30_000;
   for (let offset = -windowSteps; offset <= windowSteps; offset += 1) {
@@ -109,10 +113,10 @@ export function verifyTotpCode(secret, token, windowSteps = 1, timeMs = Date.now
       expected.length === cleanToken.length &&
       crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(cleanToken))
     ) {
-      return true;
+      return Math.floor((timeMs + offset * stepMs) / stepMs);
     }
   }
-  return false;
+  return null;
 }
 
 export function buildOtpAuthUri({ email, secret, issuer = 'SASTA BAZAAR' }) {

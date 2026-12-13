@@ -8,6 +8,7 @@ import {
   generateBackupCodes,
   generateTotpCode,
   generateTotpSecret,
+  getVerifiedTotpCounter,
   verifyTotpCode
 } from './twoFactor.js';
 
@@ -18,6 +19,7 @@ test('generates valid Base32 secret and verifies TOTP within window', () => {
   const code = generateTotpCode(secret, now);
   assert.match(code, /^\d{6}$/);
   assert.equal(verifyTotpCode(secret, code, 1, now), true);
+  assert.equal(getVerifiedTotpCounter(secret, code, 1, now), Math.floor(now / 30_000));
   assert.equal(verifyTotpCode(secret, code, 1, now + 30_000), true);
   assert.equal(verifyTotpCode(secret, '000000', 0, now), code === '000000');
 });

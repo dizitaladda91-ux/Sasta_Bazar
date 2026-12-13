@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { inTransaction, pool, query } from '../server/db.js';
 import { CATEGORIES, SIGNATURE_COLLECTIONS } from '../src/data/categories.js';
+import { shouldImportLegacyData } from './legacy-import.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (relativePath, fallback = []) => {
@@ -82,7 +83,10 @@ try {
       ['Elegance Crafted for Your Most Beautiful Moments']
     );
 
-    const users = await readJson('server/data/users.json');
+    const importLegacyData = shouldImportLegacyData();
+    if (!importLegacyData) console.info('Skipping legacy orders, users, and subscribers JSON imports in production.');
+
+    const users = importLegacyData ? await readJson('server/data/users.json') : [];
     for (const user of users) {
       if (!user.password || user.password === 'password123') continue;
       const passwordHash = /^\$2[aby]\$/.test(user.password || '')
@@ -119,7 +123,7 @@ try {
       );
     }
 
-    const subscribers = await readJson('server/data/subscribers.json');
+    const subscribers = importLegacyData ? await readJson('server/data/subscribers.json') : [];
     for (const subscriber of subscribers) {
       await client.query(
         `INSERT INTO subscribers (email, coupon_code, is_active, created_at)
@@ -129,7 +133,7 @@ try {
       );
     }
 
-    const orders = await readJson('server/data/orders.json');
+    const orders = importLegacyData ? await readJson('server/data/orders.json') : [];
     for (const order of orders) {
       const customer = order.customer || {};
       const insertedOrder = await client.query(

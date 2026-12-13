@@ -61,6 +61,7 @@ import blogAdminRouter from './routes/blog.js';
 import { validateProductionEnvironment } from './services/runtimeEnv.js';
 import { logger } from './lib/logger.js';
 import { getHealthStatus } from './services/health.js';
+import { getDiscountPercent } from '../src/utils/productDiscount.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -213,7 +214,7 @@ async function getProducts(where = '', values = [], orderBy = '', pagination = n
       collectionSlug: row.collection_slug,
       price: Number(row.price),
       compareAtPrice: row.compare_at_price == null ? null : Number(row.compare_at_price),
-      discountPercent: row.discount_percent,
+      discountPercent: getDiscountPercent(row.price, row.compare_at_price),
       currency: '£',
       stock: row.stock,
       available: row.stock > 0,

@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { Heart, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
+import { getDiscountPercent } from '../../utils/productDiscount.js';
 
-export default function ProductCard({ product, imageOnly = false }) {
+function ProductCard({ product, imageOnly = false }) {
   const [isHovered, setIsHovered] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
 
   const isFavorited = isInWishlist(product.id);
+  const discountPercent = getDiscountPercent(product.price, product.compareAtPrice);
 
   const handleQuickAdd = (e) => {
     e.preventDefault();
@@ -62,9 +64,9 @@ export default function ProductCard({ product, imageOnly = false }) {
         {/* Badges Overlay */}
         {!imageOnly && (
           <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none">
-            {product.discountPercent > 0 && (
+            {discountPercent > 0 && (
               <span className="bg-sasta-gold text-sasta-heading text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider rounded shadow-xs">
-                {product.discountPercent}% OFF
+                {discountPercent}% OFF
               </span>
             )}
 
@@ -172,3 +174,5 @@ export default function ProductCard({ product, imageOnly = false }) {
     </div>
   );
 }
+
+export default React.memo(ProductCard);

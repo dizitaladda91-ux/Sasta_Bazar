@@ -11,7 +11,7 @@ test('kids festive budget post uses GBP and a legacy slug redirect', () => {
   assert.match(content, /£15/);
   assert.doesNotMatch(content, /₹|1500/);
 
-  const migration = fs.readFileSync(new URL('../db/migrations/008_kids_blog_gbp_redirect.sql', import.meta.url), 'utf8');
+  const migration = fs.readFileSync(new URL('../db/008_kids_blog_gbp_redirect.sql', import.meta.url), 'utf8');
   assert.match(migration, /kids-festive-outfit-ideas-under-1500/);
   assert.match(migration, /ON CONFLICT \(old_slug\) DO UPDATE/);
 });

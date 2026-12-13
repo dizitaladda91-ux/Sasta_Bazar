@@ -21,3 +21,4 @@
 - Corrected the kids festive blog's rupee pricing to GBP and added a permanent redirect from its previous slug.
 - Fixed blog HTML sanitizer module placement and ensured only new-window links receive the safe rel attributes.
 - Documented why the current CSP retains inline scripts and added a tested nonce migration plan.
+- Added a dependency health endpoint for PostgreSQL and Redis plus structured logs that exclude raw error messages.

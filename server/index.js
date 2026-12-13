@@ -59,6 +59,8 @@ import {
 } from './middleware/ratelimit.js';
 import blogAdminRouter from './routes/blog.js';
 import { validateProductionEnvironment } from './services/runtimeEnv.js';
+import { logger } from './lib/logger.js';
+import { getHealthStatus } from './services/health.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -1898,6 +1900,25 @@ app.post('/api/admin/cache/clear', async (_req, res) => {
   const clearedRedis = await invalidateRedisPrefix('');
   res.json({ success: true, clearedRedis, message: 'Server & Redis cache cleared.' });
 });
+
+app.get('/api/health', route(async (_req, res) => {
+  const checks = { database: 'error', redis: 'error' };
+  try {
+    await query('SELECT 1');
+    checks.database = 'ok';
+  } catch (error) {
+    logger.error('health_check_failed', { dependency: 'database', error });
+  }
+  try {
+    const redis = getRedisClient();
+    if (redis && await redis.ping() === 'PONG') checks.redis = 'ok';
+    else logger.error('health_check_failed', { dependency: 'redis' });
+  } catch (error) {
+    logger.error('health_check_failed', { dependency: 'redis', error });
+  }
+  const health = getHealthStatus(checks);
+  res.status(health.status === 'ok' ? 200 : 503).json(health);
+}));
 
 app.get('/api/health/redis', route(async (_req, res) => {
   const redis = getRedisClient();

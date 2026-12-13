@@ -20,3 +20,4 @@
 - Added GitHub Actions checks for tests, lint, and production builds; blog pages and RSS now build without database access on a clean deployment.
 - Corrected the kids festive blog's rupee pricing to GBP and added a permanent redirect from its previous slug.
 - Fixed blog HTML sanitizer module placement and ensured only new-window links receive the safe rel attributes.
+- Documented why the current CSP retains inline scripts and added a tested nonce migration plan.

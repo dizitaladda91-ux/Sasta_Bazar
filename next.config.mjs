@@ -7,6 +7,8 @@ const development = process.env.NODE_ENV === 'development';
 // A nonce-based strict CSP is a later upgrade once Next.js can attach nonces to every inline script.
 const contentSecurityPolicy = [
   "default-src 'self'",
+  // Next.js currently emits inline bootstrap scripts, and Stripe Elements requires inline script support.
+  // Keep unsafe-inline until a nonce can be attached consistently across both routers and Stripe's iframe flow.
   `script-src 'self' https://js.stripe.com 'unsafe-inline'${development ? " 'unsafe-eval'" : ''}`,
   "connect-src 'self' https://api.stripe.com",
   'frame-src https://js.stripe.com https://hooks.stripe.com',

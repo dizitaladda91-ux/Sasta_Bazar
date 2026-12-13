@@ -6,7 +6,6 @@ import { Calendar, Clock, RefreshCw, ShoppingBag, User, MessageCircle } from 'lu
 import BlogCard from '../../../components/blog/BlogCard';
 import { FaqAccordion, SocialShareBar } from '../../../components/blog/BlogPostInteractive';
 import {
-  getAllPublishedSlugsForFeed,
   getPublishedPostBySlug,
   getRelatedPosts
 } from '../../../lib/blog-data';
@@ -15,12 +14,8 @@ import { buildBlogJsonLd, extractTocAndInjectIds, getSiteUrl, safeJsonLdStringif
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  try {
-    const posts = await getAllPublishedSlugsForFeed();
-    return posts.map((post) => ({ slug: post.slug }));
-  } catch {
-    return [];
-  }
+  // Generate posts on first request so clean deployments do not need DB access at build time.
+  return [];
 }
 
 export async function generateMetadata({ params }) {

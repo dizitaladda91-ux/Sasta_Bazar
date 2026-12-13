@@ -17,3 +17,4 @@
 - Blog images now use Next's optimizer only for configured hosts, and blog image hosts are checked when posts are saved.
 - Blog revalidation now verifies HS256 admin tokens against the active session store so logout revokes access.
 - Rewrote the architecture and deployment documentation for Next.js, Express, Supabase, Stripe, and Upstash, including the production env table.
+- Added GitHub Actions checks for tests, lint, and production builds; blog pages and RSS now build without database access on a clean deployment.

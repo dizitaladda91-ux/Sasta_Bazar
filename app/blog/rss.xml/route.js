@@ -1,7 +1,7 @@
 import { getAllPublishedSlugsForFeed } from '../../../lib/blog-data';
 import { getSiteUrl } from '../../../lib/blog-seo';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 function escapeXml(value) {
   return String(value || '')

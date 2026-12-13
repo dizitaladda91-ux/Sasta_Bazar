@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import { upstashHttpError } from '../lib/upstashHttpError.js';
 
 const CART_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 
@@ -69,7 +70,7 @@ class UpstashHashBackend {
       body: JSON.stringify(parts),
       signal: AbortSignal.timeout(5000)
     });
-    if (!res.ok) throw new Error(`Upstash Redis HTTP ${res.status}`);
+    if (!res.ok) throw upstashHttpError(res.status);
     const data = await res.json();
     return data.result;
   }

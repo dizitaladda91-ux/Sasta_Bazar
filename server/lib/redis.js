@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import { upstashHttpError } from './upstashHttpError.js';
 
 class UpstashRestClient {
   constructor(url, token) {
@@ -17,7 +18,7 @@ class UpstashRestClient {
       body: JSON.stringify(parts),
       signal: AbortSignal.timeout(4000)
     });
-    if (!res.ok) throw new Error(`Upstash HTTP ${res.status}`);
+    if (!res.ok) throw upstashHttpError(res.status);
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     return data.result;

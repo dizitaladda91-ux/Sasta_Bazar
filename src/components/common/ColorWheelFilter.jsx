@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { COLOR_HEX, getColorHex } from '../../data/colorHex.js';
 import { readableTextOn } from '../../utils/readableTextOn.js';
+import { wedgePath } from '../../utils/colorWheelGeometry.js';
 
 export const WHEEL_COLORS = Object.entries(COLOR_HEX).map(([name, hex]) => ({
   name: name === 'dark green' ? 'Dark green' : name.replace(/\b\w/g, (letter) => letter.toUpperCase()),
@@ -13,19 +14,6 @@ const SIZE = 300;
 const C = SIZE / 2;
 const R_OUT = 140;
 const R_IN = 66;
-
-const polar = (radius, degrees) => {
-  const angle = ((degrees - 90) * Math.PI) / 180;
-  return [C + radius * Math.cos(angle), C + radius * Math.sin(angle)];
-};
-
-const wedgePath = (start, end) => {
-  const [x1, y1] = polar(R_OUT, start);
-  const [x2, y2] = polar(R_OUT, end);
-  const [x3, y3] = polar(R_IN, end);
-  const [x4, y4] = polar(R_IN, start);
-  return `M${x1} ${y1} A${R_OUT} ${R_OUT} 0 0 1 ${x2} ${y2} L${x3} ${y3} A${R_IN} ${R_IN} 0 0 0 ${x4} ${y4}Z`;
-};
 
 export default function ColorWheelFilter({ colors = [], value = null, onChange }) {
   const n = colors.length;
@@ -136,7 +124,7 @@ export default function ColorWheelFilter({ colors = [], value = null, onChange }
     <div className="select-none">
       <p className="mb-2 text-sm font-semibold text-sasta-heading">Colour</p>
 
-      <div className="relative mx-auto" style={{ width: SIZE, maxWidth: '100%' }}>
+      <div className="relative mx-auto" style={{ width: 260, maxWidth: '100%' }}>
         <div
           aria-hidden="true"
           className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1"

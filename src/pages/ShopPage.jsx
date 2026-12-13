@@ -315,11 +315,13 @@ export default function ShopPage() {
 
             {/* Filters Content */}
             <div className="p-5 space-y-6 flex-1 overflow-y-auto">
-              <ColorWheelFilter
-                colors={availableColors}
-                value={availableColors.find((color) => color.name.toLowerCase() === String(selectedColor || '').toLowerCase())?.name || null}
-                onChange={changeColor}
-              />
+              {availableColors.length > 0 && (
+                <ColorWheelFilter
+                  colors={availableColors}
+                  value={availableColors.find((color) => color.name.toLowerCase() === String(selectedColor || '').toLowerCase())?.name || null}
+                  onChange={changeColor}
+                />
+              )}
 
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-sasta-heading mb-3">

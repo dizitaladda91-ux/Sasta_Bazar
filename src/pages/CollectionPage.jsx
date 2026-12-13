@@ -170,11 +170,13 @@ export default function CollectionPage() {
               </div>
 
               <div className="space-y-5">
-                <ColorWheelFilter
-                  colors={availableColors}
-                  value={selectedColor === 'All' ? null : selectedColor}
-                  onChange={(color) => setSelectedColor(color || 'All')}
-                />
+                {availableColors.length > 0 && (
+                  <ColorWheelFilter
+                    colors={availableColors}
+                    value={selectedColor === 'All' ? null : selectedColor}
+                    onChange={(color) => setSelectedColor(color || 'All')}
+                  />
+                )}
 
                 {/* 2. Size Filter */}
                 {availableSizes.length > 0 && (

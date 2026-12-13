@@ -1,5 +1,6 @@
 import { getAllBlogCategories, getAllPublishedSlugsForFeed } from '../lib/blog-data';
 import { getSiteUrl } from '../lib/blog-seo';
+import { query } from '../server/db.js';
 
 export const revalidate = 300;
 
@@ -22,9 +23,10 @@ const STATIC_STORE_ROUTES = [
 
 export default async function sitemap() {
   const siteUrl = getSiteUrl();
-  const [posts, categories] = await Promise.all([
+  const [posts, categories, catalog] = await Promise.all([
     getAllPublishedSlugsForFeed(),
-    getAllBlogCategories()
+    getAllBlogCategories(),
+    query(`SELECT handle, updated_at FROM products WHERE is_active = TRUE ORDER BY handle`).catch(() => ({ rows: [] }))
   ]);
 
   const staticEntries = STATIC_STORE_ROUTES.map((route) => ({
@@ -50,5 +52,12 @@ export default async function sitemap() {
       priority: 0.8
     }));
 
-  return [...staticEntries, ...categoryEntries, ...postEntries];
+  const productEntries = catalog.rows.map((product) => ({
+    url: `${siteUrl}/product/${product.handle}`,
+    lastModified: product.updated_at ? new Date(product.updated_at) : new Date(),
+    changeFrequency: 'weekly',
+    priority: 0.7
+  }));
+
+  return [...staticEntries, ...categoryEntries, ...postEntries, ...productEntries];
 }

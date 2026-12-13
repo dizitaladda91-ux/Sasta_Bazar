@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
 import { inTransaction, query } from '../db.js';
 import { requireAdmin } from '../middleware/auth.js';
-import { evaluateSeoScore, sanitizeBlogHtml, slugify } from '../../lib/blog-seo.js';
+import { evaluateSeoScore, escapeLikeWildcards, sanitizeBlogHtml, slugify } from '../../lib/blog-seo.js';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinary.js';
 
 const router = express.Router();
@@ -43,6 +43,13 @@ const postPayloadSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(60)).default([]),
   faqs: z.array(faqSchema).default([]),
   productIds: z.array(z.coerce.number().int().positive()).default([])
+}).superRefine((data, ctx) => {
+  if (data.publishedAt && !Number.isFinite(new Date(data.publishedAt).getTime())) {
+    ctx.addIssue({ code: 'custom', path: ['publishedAt'], message: 'Publication date must be valid.' });
+  }
+  if (data.status === 'scheduled' && !data.publishedAt) {
+    ctx.addIssue({ code: 'custom', path: ['publishedAt'], message: 'Scheduled posts require a publication date.' });
+  }
 });
 
 const categorySchema = z.object({
@@ -141,8 +148,8 @@ router.get('/posts', route(async (req, res) => {
     conditions.push(`p.status = $${values.length}`);
   }
   if (search) {
-    values.push(`%${search}%`);
-    conditions.push(`(p.title ILIKE $${values.length} OR p.slug ILIKE $${values.length} OR p.focus_keyword ILIKE $${values.length})`);
+    values.push(`%${escapeLikeWildcards(search)}%`);
+    conditions.push(`(p.title ILIKE $${values.length} ESCAPE '\\' OR p.slug ILIKE $${values.length} ESCAPE '\\' OR p.focus_keyword ILIKE $${values.length} ESCAPE '\\')`);
   }
 
   const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -394,12 +401,13 @@ router.post('/posts/:id/duplicate', route(async (req, res) => {
          title, slug, excerpt, content_html, featured_image, featured_image_alt,
          featured_image_width, featured_image_height, category_id, author_name,
          status, published_at, focus_keyword, meta_title, meta_description,
-         canonical_url, og_image, noindex, reading_time, word_count, seo_score
+         canonical_url, og_image, noindex, reading_time, word_count, seo_score,
+         schema_type, custom_schema
        ) VALUES (
          $1, $2, $3, $4, $5, $6,
          $7, $8, $9, $10,
          'draft', NULL, $11, $12, $13,
-         $14, $15, $16, $17, $18, $19
+         $14, $15, $16, $17, $18, $19, $20, $21
        ) RETURNING id`,
       [
         `${orig.title} (Copy)`,
@@ -420,7 +428,9 @@ router.post('/posts/:id/duplicate', route(async (req, res) => {
         orig.noindex,
         orig.reading_time,
         orig.word_count,
-        orig.seo_score
+        orig.seo_score,
+        orig.schema_type,
+        orig.custom_schema
       ]
     );
     const newId = Number(inserted[0].id);

@@ -180,6 +180,7 @@ export default async function BlogPostPage({ params }) {
               width={post.featuredImageWidth || 1200}
               height={post.featuredImageHeight || 675}
               sizes="(max-width: 896px) 100vw, 896px"
+              unoptimized
               priority
               className="h-auto w-full object-cover"
             />

@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { safeJsonLdStringify } from '../lib/blog-seo.js';
+import { cacheAside } from '../server/services/redisCache.js';
 
 const Storefront = dynamic(() => import('../src/App.jsx'), {
   ssr: false,
@@ -71,7 +72,20 @@ export async function getServerSideProps({ resolvedUrl }) {
   try {
     if (segments[0] === 'collection' && segments[1]) {
       const slug = segments[1];
-      const name = slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      const { query } = await import('../server/db.js');
+      const { value: collection } = await cacheAside(`seo:collection:${slug}`, 300, async () => {
+        const result = await query(
+          `SELECT
+             (EXISTS (SELECT 1 FROM storefront_content WHERE content_key='collection_pages' AND content ? $1)
+               OR EXISTS (SELECT 1 FROM products WHERE collection_slug=$1 AND is_active=TRUE)) AS exists,
+             (SELECT content->$1->>'title' FROM storefront_content WHERE content_key='collection_pages' LIMIT 1) AS title,
+             (SELECT content->$1->>'description' FROM storefront_content WHERE content_key='collection_pages' LIMIT 1) AS description`,
+          [slug]
+        );
+        return result.rows[0] || { exists: false };
+      });
+      if (!collection.exists) return { notFound: true };
+      const name = collection.title || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
       seo = {
         title: `${name} | SASTA BAZAAR`,
         description: `Shop ${name} at Sasta Bazaar — everyday luxury ethnic wear with fast tracked delivery.`
@@ -85,13 +99,17 @@ export async function getServerSideProps({ resolvedUrl }) {
       });
     } else if (segments[0] === 'product' && segments[1]) {
       const { query } = await import('../server/db.js');
-      const { rows } = await query(
-        `SELECT title, description, price, currency, primary_image, stock, vendor
-         FROM products WHERE handle = $1 AND is_active = TRUE LIMIT 1`,
-        [segments[1]]
-      );
-      if (rows.length) {
-        const p = rows[0];
+      const { value: product } = await cacheAside(`seo:product:${segments[1]}`, 300, async () => {
+        const result = await query(
+          `SELECT title, description, price, currency, primary_image, stock, vendor
+           FROM products WHERE handle = $1 AND is_active = TRUE LIMIT 1`,
+          [segments[1]]
+        );
+        return result.rows[0] || null;
+      });
+      if (!product) return { notFound: true };
+      {
+        const p = product;
         const plainDesc = String(p.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
         seo = {
           title: `${p.title} | SASTA BAZAAR`,
@@ -116,8 +134,9 @@ export async function getServerSideProps({ resolvedUrl }) {
         });
       }
     }
-  } catch {
-    // Fallback gracefully to default storefront SEO if DB is unavailable.
+  } catch (error) {
+    console.error('[seo:ssr-lookup-failed]', error);
+    throw error;
   }
 
   return {

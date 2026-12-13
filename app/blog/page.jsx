@@ -1,6 +1,7 @@
 import BlogListingView from '../../components/blog/BlogListingView';
 import { getAllBlogCategories, getAllBlogTags, getPublishedPosts } from '../../lib/blog-data';
 import { getSiteUrl } from '../../lib/blog-seo';
+import { blogSearchRobots } from '../../lib/seo-rules.js';
 
 export const revalidate = 60;
 
@@ -19,6 +20,7 @@ export async function generateMetadata({ searchParams }) {
       canonical,
       types: { 'application/rss+xml': `${siteUrl}/blog/rss.xml` }
     },
+    ...(blogSearchRobots(sp) ? { robots: blogSearchRobots(sp) } : {}),
     pagination: {
       previous: page > 1 ? (page === 2 ? `${siteUrl}/blog` : `${siteUrl}/blog?page=${page - 1}`) : undefined,
       next: page < totalPages ? `${siteUrl}/blog?page=${page + 1}` : undefined

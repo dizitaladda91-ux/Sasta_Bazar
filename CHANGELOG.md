@@ -12,3 +12,4 @@
 - Added shared per-IP and per-account rate limits to login, password recovery, and 2FA verification.
 - Made invoice printing CSP-safe, allocated discounts before VAT, removed the default courier claim, and simplified invoice email wording.
 - Added the Playfair Display font through `next/font` for both Next.js routers.
+- Added database-backed collection/product 404 validation, collection sitemap generation, blog search noindex metadata, and the SSR migration plan.

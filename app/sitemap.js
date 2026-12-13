@@ -1,20 +1,15 @@
 import { getAllBlogCategories, getAllPublishedSlugsForFeed } from '../lib/blog-data';
 import { getSiteUrl } from '../lib/blog-seo';
 import { query } from '../server/db.js';
+import { collectionSitemapEntries } from '../lib/seo-rules.js';
 
 export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 const STATIC_STORE_ROUTES = [
   { path: '/', changeFrequency: 'daily', priority: 1.0 },
   { path: '/shop', changeFrequency: 'daily', priority: 0.9 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
-  { path: '/collection/ladies-collection', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/collection/casual-wear', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/collection/lehenga-choli', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/collection/sharara-gharara-suits', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/collection/kids-collection', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/collection/unstitched-suits', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/collection/scarves', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/contact', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/size-guide', changeFrequency: 'monthly', priority: 0.5 },
@@ -23,10 +18,19 @@ const STATIC_STORE_ROUTES = [
 
 export default async function sitemap() {
   const siteUrl = getSiteUrl();
-  const [posts, categories, catalog] = await Promise.all([
+  const [posts, categories, catalog, collections] = await Promise.all([
     getAllPublishedSlugsForFeed(),
     getAllBlogCategories(),
-    query(`SELECT handle, updated_at FROM products WHERE is_active = TRUE ORDER BY handle`).catch(() => ({ rows: [] }))
+    query(`SELECT handle, updated_at FROM products WHERE is_active = TRUE ORDER BY handle`).catch(() => ({ rows: [] })),
+    query(`
+      SELECT DISTINCT collection_slug AS slug FROM products
+      WHERE is_active=TRUE AND collection_slug <> ''
+      UNION
+      SELECT collection_key.slug FROM storefront_content content_row
+        CROSS JOIN LATERAL jsonb_object_keys(content_row.content) AS collection_key(slug)
+      WHERE content_row.content_key='collection_pages'
+      ORDER BY slug
+    `)
   ]);
 
   const staticEntries = STATIC_STORE_ROUTES.map((route) => ({
@@ -59,5 +63,5 @@ export default async function sitemap() {
     priority: 0.7
   }));
 
-  return [...staticEntries, ...categoryEntries, ...postEntries, ...productEntries];
+  return [...staticEntries, ...collectionSitemapEntries(collections.rows.map((row) => row.slug), siteUrl), ...categoryEntries, ...postEntries, ...productEntries];
 }

@@ -4,7 +4,7 @@ const productionSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
   TWO_FACTOR_ENCRYPTION_KEY: z.string().min(32),
-  STRIPE_SECRET_KEY: z.string().regex(/^sk_(test|live)_\S+$/),
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_\S+$/),
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_\S+$/),
   STRIPE_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_\S+$/).optional(),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_\S+$/).optional(),
@@ -51,7 +51,7 @@ export function validateProductionEnvironment(env = process.env) {
       if (!name) return null;
       if (name === 'STRIPE_SECRET_KEY') {
         return normalizedEnv.STRIPE_SECRET_KEY
-          ? 'STRIPE_SECRET_KEY (invalid format; expected sk_test_... or sk_live_...)'
+          ? 'STRIPE_SECRET_KEY (invalid format; expected sk_test_, sk_live_, rk_test_, or rk_live_ key)'
           : 'STRIPE_SECRET_KEY (missing)';
       }
       return name;

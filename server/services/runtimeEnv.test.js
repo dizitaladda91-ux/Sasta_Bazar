@@ -36,6 +36,12 @@ test('trims copied whitespace around production environment values', () => {
   assert.equal(parsed.STRIPE_SECRET_KEY, validEnv.STRIPE_SECRET_KEY);
 });
 
+test('accepts valid Stripe restricted API keys for server-side use', () => {
+  for (const key of ['rk_test_restricted', 'rk_live_restricted']) {
+    assert.equal(validateProductionEnvironment({ ...validEnv, STRIPE_SECRET_KEY: key }).STRIPE_SECRET_KEY, key);
+  }
+});
+
 test('reports whether Stripe secret is missing or has an invalid format without exposing it', () => {
   assert.throws(() => validateProductionEnvironment({ ...validEnv, STRIPE_SECRET_KEY: '' }),
     /STRIPE_SECRET_KEY \(missing\)/);

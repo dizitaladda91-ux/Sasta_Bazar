@@ -38,7 +38,7 @@ Set these in Vercel Project Settings and redeploy after changing them. Use test 
 | `DATABASE_URL` | Supabase PostgreSQL connection. Use the transaction pooler on port 6543 in Vercel. |
 | `JWT_SECRET` | Signs authentication tokens; use at least 32 random characters. |
 | `TWO_FACTOR_ENCRYPTION_KEY` | Separate encryption key for saved authenticator secrets; use at least 32 random characters. |
-| `STRIPE_SECRET_KEY` | Stripe server key (`sk_test_...` or `sk_live_...`). |
+| `STRIPE_SECRET_KEY` | Stripe server key (`sk_test_...`, `sk_live_...`, or a restricted `rk_test_...` / `rk_live_...` key with the permissions this app needs). |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for the Stripe webhook endpoint (`whsec_...`). |
 | `STRIPE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe browser key (`pk_test_...` or `pk_live_...`). |
 | `NEXT_PUBLIC_SITE_URL` | Public HTTPS storefront origin. |

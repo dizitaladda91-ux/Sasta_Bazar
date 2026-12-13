@@ -10,3 +10,4 @@
 - Made PostgreSQL pool creation lazy for Next.js builds, removed duplicate document metadata and blocking remote font links, and added noindex crawling guidance for blog search URLs.
 - Required Redis at production API startup, made Redis rate limit increments/expiry atomic, corrected decrements, and constrained JWT verification to HS256.
 - Added an atomic per-account TOTP counter check to prevent reuse of the same authenticator code for multiple sign-ins.
+- Replaced the vulnerable xlsx spreadsheet parser with ExcelJS and added Resend API email delivery with SMTP retained as a development fallback.

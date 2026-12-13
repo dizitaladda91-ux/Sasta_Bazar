@@ -53,7 +53,32 @@ function getMailTransporter() {
   return { transporter: null, defaultFrom: 'SASTA BAZAAR <orders@sastabazaarclothing.com>' };
 }
 
-async function sendEmail({ to, subject, html }) {
+export async function sendEmail({ to, subject, html }) {
+  const resendApiKey = String(process.env.RESEND_API_KEY || '').trim();
+  if (resendApiKey && to) {
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM || 'SASTA BAZAAR <orders@sastabazaarclothing.com>',
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html
+        }),
+        signal: AbortSignal.timeout(8000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || `Resend returned HTTP ${response.status}`);
+      return { sent: true, messageId: result.id };
+    } catch (error) {
+      console.error('[email:error] Resend delivery failed:', error.message);
+      return { sent: false, error: error.message };
+    }
+  }
   const { transporter, defaultFrom } = getMailTransporter();
   const from = process.env.EMAIL_FROM || defaultFrom;
   if (!transporter || !to) {

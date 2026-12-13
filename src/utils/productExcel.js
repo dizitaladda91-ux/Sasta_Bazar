@@ -1,6 +1,6 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
-export function exportProductsToExcel(products, filename = 'sasta-bazaar-stock-sheet.xlsx') {
+export async function exportProductsToExcel(products, filename = 'sasta-bazaar-stock-sheet.xlsx') {
   const rows = (products || []).map((p) => {
     const stock = Number(p.stock ?? 0);
     const isActive = p.isActive !== false;
@@ -18,22 +18,29 @@ export function exportProductsToExcel(products, filename = 'sasta-bazaar-stock-s
     };
   });
 
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  worksheet['!cols'] = [
-    { wch: 12 },
-    { wch: 36 },
-    { wch: 48 },
-    { wch: 18 },
-    { wch: 24 },
-    { wch: 12 },
-    { wch: 18 },
-    { wch: 15 },
-    { wch: 16 },
-    { wch: 16 }
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Products Stock');
+  worksheet.columns = [
+    { header: 'Product ID', key: 'Product ID', width: 12 },
+    { header: 'Handle', key: 'Handle', width: 36 },
+    { header: 'Title', key: 'Title', width: 48 },
+    { header: 'Category', key: 'Category', width: 18 },
+    { header: 'Subcategory', key: 'Subcategory', width: 24 },
+    { header: 'Price (GBP)', key: 'Price (GBP)', width: 12 },
+    { header: 'Compare Price (GBP)', key: 'Compare Price (GBP)', width: 18 },
+    { header: 'Stock Quantity', key: 'Stock Quantity', width: 15 },
+    { header: 'Availability', key: 'Availability', width: 16 },
+    { header: 'Visible on Store', key: 'Visible on Store', width: 16 }
   ];
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Products Stock');
-  XLSX.writeFile(workbook, filename);
+  worksheet.addRows(rows);
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function normalizeHeader(key) {
@@ -45,11 +52,21 @@ function normalizeHeader(key) {
 
 export async function parseProductsExcelFile(file) {
   const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-  if (!firstSheetName) throw new Error('The uploaded Excel file has no sheets.');
-  const sheet = workbook.Sheets[firstSheetName];
-  const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+  const sheet = workbook.worksheets[0];
+  if (!sheet) throw new Error('The uploaded Excel file has no sheets.');
+  const headers = (sheet.getRow(1).values || []).slice(1).map((value) => String(value ?? ''));
+  const rawRows = [];
+  sheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return;
+    const data = {};
+    headers.forEach((header, index) => {
+      const cell = row.getCell(index + 1).value;
+      data[header] = cell && typeof cell === 'object' && 'text' in cell ? cell.text : (cell ?? '');
+    });
+    rawRows.push(data);
+  });
   if (!rawRows.length) throw new Error('The uploaded Excel sheet is empty.');
 
   const items = [];

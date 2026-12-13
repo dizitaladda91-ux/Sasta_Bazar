@@ -99,8 +99,8 @@ server-only; only `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` and the API URL belong in
 the browser bundle. In Vercel, configure the same values in Project Settings →
 Environment Variables, including `JWT_SECRET`, `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `ALLOWED_ORIGINS`, and a random `CRON_SECRET` containing
-at least 32 characters. API rate limits currently use per-instance in-memory
-storage and are not shared across serverless instances. `ALLOWED_ORIGINS` is a comma-separated allowlist; include
+at least 32 characters, plus Upstash Redis REST URL and token. Redis is required
+for production API startup and shared rate limits. `ALLOWED_ORIGINS` is a comma-separated allowlist; include
 the production storefront origin and any local development origin you use.
 Next.js applies storefront CSP/security headers, while Helmet applies API headers.
 
@@ -128,6 +128,9 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 Copy the CLI's `whsec_...` signing secret into `STRIPE_WEBHOOK_SECRET` and restart
 the app. Use Stripe's test publishable and secret keys, then complete a checkout
 with a Stripe test card such as `4242 4242 4242 4242`.
+
+Configure `RESEND_API_KEY` and a verified `EMAIL_FROM` domain for production
+email. Publish the provider's SPF and DKIM DNS records before sending live mail.
 
 For production, add a webhook endpoint in the Stripe Dashboard at
 `https://<your-vercel-domain>/api/webhooks/stripe`. Subscribe to

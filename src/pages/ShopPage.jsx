@@ -2,7 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
-import ColorWheelFilter, { WHEEL_COLORS } from '../components/common/ColorWheelFilter';
+import ColorWheelFilter from '../components/common/ColorWheelFilter';
+import { getAvailableColors } from '../data/colorHex.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 
@@ -55,6 +56,11 @@ export default function ShopPage() {
   ];
 
   const sizes = ['All', 'S', 'M', 'L', 'XL', 'XXL'];
+
+  const categoryProducts = useMemo(() => catalogProducts.filter((product) => (
+    selectedCategory === 'All' || product.category === selectedCategory || product.subcategory === selectedCategory
+  )), [catalogProducts, selectedCategory]);
+  const availableColors = useMemo(() => getAvailableColors(categoryProducts), [categoryProducts]);
 
   // Filter and Sort Logic
   const filteredProducts = useMemo(() => {
@@ -319,8 +325,8 @@ export default function ShopPage() {
             {/* Filters Content */}
             <div className="p-5 space-y-6 flex-1 overflow-y-auto">
               <ColorWheelFilter
-                colors={WHEEL_COLORS}
-                value={selectedColor}
+                colors={availableColors}
+                value={availableColors.find((color) => color.name.toLowerCase() === String(selectedColor || '').toLowerCase())?.name || null}
                 onChange={changeColor}
               />
 

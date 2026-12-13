@@ -2,37 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { ArrowLeft, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
-import ColorWheelFilter, { WHEEL_COLORS } from '../components/common/ColorWheelFilter';
+import ColorWheelFilter from '../components/common/ColorWheelFilter';
+import { getAvailableColors } from '../data/colorHex.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useStorefrontContent } from '../hooks/useStorefrontContent';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
 
-const COLOR_OPTIONS = [
-  { label: 'Multigrain', swatch: 'conic-gradient(#d8c3a5, #e8d5b7, #b5946b, #d8c3a5)', keywords: ['multigrain', 'multi', 'multicolour', 'multicolor', 'beige', 'cream', 'fawn'] },
-  { label: 'Dark green', swatch: '#14532d', keywords: ['dark green', 'bottle green', 'forest green', 'emerald', 'olive', 'mehndi'] },
-  { label: 'Pink', swatch: '#ec7fa9', keywords: ['pink', 'rose', 'magenta', 'blush', 'rani', 'peach'] },
-  { label: 'Blue', swatch: '#2b548a', keywords: ['blue', 'navy', 'sky blue', 'teal', 'turquoise', 'royal blue'] },
-  { label: 'Plum', swatch: '#581c45', keywords: ['plum', 'wine', 'burgundy', 'berry'] },
-  { label: 'Yellow', swatch: '#ca9e2c', keywords: ['yellow', 'mustard', 'gold', 'haldi', 'lemon'] },
-  { label: 'White', swatch: '#f5f4ef', keywords: ['white', 'ivory', 'off-white', 'off white'] },
-  { label: 'Black', swatch: '#141923', keywords: ['black'] },
-  { label: 'Maroon', swatch: '#7f1d1d', keywords: ['maroon'] },
-  { label: 'Green', swatch: '#2e7d32', keywords: ['green', 'mint', 'pistachio', 'sage'] },
-  { label: 'Orange', swatch: '#d97736', keywords: ['orange', 'coral', 'rust'] },
-  { label: 'Red', swatch: '#c62828', keywords: ['red', 'crimson', 'cherry'] },
-  { label: 'Brown', swatch: '#4e342e', keywords: ['brown', 'chocolate', 'mocha', 'tan', 'coffee', 'taupe'] },
-  { label: 'Purple', swatch: '#6b4c8c', keywords: ['purple', 'violet', 'lavender', 'mauve', 'lilac'] }
-];
-
 function matchesColorFilter(product, selectedColor) {
   if (selectedColor === 'All') return true;
-  const option = COLOR_OPTIONS.find((item) => item.label.toLowerCase() === selectedColor.toLowerCase());
-  const keywords = option ? option.keywords : [selectedColor.toLowerCase()];
-  const colors = getProductColors(product).map((c) => c.toLowerCase());
-  const title = String(product?.title || '').toLowerCase();
-  return keywords.some((kw) => colors.some((c) => c.includes(kw)) || title.includes(kw));
+  const target = selectedColor.trim().toLowerCase();
+  return getProductColors(product).some((color) => color.toLowerCase() === target);
 }
 
 function getProductColors(product) {
@@ -121,6 +102,8 @@ export default function CollectionPage() {
     });
   }, [styleFilteredProducts]);
 
+  const availableColors = useMemo(() => getAvailableColors(styleFilteredProducts), [styleFilteredProducts]);
+
   const products = useMemo(() => {
     return styleFilteredProducts.filter((product) => {
       if (!matchesColorFilter(product, selectedColor)) return false;
@@ -157,7 +140,7 @@ export default function CollectionPage() {
   if (!collectionInfo) return <div className="min-h-[50vh] grid place-items-center text-sm text-sasta-muted">Loading collection…</div>;
 
   const hasActiveFilters = selectedColor !== 'All' || selectedSize !== 'All';
-  const showFilterSection = WHEEL_COLORS.length > 0 || availableSizes.length > 0;
+  const showFilterSection = availableColors.length > 0 || availableSizes.length > 0;
 
   return (
     <div className="bg-white min-h-screen py-8 sm:py-12">
@@ -205,7 +188,7 @@ export default function CollectionPage() {
 
               <div className="space-y-5">
                 <ColorWheelFilter
-                  colors={WHEEL_COLORS}
+                  colors={availableColors}
                   value={selectedColor === 'All' ? null : selectedColor}
                   onChange={(color) => setSelectedColor(color || 'All')}
                 />

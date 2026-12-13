@@ -1,24 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { COLOR_HEX, getColorHex } from '../../data/colorHex.js';
 import { readableTextOn } from '../../utils/readableTextOn.js';
 
-export const WHEEL_COLORS = [
-  { name: 'Red', hex: '#C62828' },
-  { name: 'Maroon', hex: '#7B1E1E' },
-  { name: 'Pink', hex: '#E8749A' },
-  { name: 'Plum', hex: '#5E1F55' },
-  { name: 'Purple', hex: '#6B4A9E' },
-  { name: 'Blue', hex: '#2F5DA8' },
-  { name: 'Dark green', hex: '#1B5E3B' },
-  { name: 'Green', hex: '#2E7D32' },
-  { name: 'Yellow', hex: '#D4A82A' },
-  { name: 'Orange', hex: '#E07B39' },
-  { name: 'Brown', hex: '#5A3A2E' },
-  { name: 'Multigrain', hex: '#CDB79E' },
-  { name: 'White', hex: '#F4F2EC' },
-  { name: 'Black', hex: '#1A2030' }
-];
+export const WHEEL_COLORS = Object.entries(COLOR_HEX).map(([name, hex]) => ({
+  name: name === 'dark green' ? 'Dark green' : name.replace(/\b\w/g, (letter) => letter.toUpperCase()),
+  hex
+}));
 
 const SIZE = 300;
 const C = SIZE / 2;
@@ -38,7 +27,7 @@ const wedgePath = (start, end) => {
   return `M${x1} ${y1} A${R_OUT} ${R_OUT} 0 0 1 ${x2} ${y2} L${x3} ${y3} A${R_IN} ${R_IN} 0 0 0 ${x4} ${y4}Z`;
 };
 
-export default function ColorWheelFilter({ colors = WHEEL_COLORS, value = null, onChange }) {
+export default function ColorWheelFilter({ colors = [], value = null, onChange }) {
   const n = colors.length;
   const step = n ? 360 / n : 0;
   const wheelRef = useRef(null);
@@ -188,7 +177,7 @@ export default function ColorWheelFilter({ colors = WHEEL_COLORS, value = null, 
                   key={color.name}
                   data-i={index}
                   d={wedgePath(index * step - step / 2, index * step + step / 2)}
-                  fill={color.hex}
+                  fill={getColorHex(color.name)}
                   stroke="#FFFDF5"
                   strokeWidth={isSelected ? 0 : 2}
                   style={{
@@ -205,7 +194,7 @@ export default function ColorWheelFilter({ colors = WHEEL_COLORS, value = null, 
             cx={C}
             cy={C}
             r={R_IN - 6}
-            fill={active ? active.hex : '#FFFDF5'}
+            fill={active ? getColorHex(active.name) : '#FFFDF5'}
             stroke="#EDE3B8"
             strokeWidth="2"
             style={{ transition: reduced ? 'none' : 'fill 350ms ease' }}
@@ -216,7 +205,7 @@ export default function ColorWheelFilter({ colors = WHEEL_COLORS, value = null, 
           <span
             className="max-w-[90px] text-sm font-semibold leading-tight"
             style={{
-              color: active ? readableTextOn(active.hex) : '#1F1F1F',
+              color: active ? readableTextOn(getColorHex(active.name)) : '#1F1F1F',
               transition: reduced ? 'none' : 'color 350ms ease'
             }}
           >

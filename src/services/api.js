@@ -67,6 +67,7 @@ export const api = {
   },
   async submitContact(payload) { return request('/contact', json('POST', payload)); },
   async subscribeNewsletter(email) { return request('/newsletter', json('POST', { email })); },
+  async verifyNewsletter(token) { return request('/newsletter/verify', json('POST', { token })); },
   async getAdminStats() { return request('/admin/stats'); },
   async getAdminOrders(params = {}) {
     const query = new URLSearchParams(params).toString();

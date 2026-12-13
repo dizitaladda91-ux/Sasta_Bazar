@@ -6,6 +6,7 @@ export default function AnnouncementBar() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [couponCode, setCouponCode] = useState('');
+  const [confirmationMessage, setConfirmationMessage] = useState('');
   const [error, setError] = useState('');
 
   const handleSubscribe = async (e) => {
@@ -16,7 +17,8 @@ export default function AnnouncementBar() {
     setError('');
     try {
       const res = await api.subscribeNewsletter(trimmed);
-      setCouponCode(res.couponCode || 'WELCOME10');
+      if (res.couponCode) setCouponCode(res.couponCode);
+      else setConfirmationMessage(res.message || 'Check your email to confirm your subscription.');
       setEmail('');
     } catch (err) {
       setError(err.message || 'Enter a valid email');
@@ -29,7 +31,7 @@ export default function AnnouncementBar() {
     <div className="bg-[#e9d7c4] px-4 py-1.5 text-[11px] font-medium text-[#253044] sm:text-xs border-b border-[#d9c3aa]">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3">
         <span className="font-semibold tracking-wide">
-          Subscribe &amp; Receive 10% Off Your First Order
+          Subscribe &amp; Verify Your Email for 10% Off
         </span>
 
         {couponCode ? (
@@ -37,6 +39,8 @@ export default function AnnouncementBar() {
             <Check className="h-3 w-3" />
             Code: <span className="font-mono">{couponCode}</span>
           </span>
+        ) : confirmationMessage ? (
+          <span role="status" className="text-[11px] font-semibold text-emerald-800">{confirmationMessage}</span>
         ) : (
           <form onSubmit={handleSubscribe} className="inline-flex items-center gap-1.5">
             <input

@@ -14,3 +14,8 @@ export function hasCouponUsageAvailable(coupon, pendingReservations = 0) {
   return coupon.max_redemptions == null
     || Number(coupon.redemption_count) + pendingReservations < Number(coupon.max_redemptions);
 }
+
+export function couponEmailAllowed(coupon, email) {
+  return !coupon.restricted_email
+    || String(coupon.restricted_email).trim().toLowerCase() === String(email || '').trim().toLowerCase();
+}

@@ -428,7 +428,7 @@ export default function CartPage() {
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-bold">
-                    <span>Discount (WELCOME10):</span>
+                    <span>Discount ({promoCode.toUpperCase()}):</span>
                     <span>-£{discountAmount.toFixed(2)}</span>
                   </div>
                 )}
@@ -611,7 +611,7 @@ export default function CartPage() {
                         type="text"
                         value={promoCode}
                         onChange={(e) => setPromoCode(e.target.value)}
-                        placeholder="Promo Code (e.g. WELCOME10)"
+                        placeholder="Your promo code"
                         className="flex-1 bg-white border border-sasta-border rounded px-3 py-2 text-xs uppercase focus:outline-none focus:border-sasta-gold"
                       />
                       <button

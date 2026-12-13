@@ -17,9 +17,17 @@ const readJson = async (relativePath, fallback = []) => {
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const schema = await fs.readFile(path.join(root, 'server', 'db', 'schema.sql'), 'utf8');
+const migrations = [
+  '001_enable_sensitive_table_rls.sql',
+  '002_single_use_subscriber_coupons.sql'
+];
 
 try {
   await query(schema);
+  for (const migration of migrations) {
+    const sql = await fs.readFile(path.join(root, 'server', 'db', migration), 'utf8');
+    await query(sql);
+  }
   await inTransaction(async (client) => {
     const contentRows = [
       ['home_categories', CATEGORIES],
@@ -70,12 +78,6 @@ try {
        WHERE content_key = 'home_copy' AND NOT (content ? 'announcement')`,
       ['Elegance Crafted for Your Most Beautiful Moments']
     );
-
-    await client.query(`
-      INSERT INTO coupons (code, discount_type, discount_value, is_active)
-      VALUES ('WELCOME10', 'percent', 10, TRUE)
-      ON CONFLICT (code) DO NOTHING
-    `);
 
     const products = await readJson('server/data/products.json');
     for (const product of products) {
@@ -185,10 +187,10 @@ try {
     const subscribers = await readJson('server/data/subscribers.json');
     for (const subscriber of subscribers) {
       await client.query(
-        `INSERT INTO subscribers (email, coupon_id, coupon_code, created_at)
-         VALUES (LOWER($1), (SELECT id FROM coupons WHERE code = $2), $2, COALESCE($3::timestamptz, NOW()))
+        `INSERT INTO subscribers (email, coupon_code, is_active, created_at)
+         VALUES (LOWER($1), '', FALSE, COALESCE($2::timestamptz, NOW()))
          ON CONFLICT (email) DO NOTHING`,
-        [subscriber.email, subscriber.couponCode || 'WELCOME10', subscriber.createdAt || null]
+        [subscriber.email, subscriber.createdAt || null]
       );
     }
 

@@ -22,7 +22,8 @@ import {
   addressBody, bulkStockUpdateBody, changePasswordBody, checkoutBody, contactBody, customizationBody,
   forgotPasswordBody, loginBody, newsletterBody, orderIdParams, orderStatusBody, pageQuery,
   productCreateBody, productIdParams, productUpdateBody, productsQuery, profileBody, refundBody,
-  registerBody, resetPasswordBody, reviewCreateBody, reviewStatusBody, trackingQuery, verifyEmailBody
+  registerBody, resetPasswordBody, reviewCreateBody, reviewStatusBody, trackingQuery, verifyEmailBody,
+  newsletterVerifyBody
 } from './validators/index.js';
 import { getStripe } from './services/stripe.js';
 import { releaseStaleOrders, restoreOrderReservation, syncProductStock } from './services/orders.js';
@@ -31,8 +32,9 @@ import { recordAdminAudit } from './services/auditLog.js';
 import { processStripeEvent } from './services/stripe-webhook.js';
 import {
   sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail,
-  sendPasswordResetEmail, sendVerificationEmail
+  sendPasswordResetEmail, sendVerificationEmail, sendNewsletterVerificationEmail
 } from './services/email.js';
+import { issueSubscriberCoupon } from './services/newsletterCoupons.js';
 import { appCache, TTL } from './services/cache.js';
 import { cacheAside, invalidateRedisPrefix } from './services/redisCache.js';
 import { getRedisClient } from './lib/redis.js';
@@ -40,7 +42,7 @@ import { sessionStore } from './services/sessionStore.js';
 import { renderOrderInvoiceHtml } from './services/invoice.js';
 import { cartStore, getCartKey } from './services/cartStore.js';
 import { verifyPassword } from './services/passwordRules.js';
-import { calculateCouponDiscount, hasCouponUsageAvailable } from './services/couponRules.js';
+import { calculateCouponDiscount, couponEmailAllowed, hasCouponUsageAvailable } from './services/couponRules.js';
 import { getReservationLockKeys, hasReservationCapacity } from './services/reservationRules.js';
 import { assertOrderStatusTransition } from './services/orderStatusRules.js';
 import {
@@ -623,7 +625,7 @@ app.post('/api/coupons/validate', generalLimiter, route(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Please enter a promo code.' });
   }
   const { rows } = await query(
-    `SELECT id, code, discount_type, discount_value, minimum_order, max_redemptions, redemption_count
+    `SELECT id, code, discount_type, discount_value, minimum_order, max_redemptions, redemption_count, restricted_email
      FROM coupons
      WHERE UPPER(code)=UPPER($1) AND is_active=TRUE
        AND (starts_at IS NULL OR starts_at <= NOW())
@@ -727,7 +729,7 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
       if (promoCode) {
         const couponResult = await client.query(
           `SELECT id, code, discount_type, discount_value, minimum_order,
-                  max_redemptions, redemption_count
+                  max_redemptions, redemption_count, restricted_email
            FROM coupons
            WHERE UPPER(code)=UPPER($1) AND is_active=TRUE
              AND (starts_at IS NULL OR starts_at <= NOW())
@@ -737,6 +739,9 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         );
         coupon = couponResult.rows[0];
         if (!coupon) {
+          throw Object.assign(new Error('This promo code is invalid or expired.'), { status: 400 });
+        }
+        if (!couponEmailAllowed(coupon, customer.email)) {
           throw Object.assign(new Error('This promo code is invalid or expired.'), { status: 400 });
         }
         const pending = await client.query(
@@ -1016,20 +1021,66 @@ app.post('/api/customization', customizationLimiter, validate({ body: customizat
 
 app.post('/api/newsletter', newsletterLimiter, validate({ body: newsletterBody }), route(async (req, res) => {
   const { email } = req.validated.body;
-  const result = await query(
-    `INSERT INTO subscribers (email,coupon_id,coupon_code)
-     VALUES ($1,(SELECT id FROM coupons WHERE code='WELCOME10'),'WELCOME10')
-     ON CONFLICT (email) DO NOTHING RETURNING id`,
-    [email]
+  await ensureEmailVerifiedColumn();
+  const user = await query('SELECT email_verified FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1', [email]);
+  if (user.rows[0]?.email_verified) {
+    const couponCode = await inTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO subscribers (email,is_active,verified_at)
+         VALUES ($1,TRUE,NOW())
+         ON CONFLICT (email) DO UPDATE SET is_active=TRUE,verified_at=COALESCE(subscribers.verified_at,NOW())`,
+        [email]
+      );
+      return issueSubscriberCoupon(client, email);
+    });
+    return res.json({ success: true, message: 'Subscription confirmed. Your single-use discount is ready.', couponCode });
+  }
+
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const inserted = await query(
+    `INSERT INTO subscribers (email,is_active,verification_token_hash,verification_expires_at)
+     VALUES ($1,FALSE,$2,NOW() + INTERVAL '24 hours')
+     ON CONFLICT (email) DO UPDATE SET
+       verification_token_hash=EXCLUDED.verification_token_hash,
+       verification_expires_at=EXCLUDED.verification_expires_at,
+       is_active=CASE WHEN subscribers.verified_at IS NULL THEN FALSE ELSE subscribers.is_active END
+     WHERE subscribers.verified_at IS NULL
+     RETURNING id`,
+    [email, tokenHash]
   );
-  const created = result.rowCount > 0;
-  // TODO: Require email confirmation before reactivating an existing subscriber once a mailer is configured.
-  if (!created) await query('UPDATE subscribers SET is_active=TRUE WHERE email=$1', [email]);
-  res.status(created ? 201 : 200).json({
-    success: true,
-    message: created ? 'Subscribed successfully! Use code WELCOME10 for 10% off your first order.' : 'Welcome back! Your coupon code is WELCOME10 for 10% off.',
-    couponCode: 'WELCOME10'
+  if (!inserted.rowCount) {
+    const couponCode = await inTransaction((client) => issueSubscriberCoupon(client, email));
+    return res.json({ success: true, message: 'You are already subscribed. Your single-use discount is ready.', couponCode });
+  }
+  const siteUrl = (req.headers.origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://sastabazaarclothing.com').replace(/\/+$/, '');
+  await sendNewsletterVerificationEmail({
+    email,
+    verifyUrl: `${siteUrl}/verify-email?subscriberToken=${encodeURIComponent(token)}`
   });
+  return res.status(202).json({ success: true, message: 'Check your email to confirm your subscription and receive your unique discount code.' });
+}));
+
+app.post('/api/newsletter/verify', validate({ body: newsletterVerifyBody }), route(async (req, res) => {
+  const tokenHash = crypto.createHash('sha256').update(req.validated.body.token).digest('hex');
+  const couponCode = await inTransaction(async (client) => {
+    const subscriber = await client.query(
+      `SELECT email FROM subscribers
+       WHERE verification_token_hash=$1 AND verification_expires_at > NOW()
+       FOR UPDATE`,
+      [tokenHash]
+    );
+    if (!subscriber.rowCount) return null;
+    const email = subscriber.rows[0].email;
+    await client.query(
+      `UPDATE subscribers SET verified_at=NOW(),is_active=TRUE,
+         verification_token_hash=NULL,verification_expires_at=NULL WHERE email=$1`,
+      [email]
+    );
+    return issueSubscriberCoupon(client, email);
+  });
+  if (!couponCode) return res.status(400).json({ success: false, message: 'This subscription link is invalid or expired.' });
+  return res.json({ success: true, couponCode, message: 'Subscription confirmed. Your unique single-use discount code is ready.' });
 }));
 
 function safeUser(row, address) {
@@ -1090,8 +1141,8 @@ app.post('/api/auth/register', registerLimiter, validate({ body: registerBody })
       );
       if (newsletter) {
         await client.query(
-          `INSERT INTO subscribers (email,coupon_id,coupon_code)
-           VALUES ($1,(SELECT id FROM coupons WHERE code='WELCOME10'),'WELCOME10')
+          `INSERT INTO subscribers (email,is_active)
+           VALUES ($1,FALSE)
            ON CONFLICT (email) DO NOTHING`, [normalizedEmail]
         );
       }
@@ -1107,7 +1158,7 @@ app.post('/api/auth/register', registerLimiter, validate({ body: registerBody })
       verifyUrl: `${siteUrl}/verify-email?token=${encodeURIComponent(verifyToken)}`
     }).catch(() => {});
     res.status(201).json({ success: true, message: 'Welcome to Sasta Bazaar! Your account has been created.',
-      user: safeUser(rows[0], rows[0].street == null ? null : rows[0]), couponCode: 'WELCOME10' });
+      user: safeUser(rows[0], rows[0].street == null ? null : rows[0]) });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ success: false, message: 'An account with this email address already exists. Please log in.' });
     throw error;
@@ -1217,8 +1268,25 @@ app.post('/api/auth/verify-email', loginLimiter, validate({ body: verifyEmailBod
     return res.status(400).json({ success: false, message: 'Invalid or expired verification link.' });
   }
   await ensureEmailVerifiedColumn();
-  await query('UPDATE users SET email_verified = TRUE, updated_at = NOW() WHERE id = $1', [payload.sub]);
-  res.json({ success: true, message: 'Email address verified successfully!' });
+  const verifiedUser = await query(
+    'UPDATE users SET email_verified=TRUE,updated_at=NOW() WHERE id=$1 RETURNING email',
+    [payload.sub]
+  );
+  if (!verifiedUser.rowCount) return res.status(400).json({ success: false, message: 'Invalid or expired verification link.' });
+  const couponCode = await inTransaction(async (client) => {
+    await client.query(
+      `UPDATE subscribers SET verified_at=COALESCE(verified_at,NOW()),is_active=TRUE
+       WHERE LOWER(email)=LOWER($1)`,
+      [verifiedUser.rows[0].email]
+    );
+    return issueSubscriberCoupon(client, verifiedUser.rows[0].email);
+  });
+  res.json({
+    success: true,
+    message: couponCode
+      ? `Email verified. Your unique single-use 10% discount code is ${couponCode}.`
+      : 'Email address verified successfully!'
+  });
 }));
 
 app.post('/api/auth/resend-verification', requireAuth, loginLimiter, route(async (req, res) => {

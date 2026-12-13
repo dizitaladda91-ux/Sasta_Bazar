@@ -10,6 +10,7 @@ export default function SubscribePopup({ pathname = '' }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [couponCode, setCouponCode] = useState('');
+  const [confirmationMessage, setConfirmationMessage] = useState('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -57,8 +58,8 @@ export default function SubscribePopup({ pathname = '' }) {
     setError('');
     try {
       const res = await api.subscribeNewsletter(trimmed);
-      const code = res.couponCode || 'WELCOME10';
-      setCouponCode(code);
+      if (res.couponCode) setCouponCode(res.couponCode);
+      else setConfirmationMessage(res.message || 'Check your email to confirm your subscription.');
       markSeen('subscribed');
     } catch (err) {
       setError(err.message || 'Please enter a valid email address.');
@@ -137,7 +138,7 @@ export default function SubscribePopup({ pathname = '' }) {
             </p>
           </div>
 
-          {!couponCode ? (
+          {!couponCode && !confirmationMessage ? (
             <form onSubmit={handleSubmit} className="space-y-3 pt-1">
               <div>
                 <label htmlFor="popup-subscribe-email" className="sr-only">
@@ -177,7 +178,7 @@ export default function SubscribePopup({ pathname = '' }) {
                 No thanks, I&apos;ll pay full price
               </button>
             </form>
-          ) : (
+          ) : couponCode ? (
             <div className="space-y-4 pt-1">
               <div className="rounded-xl border border-dashed border-[#B8862B] bg-white p-4 text-center space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
@@ -207,6 +208,19 @@ export default function SubscribePopup({ pathname = '' }) {
                 className="w-full rounded-full bg-sasta-navy hover:bg-sasta-navy-light py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors"
               >
                 Start Shopping
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4 pt-1">
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                {confirmationMessage}
+              </p>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="w-full rounded-full bg-sasta-navy hover:bg-sasta-navy-light py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+              >
+                Close
               </button>
             </div>
           )}

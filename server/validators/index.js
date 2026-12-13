@@ -133,6 +133,7 @@ export const customizationBody = z.object({
 }).strict();
 
 export const newsletterBody = z.object({ email }).strict();
+export const newsletterVerifyBody = z.object({ token: z.string().trim().min(32).max(256) }).strict();
 
 export const productCreateBody = z.object({
   title: z.string().trim().min(1).max(200),

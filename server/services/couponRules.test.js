@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCouponDiscount, hasCouponUsageAvailable } from './couponRules.js';
+import { calculateCouponDiscount, couponEmailAllowed, hasCouponUsageAvailable } from './couponRules.js';
 
 test('calculates stored percentage and fixed discounts without exceeding subtotal', () => {
   assert.equal(calculateCouponDiscount(80, {
@@ -9,6 +9,13 @@ test('calculates stored percentage and fixed discounts without exceeding subtota
   assert.equal(calculateCouponDiscount(8, {
     discount_type: 'fixed', discount_value: '12', minimum_order: '0'
   }), 8);
+});
+
+test('email-bound coupons can only be redeemed by their subscriber', () => {
+  const coupon = { restricted_email: 'shopper@example.com' };
+  assert.equal(couponEmailAllowed(coupon, 'SHOPPER@example.com'), true);
+  assert.equal(couponEmailAllowed(coupon, 'someone@example.com'), false);
+  assert.equal(couponEmailAllowed({ restricted_email: null }, 'someone@example.com'), true);
 });
 
 test('enforces minimum spend and redemption limits', () => {

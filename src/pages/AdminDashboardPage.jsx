@@ -1272,7 +1272,7 @@ export default function AdminDashboardPage() {
                 {subscribers.map((sub) => (
                   <tr key={sub.id} className="hover:bg-neutral-50">
                     <td className="py-3 px-4 font-medium text-sasta-heading">{sub.email}</td>
-                    <td className="py-3 px-4 font-mono text-sasta-gold-dark font-bold">{sub.couponCode || 'WELCOME10'}</td>
+                    <td className="py-3 px-4 font-mono text-sasta-gold-dark font-bold">{sub.couponCode || 'Pending verification'}</td>
                     <td className="py-3 px-4 text-sasta-muted">
                       {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString('en-GB') : '-'}
                     </td>

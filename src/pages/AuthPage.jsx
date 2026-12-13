@@ -67,7 +67,6 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [registeredCoupon, setRegisteredCoupon] = useState('');
   const [twoFactorChallenge, setTwoFactorChallenge] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFaSetup, setTwoFaSetup] = useState(null); // { secret, otpauthUri }
@@ -217,8 +216,7 @@ export default function AuthPage() {
     setLoading(false);
 
     if (res.success) {
-      setSuccessMsg('Account created successfully! Welcome to Sasta Bazaar.');
-      setRegisteredCoupon(res.couponCode || 'WELCOME10');
+      setSuccessMsg('Account created successfully. Verify your email to activate your account and receive your unique discount code if you joined the mailing list.');
     } else {
       setError(res.message || 'Registration failed. An account may already exist with this email.');
     }
@@ -262,7 +260,7 @@ export default function AuthPage() {
     <div className="min-h-screen bg-white">
       <SEO
         title={mode === 'register' ? 'Create Account | Get 10% Off | SASTA BAZAAR UK' : 'Sign In | Customer Account | SASTA BAZAAR UK'}
-        description="Sign in or register for Sasta Bazaar - Everyday Luxury. London-based ladies and kids ethnic fashion store. Get 10% off your first order with code WELCOME10."
+        description="Sign in or register for Sasta Bazaar - Everyday Luxury. London-based ladies and kids ethnic fashion store."
         keywords="sasta bazaar login, create account, pakistani suits uk sign in, ladies ethnic wear london login, modest fashion registration"
         canonical={mode === 'register' ? '/register' : '/login'}
       />
@@ -328,7 +326,7 @@ export default function AuthPage() {
                   <div>
                     <span className="font-bold text-sasta-navy">10% Off First Order:</span>
                     <span className="text-sasta-body ml-1">
-                      Receive coupon code <strong className="font-mono text-sasta-heading">WELCOME10</strong> immediately upon registration.
+                      Receive a unique single-use 10% code after verifying your email.
                     </span>
                   </div>
                 </div>
@@ -435,14 +433,6 @@ export default function AuthPage() {
                 <CheckCircle className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{successMsg}</span>
               </div>
-              {registeredCoupon && (
-                <div className="bg-white p-2.5 rounded border border-emerald-200 flex items-center justify-between text-xs">
-                  <span>Your 10% Discount Code:</span>
-                  <span className="font-mono font-bold text-sasta-navy bg-sasta-yellow-light px-2 py-0.5 rounded border border-sasta-border">
-                    {registeredCoupon}
-                  </span>
-                </div>
-              )}
             </div>
           )}
 
@@ -770,7 +760,7 @@ export default function AuthPage() {
                     className="mt-0.5 rounded border-sasta-border text-sasta-navy focus:ring-sasta-gold"
                   />
                   <span className="text-sasta-body">
-                    🎁 Email me exclusive discount code <strong>WELCOME10</strong> (10% off) &amp; VIP ethnic drop previews.
+                    🎁 Email me a unique 10% discount code after I verify my email, plus VIP ethnic drop previews.
                   </span>
                 </label>
 

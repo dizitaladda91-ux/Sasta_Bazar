@@ -163,4 +163,4 @@ the refund in Stripe's test-mode dashboard and confirm `refunded_amount` and
    - Store owners update statuses (Processing &rarr; Dispatched &rarr; Delivered) in the Admin Dashboard.
 3. **Customer Inquiries & Newsletter Leads**:
    - Contact form messages stored in PostgreSQL.
-   - Newsletter signups automatically receive the `WELCOME10` 10% discount coupon code and persist in PostgreSQL.
+   - Verified newsletter subscribers receive a unique, email-bound 10% discount code with one redemption and a 14-day expiry.

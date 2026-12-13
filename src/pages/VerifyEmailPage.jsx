@@ -7,17 +7,18 @@ import { useAuth } from '../context/AuthContext';
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
+  const subscriberToken = searchParams.get('subscriberToken') || '';
   const { refreshUser } = useAuth();
   const [status, setStatus] = useState({ loading: true, ok: false, message: '' });
 
   useEffect(() => {
     document.title = 'Verify Email | SASTA BAZAAR - Everyday Luxury';
     window.scrollTo(0, 0);
-    if (!token) {
+    if (!token && !subscriberToken) {
       setStatus({ loading: false, ok: false, message: 'Verification token is missing.' });
       return;
     }
-    api.verifyEmail(token)
+    (subscriberToken ? api.verifyNewsletter(subscriberToken) : api.verifyEmail(token))
       .then((res) => {
         setStatus({ loading: false, ok: true, message: res.message || 'Email verified successfully!' });
         refreshUser?.().catch(() => {});
@@ -25,7 +26,7 @@ export default function VerifyEmailPage() {
       .catch((err) => {
         setStatus({ loading: false, ok: false, message: err.message || 'Invalid or expired verification link.' });
       });
-  }, [token, refreshUser]);
+  }, [token, subscriberToken, refreshUser]);
 
   return (
     <div className="bg-sasta-yellow-cream/30 min-h-[75vh] py-12 sm:py-20 px-4">

@@ -95,7 +95,7 @@ export default function ClothingRailSection() {
     return filtered.slice(0, 12);
   }, [products]);
 
-  const [activeIndex, setActiveIndex] = useState(2);
+  const [activeIndex, setActiveIndex] = useState(4);
   const [addedProductId, setAddedProductId] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const trackRef = useRef(null);
@@ -103,8 +103,19 @@ export default function ClothingRailSection() {
 
   useEffect(() => {
     if (railProducts.length > 0 && activeIndex >= railProducts.length) {
-      setActiveIndex(Math.min(2, railProducts.length - 1));
+      setActiveIndex(Math.min(4, railProducts.length - 1));
     }
+  }, [railProducts.length, activeIndex]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (railProducts.length === 0 || !track) return;
+    const activeItem = track.querySelector('[data-rail-item="active"]');
+    if (!activeItem) return;
+    const itemRect = activeItem.getBoundingClientRect();
+    const trackRect = track.getBoundingClientRect();
+    const scrollLeft = track.scrollLeft + itemRect.left - trackRect.left - (track.clientWidth - activeItem.clientWidth) / 2;
+    track.scrollTo({ left: scrollLeft, behavior: 'smooth' });
   }, [railProducts.length, activeIndex]);
 
   if (!loading && railProducts.length === 0) {
@@ -154,16 +165,16 @@ export default function ClothingRailSection() {
   };
 
   return (
-    <section className="py-14 sm:py-20 bg-[#f6f4f0] border-y border-sasta-border/60 overflow-hidden select-none">
+    <section className="bg-[#f6f4f0] border-y border-sasta-border/60 overflow-hidden select-none">
       <div className="w-full">
         {/* Eyebrow Header matching the reel structure */}
-        <div className="text-center px-4 mb-10 sm:mb-12">
-          <div className="inline-flex items-center justify-center gap-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-sasta-heading/80">
+        <div className="text-center px-4 pt-10 sm:pt-12 pb-12 sm:pb-16">
+          <div className="inline-flex items-center justify-center gap-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.3em] text-sasta-heading/80">
             <span>New Collection</span>
             <span className="h-3 w-px bg-sasta-heading/35" aria-hidden="true" />
             <span>Everyday Luxury</span>
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-sasta-heading mt-2">
+          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-sasta-heading mt-3">
             On The Boutique Rail
           </h2>
         </div>
@@ -183,90 +194,95 @@ export default function ClothingRailSection() {
             onMouseMove={handleMouseMove}
             onMouseUp={stopDragging}
             onMouseLeave={stopDragging}
-            className={`flex items-start justify-start gap-1 sm:gap-2 overflow-x-auto px-6 sm:px-14 pb-8 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            className={`flex items-start justify-start gap-0 overflow-x-auto px-[calc((100vw-14rem)/2)] sm:px-[calc((100vw-18rem)/2)] md:px-[calc((100vw-22rem)/2)] pb-8 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
             {railProducts.map((product, index) => {
               const isActive = index === activeIndex;
-              const imgSrc = boutiqueImages[index] || product.primaryImage || product.images?.[0];
+              const imgSrc = boutiqueImages[index % boutiqueImages.length] || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
-              const tiltAngle = isActive ? '0deg' : index < activeIndex ? '38deg' : '-38deg';
+              const tiltAngle = '0deg';
 
               return (
                 <div
                   key={product.id}
+                  data-rail-item={isActive ? 'active' : undefined}
                   onMouseEnter={() => {
                     if (!dragState.current.active) setActiveIndex(index);
                   }}
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
                   style={{
-                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.9})`,
+                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.92})`,
                     transformStyle: 'preserve-3d'
                   }}
                   className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
-                      ? 'w-56 sm:w-64 md:w-72 z-20 mx-1 sm:mx-2'
-                      : 'w-28 sm:w-32 md:w-36 opacity-85 hover:opacity-100 z-10 -mx-2 sm:-mx-1'
+                      ? 'w-56 sm:w-72 md:w-[22rem] z-20 mx-0 sm:mx-2'
+                      : 'w-28 sm:w-36 md:w-40 opacity-85 hover:opacity-100 z-10 -mx-1 sm:mx-0'
                   }`}
                 >
                   {/* Wooden Hanger attached to the rail */}
                   <WoodenHanger isActive={isActive} />
 
                   {/* Frameless Hanging Dress (tucked under wooden hanger, no card box) */}
-                  <Link
-                    to={`/product/${product.handle}`}
-                    draggable={false}
-                    tabIndex={0}
-                    onFocus={() => setActiveIndex(index)}
-                    onClick={(e) => {
-                      if (dragState.current.moved) {
-                        e.preventDefault();
-                        dragState.current.moved = false;
-                      }
-                    }}
-                    aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
+                  <div
                     className={`relative block w-full -mt-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
-                        ? 'aspect-square drop-shadow-[0_18px_24px_rgba(0,0,0,0.22)]'
-                        : 'aspect-square drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
+                        ? 'h-[26rem] sm:h-[32rem] md:h-[34rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
+                        : 'h-44 sm:h-52 md:h-56 drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
-                    <div className="w-full h-full overflow-hidden rounded-none">
-                      <img
-                        src={imgSrc}
-                        alt={product.title}
-                        loading="lazy"
-                        draggable={false}
-                        className={`w-full h-full object-cover object-top transition-transform duration-700 ${
-                          isActive ? 'scale-100' : 'scale-105'
-                        }`}
-                      />
-                    </div>
+                    <Link
+                      to={`/product/${product.handle}`}
+                      draggable={false}
+                      tabIndex={0}
+                      onFocus={() => setActiveIndex(index)}
+                      onClick={(e) => {
+                        if (dragState.current.moved) {
+                          e.preventDefault();
+                          dragState.current.moved = false;
+                        }
+                      }}
+                      aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
+                      className="absolute inset-0 block"
+                    >
+                      <div className="w-full h-full overflow-hidden rounded-none">
+                        <img
+                          src={imgSrc}
+                          alt={product.title}
+                          loading="lazy"
+                          draggable={false}
+                          className={`w-full h-full object-contain object-top mix-blend-multiply transition-transform duration-700 ${
+                            isActive ? 'scale-100' : 'scale-105'
+                          }`}
+                        />
+                      </div>
 
-                    {/* Physical Hang-Tag Badge */}
-                    {tag && (
-                      <span
-                        className={`absolute top-3 left-3 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 ${
-                          tag.dark
-                            ? 'bg-[#141923] text-white'
-                            : 'bg-white text-[#141923] border border-neutral-300'
-                        } ${isActive ? 'opacity-100' : 'opacity-90'}`}
-                      >
-                        {tag.text}
-                      </span>
-                    )}
+                      {/* Physical Hang-Tag Badge */}
+                      {tag && (
+                        <span
+                          className={`absolute top-3 left-3 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 ${
+                            tag.dark
+                              ? 'bg-[#141923] text-white'
+                              : 'bg-white text-[#141923] border border-neutral-300'
+                          } ${isActive ? 'opacity-100' : 'opacity-90'}`}
+                        >
+                          {tag.text}
+                        </span>
+                      )}
+                    </Link>
 
                     {/* Quick Add to Cart on active hanging dress */}
                     {isActive && (
-                      <div className="absolute inset-x-3 bottom-3 z-20">
+                      <div className="absolute inset-x-3 bottom-0 z-20 translate-y-1/2">
                         <button
                           type="button"
                           onClick={(e) => handleAddToCart(product, e)}
                           disabled={product.available === false}
-                          className="w-full inline-flex items-center justify-center gap-1.5 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-[11px] font-bold uppercase tracking-wider py-2.5 shadow-md transition-colors disabled:opacity-60"
+                          className="w-full inline-flex items-center justify-center gap-1.5 bg-[#f1d77e]/95 hover:bg-sasta-gold text-sasta-heading text-[11px] font-bold uppercase tracking-wider py-3 shadow-md transition-colors disabled:opacity-60"
                         >
                           {isAdded ? (
                             <>
@@ -282,16 +298,16 @@ export default function ClothingRailSection() {
                         </button>
                       </div>
                     )}
-                  </Link>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* Dynamic Active Product Title, Price & CTA (updates live on hover/focus) */}
+        {/* Product details stay available to assistive technology; the rail itself follows the editorial reference. */}
         {activeProduct && (
-          <div className="mt-4 sm:mt-6 px-4 text-center max-w-xl mx-auto">
+          <div className="sr-only">
             <h3 className="font-serif text-lg sm:text-2xl font-bold text-sasta-heading transition-all duration-300 line-clamp-1">
               {activeProduct.title}
             </h3>

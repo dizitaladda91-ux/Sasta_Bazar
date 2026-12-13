@@ -23,7 +23,8 @@ const migrations = [
   '003_remove_unverified_sale_claim.sql',
   '004_totp_replay_protection.sql',
   '005_order_tracking_tokens.sql',
-  '006_late_checkout_payments.sql'
+  '006_late_checkout_payments.sql',
+  '007_refund_reservations.sql'
 ];
 
 try {

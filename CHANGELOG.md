@@ -4,3 +4,4 @@
 
 - Bound Stripe Checkout sessions to a 30-minute expiry and added automatic, idempotent refunds and notifications for payments on cancelled orders.
 - Removed bundled sample orders, users, and subscribers; production database initialization now skips their legacy JSON imports unless explicitly enabled.
+- Refund requests now require a request ID and reserve available balance under an order row lock before contacting Stripe.

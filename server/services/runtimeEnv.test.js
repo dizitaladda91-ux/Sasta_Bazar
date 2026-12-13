@@ -28,6 +28,14 @@ test('accepts valid production environment without returning secrets in errors',
   });
 });
 
+test('trims copied whitespace around production environment values', () => {
+  const parsed = validateProductionEnvironment({
+    ...validEnv,
+    STRIPE_SECRET_KEY: ` \n${validEnv.STRIPE_SECRET_KEY}\t `
+  });
+  assert.equal(parsed.STRIPE_SECRET_KEY, validEnv.STRIPE_SECRET_KEY);
+});
+
 test('requires a complete Redis and email provider configuration', () => {
   assert.throws(() => validateProductionEnvironment({
     ...validEnv,

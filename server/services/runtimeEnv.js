@@ -40,7 +40,11 @@ const productionSchema = z.object({
 });
 
 export function validateProductionEnvironment(env = process.env) {
-  const parsed = productionSchema.safeParse(env);
+  const normalizedEnv = { ...env };
+  for (const [name, value] of Object.entries(normalizedEnv)) {
+    if (typeof value === 'string') normalizedEnv[name] = value.trim();
+  }
+  const parsed = productionSchema.safeParse(normalizedEnv);
   if (!parsed.success) {
     const missingOrInvalid = [...new Set(parsed.error.issues.map((issue) => issue.path[0]).filter(Boolean))];
     throw new Error(`Production environment is incomplete or invalid: ${missingOrInvalid.join(', ')}`);

@@ -16,3 +16,4 @@
 - Blog data query failures now log context and rethrow in production so ISR can keep the last good page; development sample fallback remains.
 - Blog images now use Next's optimizer only for configured hosts, and blog image hosts are checked when posts are saved.
 - Blog revalidation now verifies HS256 admin tokens against the active session store so logout revokes access.
+- Rewrote the architecture and deployment documentation for Next.js, Express, Supabase, Stripe, and Upstash, including the production env table.

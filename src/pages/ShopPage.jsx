@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
+import ColorWheelFilter, { WHEEL_COLORS } from '../components/common/ColorWheelFilter';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 
@@ -11,6 +12,7 @@ export default function ShopPage() {
 
   // Filter States
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
+  const [selectedColor, setSelectedColor] = useState(searchParams.get('color') || null);
   const [selectedSize, setSelectedSize] = useState('All');
   const [priceRange, setPriceRange] = useState(100);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
@@ -29,7 +31,16 @@ export default function ShopPage() {
   useEffect(() => {
     const cat = searchParams.get('category');
     if (cat) setSelectedCategory(cat);
+    setSelectedColor(searchParams.get('color') || null);
   }, [searchParams]);
+
+  const changeColor = (color) => {
+    setSelectedColor(color);
+    const nextParams = new URLSearchParams(searchParams);
+    if (color) nextParams.set('color', color);
+    else nextParams.delete('color');
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const categories = [
     'All',
@@ -64,6 +75,15 @@ export default function ShopPage() {
         return false;
       }
 
+      if (selectedColor) {
+        const target = selectedColor.trim().toLowerCase();
+        const productColors = [
+          ...(Array.isArray(product.colors) ? product.colors : []),
+          ...(Array.isArray(product.variants) ? product.variants.map((variant) => variant?.color) : [])
+        ];
+        if (!productColors.some((color) => String(color || '').trim().toLowerCase() === target)) return false;
+      }
+
       // Size filter
       if (selectedSize !== 'All') {
         if (!product.sizes || !product.sizes.includes(selectedSize)) {
@@ -89,11 +109,11 @@ export default function ShopPage() {
       if (sortBy === 'newest') return (b.isNewArrival ? 1 : 0) - (a.isNewArrival ? 1 : 0);
       return (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0);
     });
-  }, [catalogProducts, selectedCategory, selectedSize, priceRange, onlyAvailable, sortBy, filterParam]);
+  }, [catalogProducts, selectedCategory, selectedColor, selectedSize, priceRange, onlyAvailable, sortBy, filterParam]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCategory, selectedSize, priceRange, onlyAvailable, sortBy, filterParam]);
+  }, [selectedCategory, selectedColor, selectedSize, priceRange, onlyAvailable, sortBy, filterParam]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const paginatedProducts = useMemo(() => {
@@ -103,6 +123,7 @@ export default function ShopPage() {
 
   const clearAllFilters = () => {
     setSelectedCategory('All');
+    setSelectedColor(null);
     setSelectedSize('All');
     setPriceRange(100);
     setOnlyAvailable(false);
@@ -112,6 +133,7 @@ export default function ShopPage() {
 
   const hasActiveFilters =
     selectedCategory !== 'All' ||
+    Boolean(selectedColor) ||
     selectedSize !== 'All' ||
     priceRange < 100 ||
     onlyAvailable ||
@@ -188,6 +210,14 @@ export default function ShopPage() {
                     </button>
                   </span>
                 )}
+                {selectedColor && (
+                  <span className="inline-flex items-center gap-1 bg-white border border-sasta-border px-2 py-1 rounded-full text-sasta-heading">
+                    Colour: {selectedColor}
+                    <button type="button" onClick={() => changeColor(null)} aria-label="Clear colour filter">
+                      <X className="w-3 h-3 text-sasta-muted hover:text-red-600" />
+                    </button>
+                  </span>
+                )}
                 {selectedSize !== 'All' && (
                   <span className="inline-flex items-center gap-1 bg-white border border-sasta-border px-2 py-1 rounded-full text-sasta-heading">
                     Size: {selectedSize}
@@ -233,7 +263,7 @@ export default function ShopPage() {
             ) : (
               <div className="py-20 text-center bg-sasta-yellow-cream/30 rounded-lg border border-dashed border-sasta-border space-y-4">
                 <p className="font-serif text-lg text-sasta-heading font-bold">
-                  No matching garments found
+                  {selectedColor ? `No ${selectedColor} styles match these filters` : 'No matching garments found'}
                 </p>
                 <p className="text-xs text-sasta-body max-w-sm mx-auto">
                   Try adjusting your price range, clearing size filters, or exploring another collection.
@@ -242,7 +272,7 @@ export default function ShopPage() {
                   onClick={clearAllFilters}
                   className="bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider px-6 py-2.5 rounded shadow-xs"
                 >
-                  Reset All Filters
+                  {selectedColor ? 'Show all colours' : 'Reset All Filters'}
                 </button>
               </div>
             )}
@@ -288,6 +318,12 @@ export default function ShopPage() {
 
             {/* Filters Content */}
             <div className="p-5 space-y-6 flex-1 overflow-y-auto">
+              <ColorWheelFilter
+                colors={WHEEL_COLORS}
+                value={selectedColor}
+                onChange={changeColor}
+              />
+
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-sasta-heading mb-3">
                   Categories

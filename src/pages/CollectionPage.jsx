@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { ArrowLeft, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
+import ColorWheelFilter, { WHEEL_COLORS } from '../components/common/ColorWheelFilter';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useStorefrontContent } from '../hooks/useStorefrontContent';
@@ -156,7 +157,7 @@ export default function CollectionPage() {
   if (!collectionInfo) return <div className="min-h-[50vh] grid place-items-center text-sm text-sasta-muted">Loading collection…</div>;
 
   const hasActiveFilters = selectedColor !== 'All' || selectedSize !== 'All';
-  const showFilterSection = COLOR_OPTIONS.length > 0 || availableSizes.length > 0;
+  const showFilterSection = WHEEL_COLORS.length > 0 || availableSizes.length > 0;
 
   return (
     <div className="bg-white min-h-screen py-8 sm:py-12">
@@ -203,36 +204,11 @@ export default function CollectionPage() {
               </div>
 
               <div className="space-y-5">
-                {/* 1. Colour Filter */}
-                <div>
-                  <span className="block text-xs font-semibold text-sasta-heading mb-2.5">
-                    Colour
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {COLOR_OPTIONS.map((color) => {
-                      const isSelected = selectedColor === color.label;
-                      return (
-                        <button
-                          key={color.label}
-                          type="button"
-                          onClick={() => setSelectedColor(isSelected ? 'All' : color.label)}
-                          className={`flex items-center gap-2 px-2 py-1.5 text-left text-xs border transition-colors ${
-                            isSelected
-                              ? 'bg-sasta-navy text-white border-sasta-navy font-semibold'
-                              : 'bg-white text-sasta-heading border-sasta-border hover:border-sasta-gold font-medium'
-                          }`}
-                        >
-                          <span
-                            className="w-4 h-4 rounded-full shrink-0 border border-black/15"
-                            style={{ background: color.swatch }}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{color.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <ColorWheelFilter
+                  colors={WHEEL_COLORS}
+                  value={selectedColor === 'All' ? null : selectedColor}
+                  onChange={(color) => setSelectedColor(color || 'All')}
+                />
 
                 {/* 2. Size Filter */}
                 {availableSizes.length > 0 && (

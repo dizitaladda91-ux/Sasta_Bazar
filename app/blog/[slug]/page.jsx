@@ -324,7 +324,7 @@ export default async function BlogPostPage({ params }) {
         {/* End CTA Banner */}
         <section className="mt-10 rounded-2xl bg-sasta-navy px-6 py-8 text-center text-white sm:px-10 sm:py-10">
           <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-sasta-gold">
-            Everyday Luxury • Up to 50% Off
+            Everyday Luxury
           </p>
           <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
             Ready to Upgrade Your Ethnic Wardrobe?

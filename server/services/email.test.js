@@ -1,51 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sendEmail, sendOrderConfirmationEmail } from './email.js';
+import { buildOrderTrackingLinks, getMailTransporter } from './email.js';
 
-test('sends email through Resend API when configured', async () => {
-  process.env.RESEND_API_KEY = 'test-resend-key';
-  process.env.EMAIL_FROM = 'Store <verified@example.com>';
-  const originalFetch = globalThis.fetch;
-  let request;
-  globalThis.fetch = async (url, options) => {
-    request = { url, options };
-    return { ok: true, json: async () => ({ id: 'email_test_123' }) };
-  };
-  try {
-    const result = await sendEmail({ to: 'buyer@example.com', subject: 'Order update', html: '<p>Sent</p>' });
-    assert.deepEqual(result, { sent: true, messageId: 'email_test_123' });
-    assert.equal(request.url, 'https://api.resend.com/emails');
-    assert.equal(request.options.headers.Authorization, 'Bearer test-resend-key');
-    assert.deepEqual(JSON.parse(request.options.body).to, ['buyer@example.com']);
-  } finally {
-    globalThis.fetch = originalFetch;
-    delete process.env.RESEND_API_KEY;
-    delete process.env.EMAIL_FROM;
-  }
+test('configures Gmail SMTP with the supplied account and app password', () => {
+  process.env.SMTP_HOST = 'smtp.gmail.com';
+  process.env.SMTP_PORT = '587';
+  process.env.SMTP_USER = 'store@example.com';
+  process.env.SMTP_PASS = 'app-password';
+  process.env.EMAIL_FROM = '';
+  const { transporter, defaultFrom } = getMailTransporter();
+  assert.ok(transporter);
+  assert.equal(defaultFrom, 'SASTA BAZAAR <store@example.com>');
+  assert.equal(transporter.options.host, 'smtp.gmail.com');
+  assert.equal(transporter.options.port, 587);
+  assert.equal(transporter.options.auth.user, 'store@example.com');
+  assert.equal(transporter.options.auth.pass, 'app-password');
+  delete process.env.SMTP_HOST;
+  delete process.env.SMTP_PORT;
+  delete process.env.SMTP_USER;
+  delete process.env.SMTP_PASS;
+  delete process.env.EMAIL_FROM;
 });
 
-test('order confirmation links use the tracking token without exposing email in URLs', async () => {
-  process.env.RESEND_API_KEY = 'test-resend-key';
-  process.env.EMAIL_FROM = 'Store <verified@example.com>';
-  process.env.NEXT_PUBLIC_SITE_URL = 'https://store.example';
-  const originalFetch = globalThis.fetch;
-  let body;
-  globalThis.fetch = async (_url, options) => {
-    body = JSON.parse(options.body);
-    return { ok: true, json: async () => ({ id: 'email_test_tracking' }) };
-  };
-  try {
-    await sendOrderConfirmationEmail({
-      orderRef: 'SB-ABCD', customerName: 'Buyer', customerEmail: 'buyer@example.com',
-      total: 20, trackingToken: 'x'.repeat(43)
-    });
-    assert.match(body.html, /\/track-order\?id=SB-ABCD&amp;token=/);
-    assert.match(body.html, /\/invoice\?token=/);
-    assert.doesNotMatch(body.html, /(?:track-order|invoice)\?[^" ]*email=/);
-  } finally {
-    globalThis.fetch = originalFetch;
-    delete process.env.RESEND_API_KEY;
-    delete process.env.EMAIL_FROM;
-    delete process.env.NEXT_PUBLIC_SITE_URL;
-  }
+test('order confirmation links use tracking tokens without exposing emails in URLs', () => {
+  const links = buildOrderTrackingLinks('SB-ABCD', 'x'.repeat(43), 'https://store.example/');
+  assert.match(links.tracking, /^https:\/\/store\.example\/track-order\?id=SB-ABCD&token=/);
+  assert.match(links.invoice, /^https:\/\/store\.example\/api\/orders\/SB-ABCD\/invoice\?token=/);
+  assert.doesNotMatch(`${links.tracking} ${links.invoice}`, /email=/);
 });

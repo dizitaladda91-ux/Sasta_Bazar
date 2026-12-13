@@ -16,7 +16,7 @@ function getSiteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'https://sasta-bazar-xi.vercel.app').replace(/\/+$/, '');
 }
 
-function getMailTransporter() {
+export function getMailTransporter() {
   const smtpHost = String(process.env.SMTP_HOST || '').trim();
   const smtpUser = String(process.env.SMTP_USER || '').trim();
   const smtpPass = String(process.env.SMTP_PASS || '').trim();
@@ -39,36 +39,20 @@ function getMailTransporter() {
   return { transporter: null, defaultFrom: 'SASTA BAZAAR <orders@sastabazaarclothing.com>' };
 }
 
-export async function sendEmail({ to, subject, html }) {
-  const resendApiKey = String(process.env.RESEND_API_KEY || '').trim();
-  if (resendApiKey && to) {
-    try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM || 'SASTA BAZAAR <orders@sastabazaarclothing.com>',
-          to: Array.isArray(to) ? to : [to],
-          subject,
-          html
-        }),
-        signal: AbortSignal.timeout(8000)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || `Resend returned HTTP ${response.status}`);
-      return { sent: true, messageId: result.id };
-    } catch (error) {
-      console.error('[email:error] Resend delivery failed:', error.message);
-      return { sent: false, error: error.message };
-    }
-  }
-  const { transporter, defaultFrom } = getMailTransporter();
+export function buildOrderTrackingLinks(orderRef, trackingToken, siteUrl = getSiteUrl()) {
+  const tokenQuery = `token=${encodeURIComponent(trackingToken || '')}`;
+  return {
+    tracking: `${siteUrl.replace(/\/+$/, '')}/track-order?id=${encodeURIComponent(orderRef)}&${tokenQuery}`,
+    invoice: `${siteUrl.replace(/\/+$/, '')}/api/orders/${encodeURIComponent(orderRef)}/invoice?${tokenQuery}`
+  };
+}
+
+export async function sendEmail({ to, subject, html, mailTransporter }) {
+  const { transporter: configuredTransporter, defaultFrom } = getMailTransporter();
+  const transporter = mailTransporter || configuredTransporter;
   const from = process.env.EMAIL_FROM || defaultFrom;
   if (!transporter || !to) {
-    console.info(`[email:skipped] to=${to || 'none'} subject="${subject}" (configure RESEND_API_KEY or SMTP settings to enable email)`);
+    console.info(`[email:skipped] to=${to || 'none'} subject="${subject}" (configure Gmail SMTP or another SMTP provider to enable email)`);
     return { sent: false, skipped: true };
   }
 
@@ -87,10 +71,7 @@ export async function sendEmail({ to, subject, html }) {
 }
 
 export async function sendOrderConfirmationEmail({ orderRef, customerName, customerEmail, total, paymentMethod = 'Stripe', trackingToken }) {
-  const siteUrl = getSiteUrl();
-  const tokenQuery = `token=${encodeURIComponent(trackingToken || '')}`;
-  const trackUrl = `${siteUrl}/track-order?id=${encodeURIComponent(orderRef)}&${tokenQuery}`;
-  const invoiceUrl = `${siteUrl}/api/orders/${encodeURIComponent(orderRef)}/invoice?${tokenQuery}`;
+  const { tracking: trackUrl, invoice: invoiceUrl } = buildOrderTrackingLinks(orderRef, trackingToken);
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
       <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR - Everyday Luxury</p>
@@ -122,7 +103,7 @@ export async function sendAdminNewOrderAlert({ orderRef, customerName, customerE
 }
 
 export async function sendOrderDispatchedEmail({ orderRef, customerName, customerEmail, orderStatus, trackingNumber, courier, trackingToken }) {
-  const trackUrl = `${getSiteUrl()}/track-order?id=${encodeURIComponent(orderRef)}&token=${encodeURIComponent(trackingToken || '')}`;
+  const { tracking: trackUrl } = buildOrderTrackingLinks(orderRef, trackingToken);
   return sendEmail({
     to: customerEmail,
     subject: `Order ${orderStatus}: ${orderRef} — SASTA BAZAAR`,

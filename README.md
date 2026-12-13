@@ -129,8 +129,10 @@ Copy the CLI's `whsec_...` signing secret into `STRIPE_WEBHOOK_SECRET` and resta
 the app. Use Stripe's test publishable and secret keys, then complete a checkout
 with a Stripe test card such as `4242 4242 4242 4242`.
 
-Configure `RESEND_API_KEY` and a verified `EMAIL_FROM` domain for production
-email. Publish the provider's SPF and DKIM DNS records before sending live mail.
+Configure Gmail SMTP with `SMTP_HOST=smtp.gmail.com`, port `587`, the mailbox
+address in `SMTP_USER`, and a Gmail App Password in `SMTP_PASS`. The Google
+account must have 2-Step Verification enabled. Set `EMAIL_FROM` to that verified
+mailbox address. For a custom sender domain, configure its SPF and DKIM records.
 
 For production, add a webhook endpoint in the Stripe Dashboard at
 `https://<your-vercel-domain>/api/webhooks/stripe`. Subscribe to

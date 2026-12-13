@@ -13,7 +13,6 @@ const productionSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   REDIS_URL: z.string().optional(),
-  RESEND_API_KEY: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional()
@@ -28,8 +27,8 @@ const productionSchema = z.object({
   if (Boolean(env.UPSTASH_REDIS_REST_URL) !== Boolean(env.UPSTASH_REDIS_REST_TOKEN)) {
     ctx.addIssue({ code: 'custom', path: ['UPSTASH_REDIS_REST_TOKEN'], message: 'Set both Upstash REST URL and token.' });
   }
-  if (!env.RESEND_API_KEY && !(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS)) {
-    ctx.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'Configure Resend or a complete SMTP provider.' });
+  if (!(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS)) {
+    ctx.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'Configure a complete SMTP provider.' });
   }
   const origins = env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean);
   if (!origins.length || origins.some((origin) => {

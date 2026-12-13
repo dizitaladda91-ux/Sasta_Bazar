@@ -13,14 +13,16 @@ const validEnv = {
   CRON_SECRET: 'b'.repeat(40),
   UPSTASH_REDIS_REST_URL: 'https://redis.example',
   UPSTASH_REDIS_REST_TOKEN: 'redis-private',
-  RESEND_API_KEY: 're_private'
+  SMTP_HOST: 'smtp.gmail.com',
+  SMTP_USER: 'store@example.com',
+  SMTP_PASS: 'app-password'
 };
 
 test('accepts valid production environment without returning secrets in errors', () => {
   assert.equal(validateProductionEnvironment(validEnv).DATABASE_URL, validEnv.DATABASE_URL);
   assert.throws(() => validateProductionEnvironment({ ...validEnv, JWT_SECRET: 'x' }), (error) => {
     assert.match(error.message, /JWT_SECRET/);
-    assert.doesNotMatch(error.message, /redis-private|re_private|postgresql/);
+    assert.doesNotMatch(error.message, /redis-private|app-password|postgresql/);
     return true;
   });
 });
@@ -30,7 +32,6 @@ test('requires a complete Redis and email provider configuration', () => {
     ...validEnv,
     UPSTASH_REDIS_REST_TOKEN: '',
     REDIS_URL: '',
-    RESEND_API_KEY: '',
     SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: ''
-  }), /UPSTASH_REDIS_REST_URL|RESEND_API_KEY/);
+  }), /UPSTASH_REDIS_REST_URL|SMTP_HOST/);
 });

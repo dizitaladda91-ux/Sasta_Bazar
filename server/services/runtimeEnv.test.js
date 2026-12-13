@@ -36,6 +36,17 @@ test('trims copied whitespace around production environment values', () => {
   assert.equal(parsed.STRIPE_SECRET_KEY, validEnv.STRIPE_SECRET_KEY);
 });
 
+test('reports whether Stripe secret is missing or has an invalid format without exposing it', () => {
+  assert.throws(() => validateProductionEnvironment({ ...validEnv, STRIPE_SECRET_KEY: '' }),
+    /STRIPE_SECRET_KEY \(missing\)/);
+  assert.throws(() => validateProductionEnvironment({ ...validEnv, STRIPE_SECRET_KEY: 'pk_live_do_not_log_this' }),
+    (error) => {
+      assert.match(error.message, /STRIPE_SECRET_KEY \(invalid format/);
+      assert.doesNotMatch(error.message, /do_not_log_this/);
+      return true;
+    });
+});
+
 test('requires a complete Redis and email provider configuration', () => {
   assert.throws(() => validateProductionEnvironment({
     ...validEnv,

@@ -46,7 +46,16 @@ export function validateProductionEnvironment(env = process.env) {
   }
   const parsed = productionSchema.safeParse(normalizedEnv);
   if (!parsed.success) {
-    const missingOrInvalid = [...new Set(parsed.error.issues.map((issue) => issue.path[0]).filter(Boolean))];
+    const missingOrInvalid = [...new Set(parsed.error.issues.map((issue) => {
+      const name = issue.path[0];
+      if (!name) return null;
+      if (name === 'STRIPE_SECRET_KEY') {
+        return normalizedEnv.STRIPE_SECRET_KEY
+          ? 'STRIPE_SECRET_KEY (invalid format; expected sk_test_... or sk_live_...)'
+          : 'STRIPE_SECRET_KEY (missing)';
+      }
+      return name;
+    }).filter(Boolean))];
     throw new Error(`Production environment is incomplete or invalid: ${missingOrInvalid.join(', ')}`);
   }
   return parsed.data;

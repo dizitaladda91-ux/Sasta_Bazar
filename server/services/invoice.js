@@ -9,10 +9,10 @@ function escapeHtml(value) {
 
 export function renderOrderInvoiceHtml(order) {
   const currency = order.currency || '£';
-  const taxRate = Number(process.env.STORE_TAX_RATE ?? 5); // 5% GST/VAT inclusive breakdown
-  const gstin = String(process.env.STORE_GSTIN || '').trim();
+  const taxRate = Math.max(0, Number(process.env.STORE_VAT_RATE ?? 0));
+  const vatNumber = String(process.env.STORE_VAT_NUMBER || '').trim();
   const sellerName = process.env.STORE_LEGAL_NAME || 'SASTA BAZAAR - Everyday Luxury';
-  const sellerAddress = process.env.STORE_ADDRESS || 'London Ethnic Fashion Hub, United Kingdom';
+  const sellerAddress = process.env.STORE_SELLER_ADDRESS || process.env.STORE_ADDRESS || '';
 
   const invoiceNumber = `INV-${order.orderId}`;
   const orderDate = order.createdAt
@@ -55,7 +55,7 @@ export function renderOrderInvoiceHtml(order) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tax Invoice ${escapeHtml(invoiceNumber)} | SASTA BAZAAR</title>
+  <title>${vatNumber ? 'VAT Invoice' : 'Invoice'} ${escapeHtml(invoiceNumber)} | SASTA BAZAAR</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 24px; font-family: Arial, Helvetica, sans-serif; color: #1F1F1F; background: #FFFDF5; }
@@ -98,13 +98,13 @@ export function renderOrderInvoiceHtml(order) {
   <div class="sheet">
     <div class="header">
       <div>
-        <div class="tag">Tax Invoice / Bill of Supply</div>
+        <div class="tag">${vatNumber ? 'VAT Invoice' : 'Invoice'}</div>
         <div class="brand">${escapeHtml(sellerName)}</div>
         <p style="margin:4px 0 0;font-size:12px;color:#555555;">${escapeHtml(sellerAddress)}</p>
-        ${gstin ? `<p style="margin:2px 0 0;font-size:12px;color:#555555;">GSTIN / Tax ID: <strong>${escapeHtml(gstin)}</strong></p>` : ''}
+        ${vatNumber ? `<p style="margin:2px 0 0;font-size:12px;color:#555555;">VAT Number: <strong>${escapeHtml(vatNumber)}</strong></p>` : ''}
       </div>
       <div class="inv-title">
-        <h1>Tax Invoice</h1>
+        <h1>${vatNumber ? 'VAT Invoice' : 'Invoice'}</h1>
         <p>Invoice No: <strong>${escapeHtml(invoiceNumber)}</strong></p>
         <p>Order ID: <strong>${escapeHtml(order.orderId)}</strong></p>
         <p>Order Date: <strong>${escapeHtml(orderDate)}</strong></p>
@@ -138,7 +138,7 @@ export function renderOrderInvoiceHtml(order) {
           <th class="num">Qty</th>
           <th class="num">Unit Price</th>
           <th class="num">Taxable Value</th>
-          <th class="num">GST / Tax</th>
+          <th class="num">VAT</th>
           <th class="num">Total</th>
         </tr>
       </thead>
@@ -154,7 +154,7 @@ export function renderOrderInvoiceHtml(order) {
           <td class="num">${escapeHtml(currency)}${totalTaxable.toFixed(2)}</td>
         </tr>
         <tr>
-          <td>Included GST / Tax (${taxRate}%)</td>
+          <td>Included VAT (${taxRate}%)</td>
           <td class="num">${escapeHtml(currency)}${totalTax.toFixed(2)}</td>
         </tr>
         <tr>

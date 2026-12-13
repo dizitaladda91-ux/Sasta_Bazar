@@ -189,7 +189,7 @@ export const MEGA_MENU_CATEGORIES = [
     image: '/hero-collection-1.png',
     badge: null,
     group: 'SHOP BY STYLE',
-    featuredTitle: 'Festive Edit — Up to 50% Off',
+    featuredTitle: 'Festive Edit',
     featuredSubtitle: 'Explore every handcrafted suit, lehenga, and ethnic essential.'
   },
   {

@@ -38,9 +38,9 @@ try {
       ['home_copy', {
         announcement: 'Elegance Crafted for Your Most Beautiful Moments',
         hero: {
-          eyebrow: 'SPECIAL OFFERS • UP TO 50% OFF',
+          eyebrow: 'Festive Collection',
           title: 'Everyday Luxury Ethnic Fashion',
-          description: 'Enjoy up to 50% off with our best price guarantee. Discover timeless suits, festive lehengas, breathable cotton kurtas, and double-stitched jersey hijabs tailored for graceful comfort.',
+          description: 'Discover timeless suits, festive lehengas, breathable cotton kurtas, and double-stitched jersey hijabs tailored for graceful comfort.',
           primaryCta: 'Shop Now',
           secondaryCta: 'Explore Suits'
         },

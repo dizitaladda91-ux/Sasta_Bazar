@@ -288,7 +288,7 @@ export default function CartPage() {
                 rel="noopener noreferrer"
                 className="w-full border border-sasta-navy bg-white hover:bg-sasta-yellow-light text-sasta-navy text-xs font-bold uppercase tracking-wider py-3 rounded-md shadow-xs transition-colors"
               >
-                Download / Print Tax Invoice (GST Bill)
+                Download / Print Invoice
               </a>
               <Link
                 to={`/track-order?id=${encodeURIComponent(confirmedOrder.orderId)}&email=${encodeURIComponent(confirmedOrder.customer?.email || '')}`}

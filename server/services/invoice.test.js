@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderOrderInvoiceHtml } from './invoice.js';
 
-test('renderOrderInvoiceHtml generates an invoice for paid card orders', () => {
+test('renderOrderInvoiceHtml generates a UK invoice for paid card orders without VAT registration', () => {
   const html = renderOrderInvoiceHtml({
     orderId: 'SB-TEST123',
     createdAt: '2026-11-26T10:00:00.000Z',
@@ -29,10 +29,12 @@ test('renderOrderInvoiceHtml generates an invoice for paid card orders', () => {
   });
 
   assert.ok(html.includes('INV-SB-TEST123'));
-  assert.ok(html.includes('Tax Invoice'));
+  assert.ok(html.includes('<h1>Invoice</h1>'));
   assert.ok(html.includes('Stripe'));
   assert.ok(html.includes('Silk Lehenga'));
   assert.ok(html.includes('£45.00'));
   assert.ok(!html.includes('<script>'));
-  assert.ok(!html.includes('27AABCS1429B1Z5'));
+  assert.ok(!html.includes('GST'));
+  assert.ok(!html.includes('VAT Number:'));
+  assert.ok(html.includes('Included VAT (0%)'));
 });

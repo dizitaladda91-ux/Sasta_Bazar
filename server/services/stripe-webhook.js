@@ -2,6 +2,7 @@ import { inTransaction } from '../db.js';
 import { restoreOrderReservation } from './orders.js';
 import { sendAdminNewOrderAlert, sendOrderConfirmationEmail } from './email.js';
 import { cartStore, getCartKey } from './cartStore.js';
+import { shouldMarkCheckoutSessionPaid } from './stripeWebhookRules.js';
 
 export async function processStripeEvent(event) {
   let confirmedOrderForEmail = null;
@@ -15,7 +16,7 @@ export async function processStripeEvent(event) {
     if (!recorded.rowCount) return false;
 
     const object = event.data.object;
-    if (event.type === 'checkout.session.completed') {
+    if (event.type === 'checkout.session.completed' && shouldMarkCheckoutSessionPaid(object)) {
       const orderRef = object.metadata?.order_ref;
       const paymentIntentId = typeof object.payment_intent === 'string'
         ? object.payment_intent
@@ -55,7 +56,26 @@ export async function processStripeEvent(event) {
           confirmedOrderForEmail = order.rows[0];
         }
       }
-    } else if (event.type === 'checkout.session.expired') {
+    } else if (event.type === 'checkout.session.async_payment_succeeded') {
+      const orderRef = object.metadata?.order_ref;
+      const paymentIntentId = typeof object.payment_intent === 'string'
+        ? object.payment_intent
+        : object.payment_intent?.id || null;
+      if (orderRef) {
+        const order = await client.query(
+          `UPDATE orders
+           SET payment_status='Paid', order_status='Processing', paid_at=NOW(),
+               stripe_payment_intent_id=COALESCE($2, stripe_payment_intent_id)
+           WHERE order_ref=$1 AND payment_status='Pending'
+           RETURNING user_id, coupon_id, order_ref, customer_name, customer_email, total, payment_method`,
+          [orderRef, paymentIntentId]
+        );
+        if (order.rows[0]?.coupon_id != null) {
+          await client.query('UPDATE coupons SET redemption_count=redemption_count+1 WHERE id=$1', [order.rows[0].coupon_id]);
+        }
+        if (order.rows[0]) confirmedOrderForEmail = order.rows[0];
+      }
+    } else if (['checkout.session.expired', 'checkout.session.async_payment_failed'].includes(event.type)) {
       const orderRef = object.metadata?.order_ref;
       if (orderRef) {
         const order = await client.query(

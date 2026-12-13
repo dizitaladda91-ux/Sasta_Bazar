@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
+import { safeJsonLdStringify } from '../lib/blog-seo.js';
 
 const Storefront = dynamic(() => import('../src/App.jsx'), {
   ssr: false,
@@ -154,7 +155,7 @@ export default function StorefrontPage({ seo }) {
             <script
               key={idx}
               type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+              dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(schema) }}
             />
           ))}
         </Head>

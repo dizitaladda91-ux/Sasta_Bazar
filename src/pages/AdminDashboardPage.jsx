@@ -386,7 +386,7 @@ export default function AdminDashboardPage() {
       : `Refund £${amount.toFixed(2)} for order ${orderId}?`;
     if (!window.confirm(confirmation)) return;
     try {
-      await api.refundOrder(orderId, amount === undefined ? {} : { amount });
+      await api.refundOrder(orderId, { requestId: crypto.randomUUID(), ...(amount === undefined ? {} : { amount }) });
       showToast(`Refund initiated for ${orderId}`);
       await fetchAdminData();
     } catch (error) {
@@ -725,7 +725,7 @@ export default function AdminDashboardPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 border border-sasta-border bg-sasta-yellow-cream hover:bg-sasta-yellow-light text-sasta-heading text-[10px] font-bold px-2 py-1 rounded"
-                            title="Print / Download Tax Invoice"
+                            title="Print / Download Invoice"
                           >
                             <FileText className="w-3 h-3" />
                             <span>Invoice</span>

@@ -126,6 +126,8 @@ with a Stripe test card such as `4242 4242 4242 4242`.
 
 For production, add a webhook endpoint in the Stripe Dashboard at
 `https://<your-vercel-domain>/api/webhooks/stripe`. Subscribe to
+`checkout.session.completed`, `checkout.session.expired`,
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
 `payment_intent.succeeded`, `payment_intent.payment_failed`,
 `payment_intent.canceled`, and `charge.refunded`. Copy the endpoint's signing
 secret into the Vercel `STRIPE_WEBHOOK_SECRET` environment variable and redeploy.

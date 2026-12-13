@@ -25,11 +25,8 @@ export async function restoreStock(client, orderId) {
   );
   const productIds = new Set();
   for (const item of items.rows) {
-    if (item.variant_id) {
-      await client.query('UPDATE variants SET stock = stock + $2 WHERE id = $1', [item.variant_id, item.quantity]);
-    } else {
-      throw new Error(`Cannot restore order ${orderId}: a reserved product variant is missing.`);
-    }
+    if (!item.variant_id) continue;
+    await client.query('UPDATE variants SET stock = stock + $2 WHERE id = $1', [item.variant_id, item.quantity]);
     productIds.add(String(item.product_id));
   }
   for (const productId of productIds) await syncProductStock(client, productId);
@@ -54,8 +51,10 @@ export async function releaseStaleOrders({ olderThanMinutes = 30 } = {}) {
   );
   let stripe;
   let released = 0;
+  let failed = 0;
 
   for (const candidate of rows) {
+    try {
     if (candidate.stripe_payment_intent_id) {
       stripe ||= getStripe();
       const intent = await stripe.paymentIntents.retrieve(candidate.stripe_payment_intent_id);
@@ -94,7 +93,11 @@ export async function releaseStaleOrders({ olderThanMinutes = 30 } = {}) {
       return restoreStock(client, candidate.id);
     });
     if (restored) released += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`[orders:release-stale] Failed order ${candidate.order_ref}: ${error.message}`);
+    }
   }
 
-  return { released };
+  return { released, failed };
 }

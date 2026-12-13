@@ -169,6 +169,7 @@ export const orderIdParams = z.object({ orderId: z.string().trim().min(1).max(10
 export const productIdParams = z.object({ id: z.string().trim().min(1).max(100) }).strict();
 
 export const refundBody = z.object({
+  requestId: z.string().trim().min(16).max(100).regex(/^[a-zA-Z0-9_-]+$/),
   amount: z.number().positive().multipleOf(0.01).optional(),
   reason: z.enum(['requested_by_customer', 'duplicate', 'fraudulent']).optional()
 }).strict();

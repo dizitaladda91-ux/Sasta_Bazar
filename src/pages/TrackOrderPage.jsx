@@ -147,7 +147,7 @@ export default function TrackOrderPage() {
                   rel="noopener noreferrer"
                   className="mt-2 inline-block rounded-full border border-sasta-border bg-white px-3.5 py-1.5 text-[11px] font-bold text-sasta-navy hover:bg-sasta-yellow-light"
                 >
-                  Download / Print Tax Invoice
+                  Download / Print Invoice
                 </a>
               </div>
             </div>

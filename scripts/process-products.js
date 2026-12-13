@@ -109,12 +109,6 @@ const cleanedProducts = raw.products.map((p, index) => {
   const firstVariant = p.variants && p.variants[0] ? p.variants[0] : {};
   const price = parseFloat(firstVariant.price || '9.99');
   let compareAt = firstVariant.compare_at_price ? parseFloat(firstVariant.compare_at_price) : null;
-  
-  if (!compareAt && price > 0) {
-    if (price === 9.99) compareAt = 19.99;
-    else if (price === 2.99) compareAt = 5.99;
-    else compareAt = Math.round(price * 1.5 * 100) / 100;
-  }
 
   const discount = compareAt && compareAt > price
     ? Math.round(((compareAt - price) / compareAt) * 100)

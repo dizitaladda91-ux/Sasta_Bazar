@@ -247,7 +247,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeleteProduct = async (id) => {
-    if (!window.confirm('Remove this product from the live store? You can restore it later from the product list.')) return;
+    if (!window.confirm('Permanently delete this product and its variants? Existing order history will be kept.')) return;
     setDeletingProductId(id);
     try {
       await api.deleteProduct(id);

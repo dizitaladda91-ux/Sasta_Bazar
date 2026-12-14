@@ -2000,38 +2000,31 @@ app.post('/api/admin/orders/:orderId/refund',
 }));
 
 app.delete('/api/admin/products/:id', route(async (req, res) => {
-  let result = await query(
-    'UPDATE products SET is_active=FALSE,updated_at=NOW() WHERE (external_id=$1 OR id::text=$1) AND is_active=TRUE RETURNING id,handle,title',
+  const externalMatch = await query(
+    'SELECT id,handle,title FROM products WHERE external_id=$1 LIMIT 1',
     [req.params.id]
   );
-  if (!result.rowCount) {
-    const existing = await query(
-      'SELECT id,is_active FROM products WHERE external_id=$1 OR id::text=$1 LIMIT 1',
-      [req.params.id]
-    );
-    if (!existing.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
-    if (existing.rows[0].is_active) {
-      // A concurrent delete may have changed the row between the UPDATE and lookup.
-      result = await query(
-        'UPDATE products SET is_active=FALSE,updated_at=NOW() WHERE id=$1 AND is_active=TRUE RETURNING id,handle,title',
-        [existing.rows[0].id]
-      );
-    }
-    if (!result.rowCount) {
-      await invalidateCatalogCache();
-      return res.json({ success: true, message: 'Product was already removed from the live store.' });
-    }
-  }
+  const existing = externalMatch.rows[0] || (await query(
+    'SELECT id,handle,title FROM products WHERE id::text=$1 LIMIT 1',
+    [req.params.id]
+  )).rows[0];
+  if (!existing) return res.status(404).json({ success: false, message: 'Product not found' });
+
+  const result = await query(
+    'DELETE FROM products WHERE id=$1 RETURNING id,handle,title',
+    [existing.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
   await invalidateCatalogCache();
   await recordAdminAudit({
     adminId: req.user?.id,
-    action: 'product.visibility_changed',
+    action: 'product.deleted',
     targetType: 'product',
     targetId: result.rows[0].id,
-    details: { handle: result.rows[0].handle, title: result.rows[0].title, from: true, to: false, source: 'product_remove' },
+    details: { handle: result.rows[0].handle, title: result.rows[0].title, source: 'admin_product_delete' },
     ip: req.ip
   });
-  res.json({ success: true, message: 'Product deleted successfully' });
+  res.json({ success: true, message: 'Product permanently deleted.' });
 }));
 
 app.post('/api/admin/cache/clear', async (_req, res) => {

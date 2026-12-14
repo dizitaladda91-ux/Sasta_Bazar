@@ -524,13 +524,13 @@ export default function BlogAdminClient() {
   };
 
   const handleDeleteProduct = async (product) => {
-    if (!window.confirm(`Remove “${product.title}” from the live store? You can restore it later by editing it and turning Active on.`)) return;
+    if (!window.confirm(`Permanently delete “${product.title}” and its variants? Existing order history will be kept.`)) return;
     try {
       await apiJson(`/api/admin/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
       window.dispatchEvent(new Event('sb:catalog-changed'));
       try { window.localStorage.setItem('sb:catalog-updated', String(Date.now())); } catch {}
       await loadDashboard();
-      notify('Product removed from the live store.');
+      notify('Product permanently deleted.');
     } catch (err) {
       notify(err.message);
     }

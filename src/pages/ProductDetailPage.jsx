@@ -164,7 +164,7 @@ export default function ProductDetailPage() {
                     <img
                       src={img}
                       alt={`${product.title} view ${idx + 1}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain bg-white"
                     />
                   </button>
                 ))}
@@ -172,11 +172,11 @@ export default function ProductDetailPage() {
             )}
 
             {/* Main Image Frame */}
-            <div className="relative flex-1 aspect-[2/3] max-h-[640px] rounded-lg overflow-hidden border border-sasta-border bg-neutral-100 shadow-xs">
+            <div className="relative flex-1 aspect-[3/4] max-h-[680px] rounded-none overflow-hidden border border-sasta-border bg-white shadow-xs flex items-center justify-center">
               <img
                 src={imagesList[selectedImage] || product.primaryImage}
                 alt={product.title}
-                className="w-full h-full object-cover transition-all duration-300"
+                className="w-full h-full object-contain transition-all duration-300"
               />
 
               {/* Discount Badge */}

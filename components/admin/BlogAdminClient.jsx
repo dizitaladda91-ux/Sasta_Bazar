@@ -692,6 +692,12 @@ export default function BlogAdminClient() {
             >
               <Package className="h-3.5 w-3.5" /> Store Products
             </button>
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 rounded-full border border-sasta-gold bg-sasta-yellow-cream px-3.5 py-2 text-xs font-bold text-sasta-heading hover:bg-sasta-gold"
+            >
+              Orders &amp; Store Admin
+            </Link>
             <Link href="/sitemap.xml" target="_blank" className="inline-flex items-center gap-1 rounded-full border border-sasta-border px-3.5 py-2 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-light">
               <Globe className="h-3.5 w-3.5" /> sitemap.xml
             </Link>

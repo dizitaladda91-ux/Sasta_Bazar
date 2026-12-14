@@ -721,7 +721,7 @@ export default function AdminDashboardPage() {
                       <td className="py-3 px-4 font-bold text-sasta-heading">
                         £{o.total?.toFixed(2)}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 space-y-1.5">
                         <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                           o.orderStatus === 'Delivered'
                             ? 'bg-emerald-100 text-emerald-800'
@@ -733,6 +733,40 @@ export default function AdminDashboardPage() {
                         }`}>
                           {o.orderStatus}
                         </span>
+                        {!['Delivered', 'Cancelled'].includes(o.orderStatus) && (
+                          <select
+                            aria-label={`Update status for ${o.orderId}`}
+                            value={o.orderStatus}
+                            onChange={(e) => {
+                              const nextStatus = e.target.value;
+                              if (nextStatus === o.orderStatus) return;
+                              if (nextStatus === 'Dispatched') {
+                                setDispatchModal({
+                                  orderId: o.orderId,
+                                  courier: o.courier || 'Royal Mail Tracked 48',
+                                  trackingNumber: o.trackingNumber || ''
+                                });
+                              } else if (nextStatus === 'Cancelled') {
+                                handleCancelOrder(o.orderId);
+                              } else {
+                                handleUpdateStatus(o.orderId, nextStatus);
+                              }
+                            }}
+                            className="block w-full min-w-[125px] text-[11px] font-semibold border border-sasta-border rounded px-2 py-1 bg-white text-sasta-heading focus:border-sasta-gold outline-none"
+                          >
+                            <option value={o.orderStatus}>{o.orderStatus}</option>
+                            {o.orderStatus === 'Awaiting Payment' && (
+                              <option value="Processing">Mark Processing</option>
+                            )}
+                            {o.orderStatus === 'Processing' && (
+                              <option value="Dispatched">Mark Dispatched</option>
+                            )}
+                            {(o.orderStatus === 'Dispatched' || o.orderStatus === 'Shipped') && (
+                              <option value="Delivered">Mark Delivered</option>
+                            )}
+                            <option value="Cancelled">Cancel Order</option>
+                          </select>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-[11px]">
                         <div>{o.courier || 'Pending'}</div>

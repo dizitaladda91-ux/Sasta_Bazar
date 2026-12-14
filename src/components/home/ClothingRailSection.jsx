@@ -194,7 +194,7 @@ export default function ClothingRailSection() {
             onMouseMove={handleMouseMove}
             onMouseUp={stopDragging}
             onMouseLeave={stopDragging}
-            className={`flex items-start justify-start gap-0 overflow-x-auto px-[calc((100vw-14rem)/2)] sm:px-[calc((100vw-18rem)/2)] md:px-[calc((100vw-22rem)/2)] pb-8 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            className={`flex items-start justify-start lg:justify-center gap-0 overflow-x-auto px-6 sm:px-12 pb-10 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
@@ -203,7 +203,7 @@ export default function ClothingRailSection() {
               const imgSrc = boutiqueImages[index % boutiqueImages.length] || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
-              const tiltAngle = '0deg';
+              const tiltAngle = isActive ? '0deg' : index < activeIndex ? '26deg' : '-26deg';
 
               return (
                 <div
@@ -215,24 +215,24 @@ export default function ClothingRailSection() {
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
                   style={{
-                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.92})`,
+                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.9})`,
                     transformStyle: 'preserve-3d'
                   }}
                   className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
-                      ? 'w-56 sm:w-72 md:w-[22rem] z-20 mx-0 sm:mx-2'
-                      : 'w-28 sm:w-36 md:w-40 opacity-85 hover:opacity-100 z-10 -mx-1 sm:mx-0'
+                      ? 'w-52 sm:w-64 md:w-72 z-20 mx-1 sm:mx-3'
+                      : 'w-28 sm:w-36 md:w-40 opacity-85 hover:opacity-100 z-10 -mx-2 sm:-mx-1'
                   }`}
                 >
                   {/* Wooden Hanger attached to the rail */}
                   <WoodenHanger isActive={isActive} />
 
-                  {/* Frameless Hanging Dress (tucked under wooden hanger, no card box) */}
+                  {/* Frameless Hanging Dress (tucked under wooden hanger, no floating gap) */}
                   <div
-                    className={`relative block w-full -mt-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`relative block w-full -mt-7 sm:-mt-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
-                        ? 'h-[26rem] sm:h-[32rem] md:h-[34rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
-                        : 'h-44 sm:h-52 md:h-56 drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
+                        ? 'h-72 sm:h-80 md:h-[22rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
+                        : 'h-60 sm:h-68 md:h-72 drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
                     <Link
@@ -256,7 +256,7 @@ export default function ClothingRailSection() {
                           loading="lazy"
                           draggable={false}
                           className={`w-full h-full object-contain object-top mix-blend-multiply transition-transform duration-700 ${
-                            isActive ? 'scale-100' : 'scale-105'
+                            isActive ? 'scale-105' : 'scale-100'
                           }`}
                         />
                       </div>
@@ -264,7 +264,7 @@ export default function ClothingRailSection() {
                       {/* Physical Hang-Tag Badge */}
                       {tag && (
                         <span
-                          className={`absolute top-3 left-3 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 ${
+                          className={`absolute top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 whitespace-nowrap ${
                             tag.dark
                               ? 'bg-[#141923] text-white'
                               : 'bg-white text-[#141923] border border-neutral-300'

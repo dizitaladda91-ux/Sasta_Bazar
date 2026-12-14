@@ -527,6 +527,8 @@ export default function BlogAdminClient() {
     if (!window.confirm(`Remove “${product.title}” from the live store? You can restore it later by editing it and turning Active on.`)) return;
     try {
       await apiJson(`/api/admin/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
+      window.dispatchEvent(new Event('sb:catalog-changed'));
+      try { window.localStorage.setItem('sb:catalog-updated', String(Date.now())); } catch {}
       await loadDashboard();
       notify('Product removed from the live store.');
     } catch (err) {

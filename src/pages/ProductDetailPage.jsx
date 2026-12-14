@@ -31,12 +31,31 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     let active = true;
-    setProduct(null);
-    setProductError('');
-    api.getProduct(handle)
-      .then((value) => active && setProduct(value))
-      .catch((error) => active && setProductError(error.message));
-    return () => { active = false; };
+    const loadProduct = () => {
+      setProduct(null);
+      setProductError('');
+      api.getProduct(handle)
+        .then((value) => active && setProduct(value))
+        .catch((error) => active && setProductError(error.message));
+    };
+    const refreshCatalog = () => {
+      if (document.visibilityState === 'visible') loadProduct();
+    };
+    const handleStorage = (event) => {
+      if (event.key === 'sb:catalog-updated') refreshCatalog();
+    };
+    loadProduct();
+    window.addEventListener('sb:catalog-changed', refreshCatalog);
+    window.addEventListener('focus', refreshCatalog);
+    window.addEventListener('storage', handleStorage);
+    document.addEventListener('visibilitychange', refreshCatalog);
+    return () => {
+      active = false;
+      window.removeEventListener('sb:catalog-changed', refreshCatalog);
+      window.removeEventListener('focus', refreshCatalog);
+      window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', refreshCatalog);
+    };
   }, [handle]);
 
   const [selectedImage, setSelectedImage] = useState(0);

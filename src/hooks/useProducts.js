@@ -7,6 +7,7 @@ export function useProducts(params = {}) {
 
   useEffect(() => {
     let active = true;
+    let latestRequest = 0;
     const requestParams = JSON.parse(key);
     const enabled = requestParams.enabled !== false;
     delete requestParams.enabled;
@@ -14,11 +15,33 @@ export function useProducts(params = {}) {
       setState({ products: [], loading: false, error: '' });
       return () => { active = false; };
     }
-    setState((current) => ({ ...current, loading: true, error: '' }));
-    api.getProducts(requestParams)
-      .then((products) => active && setState({ products, loading: false, error: '' }))
-      .catch((error) => active && setState({ products: [], loading: false, error: error.message }));
-    return () => { active = false; };
+    const loadProducts = (showLoading = false) => {
+      const requestId = ++latestRequest;
+      if (showLoading) setState((current) => ({ ...current, loading: true, error: '' }));
+      api.getProducts(requestParams)
+        .then((products) => active && requestId === latestRequest && setState({ products, loading: false, error: '' }))
+        .catch((error) => active && requestId === latestRequest && setState((current) => ({
+          products: current.products, loading: false, error: error.message
+        })));
+    };
+    loadProducts(true);
+    const refreshCatalog = () => {
+      if (document.visibilityState === 'visible') loadProducts();
+    };
+    const handleStorage = (event) => {
+      if (event.key === 'sb:catalog-updated') refreshCatalog();
+    };
+    window.addEventListener('sb:catalog-changed', refreshCatalog);
+    window.addEventListener('focus', refreshCatalog);
+    window.addEventListener('storage', handleStorage);
+    document.addEventListener('visibilitychange', refreshCatalog);
+    return () => {
+      active = false;
+      window.removeEventListener('sb:catalog-changed', refreshCatalog);
+      window.removeEventListener('focus', refreshCatalog);
+      window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', refreshCatalog);
+    };
   }, [key]);
 
   return state;

@@ -31,6 +31,16 @@ async function request(path, options) {
 
 const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
+export function notifyCatalogChanged() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event('sb:catalog-changed'));
+  try {
+    window.localStorage.setItem('sb:catalog-updated', String(Date.now()));
+  } catch {
+    // Same-tab listeners still refresh if browser storage is unavailable.
+  }
+}
+
 export const api = {
   async getContent(key) {
     const content = (await request(`/storefront/content/${encodeURIComponent(key)}`)).content;
@@ -103,7 +113,11 @@ export const api = {
   async createProduct(payload) { return request('/admin/products', json('POST', payload)); },
   async updateProduct(id, payload) { return request(`/admin/products/${encodeURIComponent(id)}`, json('PUT', payload)); },
   async bulkUpdateProductStock(items) { return request('/admin/products/bulk-stock', json('POST', { items })); },
-  async deleteProduct(id) { return request(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
+  async deleteProduct(id) {
+    const result = await request(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    notifyCatalogChanged();
+    return result;
+  },
   async register(payload) { return request('/auth/register', json('POST', payload)); },
   async login(payload) { return request('/auth/login', json('POST', payload)); },
   async forgotPassword(email) { return request('/auth/forgot-password', json('POST', { email })); },

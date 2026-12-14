@@ -179,18 +179,46 @@ export default function BlogAdminClient() {
   };
 
   const uploadImageFile = async (file) => {
-    const dataBase64 = await new Promise((resolve, reject) => {
+    const normalizedMime = file.type === 'image/jpg' ? 'image/jpeg' : (file.type || 'image/jpeg');
+    let dataBase64 = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ''));
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
+    let mimeType = normalizedMime;
+
+    // Compress oversized images client-side so base64 stays well under Vercel's 4.5MB limit.
+    if (file.size > 2.4 * 1024 * 1024 && typeof document !== 'undefined') {
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = dataBase64;
+        });
+        const maxDim = 1800;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
+        canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          dataBase64 = canvas.toDataURL('image/jpeg', 0.86);
+          mimeType = 'image/jpeg';
+        }
+      } catch {
+        // Fall back to original file data URL if browser canvas conversion fails.
+      }
+    }
+
     const res = await apiJson('/api/admin/blog/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         filename: file.name,
-        mimeType: file.type || 'image/jpeg',
+        mimeType,
         dataBase64
       })
     });
@@ -1599,11 +1627,10 @@ export default function BlogAdminClient() {
                         onClick={() => {
                           const url = (editingProduct.newImageUrl || '').trim();
                           if (!url) return;
-                          setEditingProduct((p) => ({
-                            ...p,
-                            images: [...(p.images || []), url],
-                            newImageUrl: ''
-                          }));
+                          setEditingProduct((p) => {
+                            const cleaned = (p.images || []).filter((u) => u && u !== '/product-placeholder.svg');
+                            return { ...p, images: [...cleaned, url], newImageUrl: '' };
+                          });
                         }}
                         className="rounded-lg border border-sasta-border bg-white px-3 py-2 text-xs font-semibold hover:bg-sasta-yellow-cream"
                       >
@@ -1621,7 +1648,10 @@ export default function BlogAdminClient() {
                             if (!file) return;
                             try {
                               const url = await uploadImageFile(file);
-                              setEditingProduct((p) => ({ ...p, images: [...(p.images || []), url] }));
+                              setEditingProduct((p) => {
+                                const cleaned = (p.images || []).filter((u) => u && u !== '/product-placeholder.svg');
+                                return { ...p, images: [...cleaned, url] };
+                              });
                               notify('Product image uploaded!');
                             } catch (err) {
                               notify(err.message);

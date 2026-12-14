@@ -91,6 +91,7 @@ export default function AdminDashboardPage() {
     description: ''
   });
   const [showAddModal, setShowAddModal] = useState(false);
+  const [uploadingProductImage, setUploadingProductImage] = useState(false);
 
   useEffect(() => {
     document.title = 'Store Admin Dashboard | SASTA BAZAAR';
@@ -1748,13 +1749,62 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1">Product image URL</label>
-                  <input
-                    type="url"
-                    value={newProduct.images}
-                    onChange={(e) => setNewProduct({ ...newProduct, images: e.target.value })}
-                    className="w-full border border-sasta-border rounded p-2 font-mono text-[11px]"
-                  />
+                  <label className="block font-semibold mb-1">Product Image *</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={newProduct.images}
+                      onChange={(e) => setNewProduct({ ...newProduct, images: e.target.value })}
+                      placeholder="Paste image URL or upload photo"
+                      className="flex-1 min-w-[180px] border border-sasta-border rounded p-2 font-mono text-[11px]"
+                    />
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 rounded bg-sasta-yellow-cream hover:bg-sasta-yellow-light border border-sasta-border px-3 py-2 text-xs font-semibold text-sasta-heading">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingProductImage ? 'Uploading...' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        className="hidden"
+                        disabled={uploadingProductImage}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setUploadingProductImage(true);
+                          try {
+                            const dataBase64 = await new Promise((resolve, reject) => {
+                              const reader = new FileReader();
+                              reader.onload = () => resolve(String(reader.result || ''));
+                              reader.onerror = reject;
+                              reader.readAsDataURL(file);
+                            });
+                            const res = await api.uploadAdminImage({
+                              filename: file.name,
+                              mimeType: file.type === 'image/jpg' ? 'image/jpeg' : (file.type || 'image/jpeg'),
+                              dataBase64
+                            });
+                            setNewProduct((prev) => ({ ...prev, images: res.url }));
+                            showToast('Photo uploaded successfully!');
+                          } catch (err) {
+                            showToast(err.message || 'Could not upload photo.');
+                          } finally {
+                            setUploadingProductImage(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {newProduct.images && newProduct.images !== '/product-placeholder.svg' && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <img
+                        src={newProduct.images}
+                        alt="Uploaded product preview"
+                        onError={(e) => { e.currentTarget.src = '/product-placeholder.svg'; }}
+                        className="h-16 w-14 rounded border border-sasta-border object-cover bg-neutral-100"
+                      />
+                      <span className="text-[11px] text-emerald-700 font-semibold">Photo ready</span>
+                    </div>
+                  )}
                 </div>
 
                 <div>

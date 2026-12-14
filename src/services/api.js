@@ -111,6 +111,7 @@ export const api = {
     return request(`/admin/orders/${encodeURIComponent(orderId)}/refund`, json('POST', payload));
   },
   async createProduct(payload) { return request('/admin/products', json('POST', payload)); },
+  async uploadAdminImage(payload) { return request('/admin/blog/upload', json('POST', payload)); },
   async updateProduct(id, payload) { return request(`/admin/products/${encodeURIComponent(id)}`, json('PUT', payload)); },
   async bulkUpdateProductStock(items) { return request('/admin/products/bulk-stock', json('POST', { items })); },
   async deleteProduct(id) {

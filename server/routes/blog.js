@@ -66,7 +66,7 @@ const categorySchema = z.object({
 
 const uploadSchema = z.object({
   filename: z.string().trim().min(1).max(200),
-  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/avif']),
+  mimeType: z.enum(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif']).transform((m) => (m === 'image/jpg' ? 'image/jpeg' : m)),
   dataBase64: z.string().min(10)
 });
 
@@ -564,7 +564,7 @@ router.post('/upload', route(async (req, res) => {
   const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'blog');
   await fs.mkdir(uploadDir, { recursive: true });
   await fs.writeFile(path.join(uploadDir, objectName), buffer);
-  return res.json({ success: true, url: `/uploads/blog/${objectName}` });
+  return res.json({ success: true, url: `/api/uploads/blog/${objectName}` });
 }));
 
 export default router;

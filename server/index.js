@@ -110,7 +110,8 @@ app.post(['/api/webhooks/stripe', '/webhook/stripe'], express.raw({ type: 'appli
   return res.json({ received: true, duplicate: !processed });
 }));
 
-app.use('/api/admin/blog', express.json({ limit: '5mb' }), blogAdminRouter);
+app.use('/api/admin/blog', express.json({ limit: '6mb' }), blogAdminRouter);
+app.use('/api/uploads', express.static(path.join(process.cwd(), 'public', 'uploads'), { maxAge: '30d' }));
 
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());

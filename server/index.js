@@ -419,12 +419,9 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
   const { page, limit, category, subcategory, search, filter, sort, collection } = req.validated.query;
   const currentPage = page ?? 1;
   const pageSize = limit ?? 250;
-  const cacheKey = `products:${JSON.stringify({
-    page: currentPage, limit: pageSize, category: category || '', subcategory: subcategory || '',
-    search: search || '', filter: filter || '', sort: sort || '', collection: collection || ''
-  })}`;
 
-  const { value: response, hit } = await cacheAside(cacheKey, 300, async () => {
+  // Read the live catalog directly so hide/delete changes cannot be masked by stale Redis data.
+  const response = await (async () => {
     const values = [];
     const filters = [];
     const addFilter = (sql, value) => {
@@ -468,10 +465,9 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
       pages: Math.ceil(total / pageSize),
       products
     };
-  });
+  })();
 
   res.setHeader('Cache-Control', 'no-store, max-age=0');
-  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
   res.json(response);
 }));
 
@@ -536,13 +532,11 @@ app.get('/api/products/colors', validate({ query: productsQuery }), route(async 
 }));
 
 app.get('/api/products/:handle', route(async (req, res) => {
-  const { value: product, hit } = await cacheAside(`product:${req.params.handle}`, 300, async () => {
-    const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
-    return products[0] || null;
-  });
+  // Always resolve product detail against the current active catalog state.
+  const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
+  const product = products[0] || null;
   if (!product) return res.status(404).json({ success: false, message: `Product "${req.params.handle}" not found` });
   res.setHeader('Cache-Control', 'no-store, max-age=0');
-  res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
   res.json({ success: true, product });
 }));
 

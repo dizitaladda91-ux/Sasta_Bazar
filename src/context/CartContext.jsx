@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useState, useEffect, useRef } from 'react';
-import { ENV } from '../config/env';
 import { getProductImageSet } from '../data/imageCatalog';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
@@ -7,7 +6,7 @@ import { useAuth } from './AuthContext';
 const CartContext = createContext();
 
 const CART_STORAGE_KEY = 'sasta_bazaar_cart_v1';
-const FREE_SHIPPING_THRESHOLD = ENV.freeShippingThreshold; // £40 default for free delivery
+const FREE_SHIPPING_THRESHOLD = 0;
 
 function normalizeCartItem(item) {
   const variants = item.variants || [];
@@ -164,8 +163,8 @@ export function CartProvider({ children }) {
 
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const totalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const freeShippingProgress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+  const freeShippingRemaining = 0;
+  const freeShippingProgress = 100;
 
   return (
     <CartContext.Provider

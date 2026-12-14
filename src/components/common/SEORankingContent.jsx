@@ -113,7 +113,7 @@ export default function SEORankingContent() {
                 </p>
                 <ul className="list-disc list-inside space-y-1 text-sasta-muted pt-1">
                   <li>Girls Anarkalis, Ghararas &amp; Festive Dresses</li>
-                  <li>Free Tracked UK Delivery over £40</li>
+                  <li>Free Tracked UK Delivery on all orders</li>
                   <li>Hassle-free 14-Day Exchanges &amp; Returns</li>
                 </ul>
               </div>

@@ -453,8 +453,6 @@ export default function BlogAdminClient() {
     if (!editingProduct) return;
     setSavingProduct(true);
     try {
-      if (editingProduct.id && editingProduct.originalIsActive && !editingProduct.isActive
-        && !window.confirm('Hide this product from the live store?')) return;
       const cleanedImages = (editingProduct.images || []).map((u) => u.trim()).filter(Boolean);
       const parsedSizes = editingProduct.sizesInput
         .split(',')
@@ -1499,7 +1497,12 @@ export default function BlogAdminClient() {
                         type="checkbox"
                         checked={editingProduct.isActive}
                         disabled={!editingProduct.id}
-                        onChange={(e) => setEditingProduct((p) => ({ ...p, isActive: e.target.checked }))}
+                        onChange={(e) => {
+                          const nextIsActive = e.target.checked;
+                          if (!nextIsActive && editingProduct.isActive
+                            && !window.confirm('Hide this product from the live store?')) return;
+                          setEditingProduct((p) => ({ ...p, isActive: nextIsActive }));
+                        }}
                         className="rounded border-sasta-border"
                       />
                       <span>Active (Visible on Store)</span>

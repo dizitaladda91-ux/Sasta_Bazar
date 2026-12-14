@@ -640,8 +640,8 @@ app.get('/api/config', route(async (_req, res) => {
     siteName: 'SASTA BAZAAR - Everyday Luxury',
     currency: 'GBP',
     symbol: '£',
-    freeShippingThreshold: Number(process.env.NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD || 40),
-    standardShipping: 3.99,
+    freeShippingThreshold: 0,
+    standardShipping: 0,
     rates: { GBP: 1, INR: 108, USD: 1.27, EUR: 1.17 }
   }));
   res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=1800');
@@ -844,7 +844,7 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         }
         discount = money(calculateCouponDiscount(subtotal, coupon));
       }
-      const shipping = subtotal >= 40 ? 0 : 3.99;
+      const shipping = 0;
       const total = money(Math.max(0, subtotal - discount + shipping));
       const fullShippingAddress = [customer.address, customer.region, customer.country]
         .map((v) => String(v || '').trim())

@@ -379,7 +379,7 @@ export default function AuthPage() {
               <span>100% Genuine Fabrics</span>
             </span>
             <span>&bull;</span>
-            <span>Free UK Delivery &gt; £40</span>
+            <span>Free UK Delivery on all orders</span>
             <span>&bull;</span>
             <span>14-Day Returns</span>
           </div>

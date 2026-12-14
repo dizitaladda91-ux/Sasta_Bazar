@@ -20,7 +20,7 @@ export default function FaqsPage() {
     },
     {
       q: 'Do you offer Free Delivery?',
-      a: 'Yes! We offer FREE Tracked UK Delivery on all orders of £40 or more. For orders below £40, a standard shipping fee of £3.99 applies.'
+      a: 'Yes! We offer FREE Tracked UK Delivery on every order, with no minimum spend.'
     },
     {
       q: 'What is your return & exchange policy?',

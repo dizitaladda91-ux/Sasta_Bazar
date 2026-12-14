@@ -25,12 +25,12 @@ export default function ShippingPolicyPage() {
           <div className="space-y-1">
             <Truck className="w-5 h-5 text-sasta-gold-dark" />
             <strong className="block text-sasta-heading text-xs uppercase font-bold">Free UK Delivery</strong>
-            <p className="text-[11px] text-sasta-muted">On all qualifying orders over £40.00</p>
+            <p className="text-[11px] text-sasta-muted">On every order, with no minimum spend.</p>
           </div>
           <div className="space-y-1">
             <Clock className="w-5 h-5 text-sasta-gold-dark" />
             <strong className="block text-sasta-heading text-xs uppercase font-bold">Standard Delivery</strong>
-            <p className="text-[11px] text-sasta-muted">2 &ndash; 4 business days (£3.99)</p>
+            <p className="text-[11px] text-sasta-muted">2 &ndash; 4 business days (free)</p>
           </div>
           <div className="space-y-1">
             <Globe className="w-5 h-5 text-sasta-gold-dark" />
@@ -49,9 +49,9 @@ export default function ShippingPolicyPage() {
         <section className="space-y-3">
           <h2 className="font-serif text-lg font-bold text-sasta-heading">2. UK Delivery Rates &amp; Timelines</h2>
           <ul className="list-disc pl-5 space-y-1">
-            <li><strong>UK Standard Tracked (Royal Mail 48 / Evri):</strong> £3.99 flat rate for orders under £40. Delivery takes approximately 2 to 4 business days.</li>
-            <li><strong>Free UK Shipping:</strong> Automatically applied to orders with a subtotal of £40.00 or higher.</li>
-            <li><strong>Next-Day Priority Courier:</strong> Available at checkout for £6.99 (orders placed before 1:00 PM GMT).</li>
+            <li><strong>UK Standard Tracked (Royal Mail 48 / Evri):</strong> Free on all orders. Delivery takes approximately 2 to 4 business days.</li>
+            <li><strong>Free UK Shipping:</strong> No minimum spend applies.</li>
+            <li><strong>Next-Day Priority Courier:</strong> Contact us to check availability.</li>
           </ul>
         </section>
 

@@ -183,7 +183,7 @@ export default function CartPage() {
     }
   };
 
-  const shippingCost = freeShippingRemaining <= 0 ? 0 : 3.99;
+  const shippingCost = 0;
   const grandTotal = Math.max(0, subtotal - discountAmount + (cartItems.length > 0 ? shippingCost : 0));
 
   const handlePlaceOrder = async (e) => {
@@ -200,7 +200,7 @@ export default function CartPage() {
         quantity: item.quantity
       })),
       ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
-      shippingMethod: freeShippingRemaining <= 0 ? 'free' : 'standard'
+      shippingMethod: 'free'
     };
 
     try {
@@ -494,7 +494,7 @@ export default function CartPage() {
                   ) : (
                     <div className="flex items-center gap-2 text-emerald-800 font-semibold">
                       <Truck className="w-4 h-4 text-emerald-600" />
-                      <span>🎉 You've qualified for FREE Tracked UK Delivery!</span>
+                      <span>Free tracked UK delivery on this order.</span>
                     </div>
                   )}
                 </div>

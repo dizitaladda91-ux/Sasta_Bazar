@@ -85,7 +85,7 @@ export default function CartDrawer() {
           ) : (
             <div className="flex items-center gap-2 text-emerald-800 font-semibold">
               <Truck className="w-4 h-4 text-emerald-600" />
-              <span>🎉 Congratulations! You qualified for FREE UK Delivery!</span>
+              <span>Free tracked UK delivery on this order.</span>
             </div>
           )}
         </div>

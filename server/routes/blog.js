@@ -4,10 +4,12 @@ import path from 'node:path';
 import express from 'express';
 import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
+import { put as putBlob } from '@vercel/blob';
 import { inTransaction, query } from '../db.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { evaluateSeoScore, escapeLikeWildcards, sanitizeBlogHtml, slugify } from '../../lib/blog-seo.js';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinary.js';
+import { isImgbbConfigured, uploadToImgbb } from '../services/imgbb.js';
 import { isAllowedImageHost } from '../../lib/image-host.js';
 
 const router = express.Router();
@@ -526,18 +528,50 @@ router.post('/upload', route(async (req, res) => {
   const safeBase = slugify(path.basename(filename, path.extname(filename))) || 'blog-image';
   const objectName = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}.${ext}`;
 
+  let cloudinaryError = null;
+  if (isImgbbConfigured()) {
+    try {
+      const uploaded = await uploadToImgbb({
+        base64: cleanBase64,
+        name: `${Date.now()}-${safeBase}`
+      });
+      return res.json({ success: true, url: uploaded.url, provider: 'imgbb' });
+    } catch (err) {
+      cloudinaryError = err;
+      console.warn('[upload:imgbb] Falling back:', err.message);
+    }
+  }
+  const blobToken = String(process.env.BLOB_READ_WRITE_TOKEN || '').trim();
+  if (blobToken) {
+    try {
+      const blob = await putBlob(`uploads/${objectName}`, buffer, {
+        access: 'public',
+        contentType: mimeType,
+        token: blobToken
+      });
+      return res.json({ success: true, url: blob.url, provider: 'vercel-blob' });
+    } catch (err) {
+      cloudinaryError = err;
+      console.warn('[upload:vercel-blob] Falling back:', err.message);
+    }
+  }
   if (isCloudinaryConfigured()) {
-    const dataUri = `data:${mimeType};base64,${cleanBase64}`;
-    const uploaded = await uploadToCloudinary({
-      dataUri,
-      folder: 'sasta-bazaar/blog',
-      publicId: `${Date.now()}-${safeBase}`
-    });
-    return res.json({ success: true, url: uploaded.url, provider: 'cloudinary' });
+    try {
+      const dataUri = `data:${mimeType};base64,${cleanBase64}`;
+      const uploaded = await uploadToCloudinary({
+        dataUri,
+        folder: 'sasta-bazaar/blog',
+        publicId: `${Date.now()}-${safeBase}`
+      });
+      return res.json({ success: true, url: uploaded.url, provider: 'cloudinary' });
+    } catch (err) {
+      cloudinaryError = err;
+      console.warn('[upload:cloudinary] Falling back:', err.message);
+    }
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = String(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
   if (supabaseUrl && serviceKey) {
     const supabase = createClient(supabaseUrl, serviceKey);
@@ -551,13 +585,20 @@ router.post('/upload', route(async (req, res) => {
       return res.status(500).json({ success: false, message: `Supabase upload failed: ${error.message}` });
     }
     const { data: pub } = supabase.storage.from(bucket).getPublicUrl(objectName);
-    return res.json({ success: true, url: pub.publicUrl });
+    return res.json({ success: true, url: pub.publicUrl, provider: 'supabase' });
+  }
+
+  if (cloudinaryError) {
+    return res.status(502).json({
+      success: false,
+      message: `Cloudinary upload failed (${cloudinaryError.message}). Check CLOUDINARY_CLOUD_NAME / status in Cloudinary Dashboard or configure Supabase Storage.`
+    });
   }
 
   if (process.env.VERCEL) {
     return res.status(503).json({
       success: false,
-      message: 'Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel to upload images, or paste an image URL.'
+      message: 'Configure IMGBB_API_KEY (or BLOB_READ_WRITE_TOKEN) in Vercel to upload images, or paste an image URL.'
     });
   }
 

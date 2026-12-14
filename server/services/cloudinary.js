@@ -9,9 +9,9 @@ export function isCloudinaryConfigured() {
 }
 
 export async function uploadToCloudinary({ dataUri, fileUrl, folder = 'sasta-bazaar', publicId = '', overwrite = false }) {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const apiKey = process.env.CLOUDINARY_API_KEY;
-  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  const cloudName = String(process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = String(process.env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = String(process.env.CLOUDINARY_API_SECRET || '').trim();
 
   if (!cloudName || !apiKey || !apiSecret) {
     throw new Error('Cloudinary credentials are not configured.');

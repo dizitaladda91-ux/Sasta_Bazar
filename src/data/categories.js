@@ -7,11 +7,11 @@ export const CATEGORIES = [
     image: '/products/1E1687CB-99B0-4DF8-B0A1-477F97E542DC-3284e568.png',
     itemCount: 48,
     subcategories: [
-      { name: 'Casual Everyday Wear Suits', slug: 'casual-wear', path: '/collection/casual-wear' },
-      { name: 'Lehenga Choli', slug: 'lehenga-choli', path: '/collection/lehenga-choli' },
-      { name: 'Sharara & Gharara Suits', slug: 'sharara-gharara-suits', path: '/collection/sharara-gharara-suits' },
-      { name: 'Salwar Kameez / Suit Sets', slug: 'salwar-kameez-suit-sets', path: '/collection/salwar-kameez-suit-sets' },
+      { name: 'Lehnga', slug: 'lehenga-choli', path: '/collection/lehenga-choli' },
+      { name: 'Sharara', slug: 'sharara-gharara-suits', path: '/collection/sharara-gharara-suits' },
+      { name: 'Suit', slug: 'salwar-kameez-suit-sets', path: '/collection/salwar-kameez-suit-sets' },
       { name: 'Dresses', slug: 'dresses', path: '/collection/dresses' },
+      { name: 'Unstitched suit', slug: 'unstitched-suits', path: '/collection/unstitched-suits' }
     ]
   },
   {
@@ -175,47 +175,7 @@ export const KIDS_MENU_CATEGORIES = [
 
 export const MEGA_MENU_CATEGORIES = [
   {
-    name: 'Shop All',
-    slug: 'shop-all',
-    path: '/shop',
-    image: '/hero-collection-1.png',
-    badge: null,
-    group: 'SHOP BY STYLE',
-    featuredTitle: 'Festive Edit',
-    featuredSubtitle: 'Explore every handcrafted suit, lehenga, and ethnic essential.'
-  },
-  {
-    name: 'Casual Everyday Wear Suits',
-    slug: 'casual-wear',
-    path: '/collection/casual-wear',
-    image: '/products/1E1687CB-99B0-4DF8-B0A1-477F97E542DC-3284e568.png',
-    badge: null,
-    group: 'SHOP BY STYLE',
-    featuredTitle: 'Everyday Cotton Luxury',
-    featuredSubtitle: 'Breathable 3-piece suits with intricate neck patches and dupattas.'
-  },
-  {
-    name: 'Salwar Kameez / Suit Sets',
-    slug: 'salwar-kameez-suit-sets',
-    path: '/collection/salwar-kameez-suit-sets',
-    image: '/products/3A946126-52FC-4483-B2FA-DA3763993990-d8042722.jpg',
-    badge: 'Bestseller',
-    group: 'SHOP BY STYLE',
-    featuredTitle: 'Classic Salwar Kameez Sets',
-    featuredSubtitle: 'Signature thread & zarkan embroidery in soft slub cotton.'
-  },
-  {
-    name: 'Unstitched Suits',
-    slug: 'unstitched-suits',
-    path: '/collection/unstitched-suits',
-    image: '/products/IMG_3452-4c359870.jpg',
-    badge: null,
-    group: 'SHOP BY STYLE',
-    featuredTitle: 'Unstitched Dress Materials',
-    featuredSubtitle: 'Pure cotton & silk fabrics with designer dupattas tailored to your fit.'
-  },
-  {
-    name: 'Lehenga Choli',
+    name: 'Lehnga',
     slug: 'lehenga-choli',
     path: '/collection/lehenga-choli',
     image: '/products/85338475-1595-428f-853e-2a98d857df58-e159da58.jpg',
@@ -225,7 +185,7 @@ export const MEGA_MENU_CATEGORIES = [
     featuredSubtitle: 'Digital print silk and embroidered lehengas made for wedding season.'
   },
   {
-    name: 'Sharara & Gharara Suits',
+    name: 'Sharara',
     slug: 'sharara-gharara-suits',
     path: '/collection/sharara-gharara-suits',
     image: '/products/8a9d93c1-7f57-4374-acdd-49962b2aebd5-eede32a7.jpg',
@@ -233,6 +193,16 @@ export const MEGA_MENU_CATEGORIES = [
     group: 'OCCASION WEAR',
     featuredTitle: 'Festive Sharara & Gharara',
     featuredSubtitle: 'Glamorous tiered silhouettes with sequin work and contrast dupattas.'
+  },
+  {
+    name: 'Suit',
+    slug: 'salwar-kameez-suit-sets',
+    path: '/collection/salwar-kameez-suit-sets',
+    image: '/products/3A946126-52FC-4483-B2FA-DA3763993990-d8042722.jpg',
+    badge: 'Bestseller',
+    group: 'SHOP BY STYLE',
+    featuredTitle: 'Classic Salwar Kameez Sets',
+    featuredSubtitle: 'Signature thread & zarkan embroidery in soft slub cotton.'
   },
   {
     name: 'Dresses',
@@ -243,6 +213,16 @@ export const MEGA_MENU_CATEGORIES = [
     group: 'OCCASION WEAR',
     featuredTitle: 'Saree-Drape Gowns & Dresses',
     featuredSubtitle: 'Contemporary georgette drapes with hand-embroidered belts.'
+  },
+  {
+    name: 'Unstitched suit',
+    slug: 'unstitched-suits',
+    path: '/collection/unstitched-suits',
+    image: '/products/IMG_3452-4c359870.jpg',
+    badge: null,
+    group: 'SHOP BY STYLE',
+    featuredTitle: 'Unstitched Dress Materials',
+    featuredSubtitle: 'Pure cotton & silk fabrics with designer dupattas tailored to your fit.'
   },
   {
     name: 'Kids Collection',

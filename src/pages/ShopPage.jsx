@@ -16,12 +16,16 @@ export default function ShopPage() {
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
   const [selectedColor, setSelectedColor] = useState(searchParams.get('color') || null);
   const [selectedSize, setSelectedSize] = useState('All');
-  const [priceRange, setPriceRange] = useState(100);
+  const [priceRange, setPriceRange] = useState(null);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'featured');
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
   const { products: catalogProducts } = useProducts({ limit: 250 });
+  const maxCatalogPrice = Math.max(
+    100,
+    Math.ceil(Math.max(0, ...catalogProducts.map((product) => Number(product.price) || 0)) / 10) * 10
+  );
 
   const filterParam = searchParams.get('filter'); // 'new' or 'sale'
 
@@ -88,7 +92,7 @@ export default function ShopPage() {
       })) return false;
 
       // Price filter
-      if (product.price > priceRange) {
+      if (priceRange !== null && product.price > priceRange) {
         return false;
       }
 
@@ -121,7 +125,7 @@ export default function ShopPage() {
     setSelectedCategory('All');
     setSelectedColor(null);
     setSelectedSize('All');
-    setPriceRange(100);
+    setPriceRange(null);
     setOnlyAvailable(false);
     setSortBy('featured');
     setSearchParams({});
@@ -131,7 +135,7 @@ export default function ShopPage() {
     selectedCategory !== 'All' ||
     Boolean(selectedColor) ||
     selectedSize !== 'All' ||
-    priceRange < 100 ||
+    priceRange !== null ||
     onlyAvailable ||
     filterParam;
 
@@ -222,10 +226,10 @@ export default function ShopPage() {
                     </button>
                   </span>
                 )}
-                {priceRange < 100 && (
+                {priceRange !== null && (
                   <span className="inline-flex items-center gap-1 bg-white border border-sasta-border px-2 py-1 rounded-full text-sasta-heading">
                     Under £{priceRange}
-                    <button onClick={() => setPriceRange(100)}>
+                    <button onClick={() => setPriceRange(null)}>
                       <X className="w-3 h-3 text-sasta-muted hover:text-red-600" />
                     </button>
                   </span>
@@ -374,20 +378,20 @@ export default function ShopPage() {
               <div className="pt-4 border-t border-sasta-border space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-sasta-heading">
                   <span>Max Price</span>
-                  <span className="text-sasta-gold-dark font-extrabold text-sm">£{priceRange}.00</span>
+                  <span className="text-sasta-gold-dark font-extrabold text-sm">{priceRange === null ? 'Any price' : String.fromCharCode(163) + priceRange.toFixed(2)}</span>
                 </div>
                 <input
                   type="range"
                   min="2"
-                  max="100"
+                  max={maxCatalogPrice}
                   step="1"
-                  value={priceRange}
+                  value={priceRange ?? maxCatalogPrice}
                   onChange={(e) => setPriceRange(Number(e.target.value))}
                   className="w-full accent-sasta-gold cursor-pointer"
                 />
                 <div className="flex justify-between text-[10px] text-sasta-muted">
                   <span>£2.00</span>
-                  <span>£100.00</span>
+                  <span>£{maxCatalogPrice}.00</span>
                 </div>
               </div>
 

@@ -2006,11 +2006,28 @@ app.post('/api/admin/orders/:orderId/refund',
 }));
 
 app.delete('/api/admin/products/:id', route(async (req, res) => {
-  const result = await query(
+  let result = await query(
     'UPDATE products SET is_active=FALSE,updated_at=NOW() WHERE (external_id=$1 OR id::text=$1) AND is_active=TRUE RETURNING id,handle,title',
     [req.params.id]
   );
-  if (!result.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
+  if (!result.rowCount) {
+    const existing = await query(
+      'SELECT id,is_active FROM products WHERE external_id=$1 OR id::text=$1 LIMIT 1',
+      [req.params.id]
+    );
+    if (!existing.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
+    if (existing.rows[0].is_active) {
+      // A concurrent delete may have changed the row between the UPDATE and lookup.
+      result = await query(
+        'UPDATE products SET is_active=FALSE,updated_at=NOW() WHERE id=$1 AND is_active=TRUE RETURNING id,handle,title',
+        [existing.rows[0].id]
+      );
+    }
+    if (!result.rowCount) {
+      await invalidateCatalogCache();
+      return res.json({ success: true, message: 'Product was already removed from the live store.' });
+    }
+  }
   await invalidateCatalogCache();
   await recordAdminAudit({
     adminId: req.user?.id,

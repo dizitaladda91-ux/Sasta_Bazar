@@ -643,10 +643,9 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                     </div>
 
                     <div>
-                      <label className="block font-semibold mb-1">Street address *</label>
+                      <label className="block font-semibold mb-1">Street address</label>
                       <input
                         type="text"
-                        required
                         value={addressForm.street}
                         onChange={(e) => setAddressForm((p) => ({ ...p, street: e.target.value }))}
                         placeholder="House / flat number, street name"
@@ -656,10 +655,9 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="block font-semibold mb-1">City / Town *</label>
+                        <label className="block font-semibold mb-1">City / Town</label>
                         <input
                           type="text"
-                          required
                           value={addressForm.city}
                           onChange={(e) => setAddressForm((p) => ({ ...p, city: e.target.value }))}
                           placeholder="e.g. London, Birmingham"
@@ -677,10 +675,9 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold mb-1">UK Postcode *</label>
+                        <label className="block font-semibold mb-1">UK Postcode</label>
                         <input
                           type="text"
-                          required
                           value={addressForm.postalCode}
                           onChange={(e) => setAddressForm((p) => ({ ...p, postalCode: e.target.value }))}
                           placeholder="e.g. E1 6AN"

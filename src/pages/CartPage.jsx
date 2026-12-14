@@ -374,10 +374,9 @@ export default function CartPage() {
               </div>
 
               <div>
-                <label className="block font-bold text-sasta-heading mb-1">Street Address / Flat &amp; Building *</label>
+                <label className="block font-bold text-sasta-heading mb-1">Street Address / Flat &amp; Building</label>
                 <input
                   type="text"
-                  required
                   value={customer.address}
                   onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
                   placeholder="House / flat number, street, area"
@@ -387,10 +386,9 @@ export default function CartPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-bold text-sasta-heading mb-1">City / Town *</label>
+                  <label className="block font-bold text-sasta-heading mb-1">City / Town</label>
                   <input
                     type="text"
-                    required
                     value={customer.city}
                     onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
                     placeholder="e.g. London, Birmingham, Manchester"
@@ -408,10 +406,9 @@ export default function CartPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-sasta-heading mb-1">UK Postcode *</label>
+                  <label className="block font-bold text-sasta-heading mb-1">UK Postcode</label>
                   <input
                     type="text"
-                    required
                     value={customer.postcode}
                     onChange={(e) => setCustomer({ ...customer, postcode: e.target.value })}
                     placeholder="e.g. E1 6AN, SW1A 1AA"

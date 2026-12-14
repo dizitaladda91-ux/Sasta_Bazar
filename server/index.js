@@ -748,11 +748,12 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         `SELECT COUNT(*) FILTER (WHERE LOWER(customer_email)=LOWER($1))::int AS email_count,
                 COUNT(*) FILTER (WHERE customer_ip=$2)::int AS ip_count
          FROM orders
-         WHERE payment_status='Pending' AND payment_method='Stripe' AND created_at > NOW() - INTERVAL '30 minutes'
+         WHERE payment_status='Pending' AND order_status != 'Cancelled' AND payment_method='Stripe'
+           AND created_at > NOW() - INTERVAL '15 minutes'
            AND (LOWER(customer_email)=LOWER($1) OR customer_ip=$2)`,
         [customer.email, customerIp]
       );
-      if (!hasReservationCapacity(reservations.rows[0].email_count, reservations.rows[0].ip_count)) {
+      if (!hasReservationCapacity(reservations.rows[0].email_count, reservations.rows[0].ip_count, 10)) {
         throw Object.assign(new Error('Too many unpaid checkout attempts. Please wait before trying again.'), { status: 429 });
       }
       const variantsById = new Map();

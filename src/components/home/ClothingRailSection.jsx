@@ -18,7 +18,7 @@ const boutiqueImages = [
 function WoodenHanger({ isActive }) {
   return (
     <div
-      className={`relative z-20 flex flex-col items-center transition-transform duration-500 ease-out ${
+      className={`relative z-10 flex flex-col items-center transition-transform duration-500 ease-out ${
         isActive ? 'scale-105' : 'scale-90 opacity-90'
       }`}
       aria-hidden="true"
@@ -227,12 +227,12 @@ export default function ClothingRailSection() {
                   {/* Wooden Hanger attached to the rail */}
                   <WoodenHanger isActive={isActive} />
 
-                  {/* Frameless Hanging Dress (tucked under wooden hanger, no floating gap) */}
+                  {/* Frameless Hanging Dress (tucked onto wooden hanger) */}
                   <div
-                    className={`relative block w-full -mt-7 sm:-mt-8 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`relative z-20 block w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
-                        ? 'h-72 sm:h-80 md:h-[22rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
-                        : 'h-60 sm:h-68 md:h-72 drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
+                        ? '-mt-16 sm:-mt-20 h-72 sm:h-80 md:h-[22rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
+                        : '-mt-12 sm:-mt-14 h-60 sm:h-68 md:h-72 drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
                     <Link
@@ -264,7 +264,7 @@ export default function ClothingRailSection() {
                       {/* Physical Hang-Tag Badge */}
                       {tag && (
                         <span
-                          className={`absolute top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 whitespace-nowrap ${
+                          className={`absolute top-12 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 whitespace-nowrap ${
                             tag.dark
                               ? 'bg-[#141923] text-white'
                               : 'bg-white text-[#141923] border border-neutral-300'

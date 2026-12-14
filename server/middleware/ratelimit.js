@@ -126,6 +126,6 @@ export const trackLimiter = makeLimiter({
 
 export const checkoutLimiter = makeLimiter({
   windowMs: 15 * minute,
-  limit: 20,
+  limit: 60,
   message: 'Too many checkout requests. Please try again later.'
 });

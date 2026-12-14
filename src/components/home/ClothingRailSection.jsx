@@ -194,7 +194,7 @@ export default function ClothingRailSection() {
             onMouseMove={handleMouseMove}
             onMouseUp={stopDragging}
             onMouseLeave={stopDragging}
-            className={`flex items-start justify-start lg:justify-center gap-0 overflow-x-auto px-6 sm:px-12 pb-10 pt-0 touch-pan-x [perspective:1200px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            className={`flex items-start justify-start lg:justify-center gap-0 overflow-x-auto px-8 sm:px-14 pb-10 pt-0 touch-pan-x [perspective:1100px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
@@ -203,7 +203,7 @@ export default function ClothingRailSection() {
               const imgSrc = boutiqueImages[index % boutiqueImages.length] || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
-              const tiltAngle = isActive ? '0deg' : index < activeIndex ? '26deg' : '-26deg';
+              const tiltAngle = isActive ? '0deg' : '62deg';
 
               return (
                 <div
@@ -215,13 +215,13 @@ export default function ClothingRailSection() {
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
                   style={{
-                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.9})`,
+                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.94})`,
                     transformStyle: 'preserve-3d'
                   }}
                   className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
-                      ? 'w-52 sm:w-64 md:w-72 z-20 mx-1 sm:mx-3'
-                      : 'w-28 sm:w-36 md:w-40 opacity-85 hover:opacity-100 z-10 -mx-2 sm:-mx-1'
+                      ? 'w-56 sm:w-64 md:w-72 z-30 mx-4 sm:mx-6'
+                      : 'w-14 sm:w-16 md:w-20 opacity-90 hover:opacity-100 z-10 -mx-1 sm:-mx-0.5'
                   }`}
                 >
                   {/* Wooden Hanger attached to the rail */}
@@ -232,7 +232,7 @@ export default function ClothingRailSection() {
                     className={`relative z-20 block w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
                         ? '-mt-16 sm:-mt-20 h-72 sm:h-80 md:h-[22rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
-                        : '-mt-12 sm:-mt-14 h-60 sm:h-68 md:h-72 drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
+                        : '-mt-14 sm:-mt-16 h-64 sm:h-72 md:h-[19rem] drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
                     <Link
@@ -249,26 +249,26 @@ export default function ClothingRailSection() {
                       aria-label={`${product.title} - £${Number(product.price).toFixed(2)}`}
                       className="absolute inset-0 block"
                     >
-                      <div className="w-full h-full overflow-hidden rounded-none">
+                      <div className="w-full h-full overflow-visible rounded-none flex items-start justify-center">
                         <img
                           src={imgSrc}
                           alt={product.title}
                           loading="lazy"
                           draggable={false}
-                          className={`w-full h-full object-contain object-top mix-blend-multiply transition-transform duration-700 ${
+                          className={`h-full w-auto max-w-none object-contain object-top mix-blend-multiply transition-transform duration-700 ${
                             isActive ? 'scale-105' : 'scale-100'
                           }`}
                         />
                       </div>
 
-                      {/* Physical Hang-Tag Badge */}
-                      {tag && (
+                      {/* Physical Hang-Tag Badge (visible on active dress to keep packed rack clean) */}
+                      {tag && isActive && (
                         <span
                           className={`absolute top-12 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shadow-xs transition-opacity duration-300 whitespace-nowrap ${
                             tag.dark
                               ? 'bg-[#141923] text-white'
                               : 'bg-white text-[#141923] border border-neutral-300'
-                          } ${isActive ? 'opacity-100' : 'opacity-90'}`}
+                          }`}
                         >
                           {tag.text}
                         </span>

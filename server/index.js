@@ -370,8 +370,8 @@ async function createProduct(client, input) {
   const result = await client.query(
     `INSERT INTO products
       (category_id, handle, title, raw_title, subcategory, collection_slug, description, price, stock,
-       compare_at_price, discount_percent, images, sizes, colors, primary_image, hover_image, is_new_arrival)
-     VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,TRUE) RETURNING id`,
+       compare_at_price, discount_percent, images, sizes, colors, primary_image, hover_image, is_new_arrival, is_active)
+     VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,TRUE,TRUE) RETURNING id`,
     [categoryId, handle, input.title, subcategory, collectionSlug, sanitizeProductHtml(input.description),
       price, Number(input.stock) || 0, compareAtPrice, discount, images, sizes, colors, images[0], images[1] || images[0]]
   );
@@ -1746,6 +1746,14 @@ app.post('/api/admin/products', validate({ body: productCreateBody }), route(asy
   const productId = await inTransaction((client) => createProduct(client, req.validated.body));
   invalidateCatalogCache();
   const product = (await getProducts('AND p.id=$1', [productId]))[0];
+  await recordAdminAudit({
+    adminId: req.user?.id,
+    action: 'product.created',
+    targetType: 'product',
+    targetId: productId,
+    details: { handle: product.handle, isActive: product.isActive },
+    ip: req.ip
+  });
   res.status(201).json({ success: true, message: 'Product added successfully', product });
 }));
 
@@ -1753,20 +1761,21 @@ app.post('/api/admin/products/bulk-stock', validate({ body: bulkStockUpdateBody 
   const { items } = req.validated.body;
   let updatedCount = 0;
   let skippedCount = 0;
+  const visibilityChanges = [];
 
   await inTransaction(async (client) => {
     for (const entry of items) {
       let productRow = null;
       if (entry.id != null) {
         const byId = await client.query(
-          'SELECT id, stock, price, compare_at_price FROM products WHERE id::text = $1 OR external_id = $1 FOR UPDATE',
+          'SELECT id, stock, price, compare_at_price, is_active, handle FROM products WHERE id::text = $1 OR external_id = $1 FOR UPDATE',
           [String(entry.id)]
         );
         productRow = byId.rows[0] || null;
       }
       if (!productRow && entry.handle) {
         const byHandle = await client.query(
-          'SELECT id, stock, price, compare_at_price FROM products WHERE handle = $1 FOR UPDATE',
+          'SELECT id, stock, price, compare_at_price, is_active, handle FROM products WHERE handle = $1 FOR UPDATE',
           [entry.handle]
         );
         productRow = byHandle.rows[0] || null;
@@ -1818,6 +1827,9 @@ app.post('/api/admin/products/bulk-stock', validate({ body: bulkStockUpdateBody 
          WHERE id = $1`,
         [productId, nextPrice, nextCompare, nextDiscount, entry.isActive ?? null]
       );
+      if (entry.isActive !== undefined && entry.isActive !== productRow.is_active) {
+        visibilityChanges.push({ id: productId, handle: productRow.handle, from: productRow.is_active, to: entry.isActive });
+      }
       if (variants.rowCount > 0 && (entry.price !== undefined || entry.compareAtPrice !== undefined)) {
         await client.query('UPDATE variants SET price = $2, compare_at_price = $3 WHERE product_id = $1', [
           productId,
@@ -1831,6 +1843,16 @@ app.post('/api/admin/products/bulk-stock', validate({ body: bulkStockUpdateBody 
   });
 
   invalidateCatalogCache();
+  for (const change of visibilityChanges) {
+    await recordAdminAudit({
+      adminId: req.user?.id,
+      action: 'product.visibility_changed',
+      targetType: 'product',
+      targetId: change.id,
+      details: { handle: change.handle, from: change.from, to: change.to, source: 'bulk_stock_upload' },
+      ip: req.ip
+    });
+  }
   res.json({
     success: true,
     updatedCount,
@@ -1846,12 +1868,14 @@ app.put('/api/admin/products/:id', validate({ params: productIdParams, body: pro
   if (!productResult.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
   const productId = productResult.rows[0].id;
   const fields = req.validated.body;
+  let previousIsActive = null;
   await inTransaction(async (client) => {
     const locked = await client.query('SELECT id FROM products WHERE id=$1 FOR UPDATE', [productId]);
     if (!locked.rowCount) throw Object.assign(new Error('Product not found'), { status: 404 });
     const runQuery = (text, values) => client.query(text, values);
     const existing = (await getProducts('AND p.id=$1', [productId], '', null, runQuery, true))[0];
     if (!existing) throw Object.assign(new Error('Product not found'), { status: 404 });
+    previousIsActive = existing.isActive;
     const updated = {
       title: fields.title ?? existing.title,
       description: sanitizeProductHtml(fields.description ?? existing.description),
@@ -1912,6 +1936,16 @@ app.put('/api/admin/products/:id', validate({ params: productIdParams, body: pro
     await syncProductStock(client, productId);
   });
   invalidateCatalogCache();
+  if (fields.isActive !== undefined && fields.isActive !== previousIsActive) {
+    await recordAdminAudit({
+      adminId: req.user?.id,
+      action: 'product.visibility_changed',
+      targetType: 'product',
+      targetId: productId,
+      details: { from: previousIsActive, to: fields.isActive, source: 'product_update' },
+      ip: req.ip
+    });
+  }
   const product = (await getProducts('AND p.id=$1', [productId]))[0];
   res.json({ success: true, message: 'Product updated successfully', product });
 }));
@@ -1948,11 +1982,19 @@ app.post('/api/admin/orders/:orderId/refund',
 
 app.delete('/api/admin/products/:id', route(async (req, res) => {
   const result = await query(
-    'UPDATE products SET is_active=FALSE,updated_at=NOW() WHERE (external_id=$1 OR id::text=$1) AND is_active=TRUE',
+    'UPDATE products SET is_active=FALSE,updated_at=NOW() WHERE (external_id=$1 OR id::text=$1) AND is_active=TRUE RETURNING id,handle,title',
     [req.params.id]
   );
   if (!result.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
   invalidateCatalogCache();
+  await recordAdminAudit({
+    adminId: req.user?.id,
+    action: 'product.visibility_changed',
+    targetType: 'product',
+    targetId: result.rows[0].id,
+    details: { handle: result.rows[0].handle, title: result.rows[0].title, from: true, to: false, source: 'product_remove' },
+    ip: req.ip
+  });
   res.json({ success: true, message: 'Product deleted successfully' });
 }));
 

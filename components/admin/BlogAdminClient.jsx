@@ -415,6 +415,7 @@ export default function BlogAdminClient() {
         collectionSlug: 'casual-wear', category: 'Ladies Collection',
         subcategory: 'Casual Everyday Wear Suits', images: [], newImageUrl: '',
         sizesInput: 'S, M, L, XL, XXL', colorsInput: '', isNewArrival: true,
+        originalIsActive: true,
         isBestSeller: false, isActive: true, variants: [], description: ''
       });
       return;
@@ -441,6 +442,7 @@ export default function BlogAdminClient() {
       isNewArrival: Boolean(product.isNewArrival),
       isBestSeller: Boolean(product.isBestSeller),
       isActive: product.isActive !== false,
+      originalIsActive: product.isActive !== false,
       variants: Array.isArray(product.variants) ? product.variants : [],
       description: product.description || ''
     });
@@ -451,6 +453,8 @@ export default function BlogAdminClient() {
     if (!editingProduct) return;
     setSavingProduct(true);
     try {
+      if (editingProduct.id && editingProduct.originalIsActive && !editingProduct.isActive
+        && !window.confirm('Hide this product from the live store?')) return;
       const cleanedImages = (editingProduct.images || []).map((u) => u.trim()).filter(Boolean);
       const parsedSizes = editingProduct.sizesInput
         .split(',')
@@ -497,7 +501,11 @@ export default function BlogAdminClient() {
         colors: parsedColors,
         isNewArrival: Boolean(editingProduct.isNewArrival),
         isBestSeller: Boolean(editingProduct.isBestSeller),
-        isActive: Boolean(editingProduct.isActive),
+        ...(editingProduct.id
+          ? (Boolean(editingProduct.isActive) !== editingProduct.originalIsActive
+            ? { isActive: Boolean(editingProduct.isActive) }
+            : {})
+          : { isActive: true }),
         description: editingProduct.description
       };
       await apiJson(editingProduct.id
@@ -762,6 +770,10 @@ export default function BlogAdminClient() {
                       setBulkUploading(true);
                       try {
                         const items = await parseProductsExcelFile(file);
+                        const hideCount = items.filter((item) => item.isActive === false).length;
+                        if (hideCount > 0 && !window.confirm(
+                          `This spreadsheet will hide ${hideCount} product(s) from the live store. Continue?`
+                        )) return;
                         const res = await apiJson('/api/admin/products/bulk-stock', {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
@@ -1486,6 +1498,7 @@ export default function BlogAdminClient() {
                       <input
                         type="checkbox"
                         checked={editingProduct.isActive}
+                        disabled={!editingProduct.id}
                         onChange={(e) => setEditingProduct((p) => ({ ...p, isActive: e.target.checked }))}
                         className="rounded border-sasta-border"
                       />

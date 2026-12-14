@@ -203,6 +203,7 @@ export default function AdminDashboardPage() {
     try {
       const payload = {
         ...newProduct,
+        isActive: true,
         collectionSlug: newProduct.category === 'Kids Collection'
           ? 'kids-collection'
           : newProduct.category === 'Unstitched Suits'
@@ -972,9 +973,11 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={async () => {
+                        const willHide = p.isActive !== false;
+                        if (willHide && !window.confirm(`Hide “${p.title}” from the live store?`)) return;
                         try {
-                          await api.updateProduct(p.id, { isActive: p.isActive === false });
-                          showToast(p.isActive === false ? 'Product restored to the live store.' : 'Product hidden from the live store.');
+                          await api.updateProduct(p.id, { isActive: !willHide });
+                          showToast(willHide ? 'Product hidden from the live store.' : 'Product restored to the live store.');
                           await fetchAdminData();
                         } catch (error) {
                           showToast(error.message || 'Could not update product visibility.');

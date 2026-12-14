@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import Pagination from '../components/common/Pagination';
+import ColorWheelFilter from '../components/common/ColorWheelFilter';
 import { useProducts } from '../hooks/useProducts';
+import { getAvailableColors } from '../data/colorHex.js';
+import { productHasColor } from '../utils/productFilters.js';
 
 export const HIJAB_CATEGORIES = [
   {
@@ -55,6 +58,7 @@ export default function WomensHijabPage() {
   const pathSegment = location.pathname.replace(/\/+$/, '').split('/')[2] || '';
   const queryCategory = searchParams.get('category') || '';
   const resolvedCategory = pathSegment || queryCategory || 'all';
+  const [selectedColor, setSelectedColor] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
 
@@ -72,6 +76,7 @@ export default function WomensHijabPage() {
 
   useEffect(() => {
     setCurrentPage(1);
+    setSelectedColor(null);
   }, [activeCategory.id]);
 
   const filteredProducts = useMemo(() => {
@@ -82,11 +87,17 @@ export default function WomensHijabPage() {
     });
   }, [allHijabProducts, activeCategory]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const availableColors = useMemo(() => getAvailableColors(filteredProducts), [filteredProducts]);
+  const colorFilteredProducts = useMemo(
+    () => filteredProducts.filter((product) => productHasColor(product, selectedColor)),
+    [filteredProducts, selectedColor]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(colorFilteredProducts.length / PAGE_SIZE));
   const paginatedProducts = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredProducts.slice(start, start + PAGE_SIZE);
-  }, [filteredProducts, currentPage]);
+    return colorFilteredProducts.slice(start, start + PAGE_SIZE);
+  }, [colorFilteredProducts, currentPage]);
 
   const handleSelectCategory = (cat) => {
     navigate(cat.path);
@@ -95,12 +106,24 @@ export default function WomensHijabPage() {
   return (
     <div className="bg-white min-h-screen py-8 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {!loading && availableColors.length > 0 && (
+          <div className="mb-8 flex justify-center sm:justify-start">
+            <ColorWheelFilter
+              colors={availableColors}
+              value={selectedColor}
+              onChange={(color) => {
+                setSelectedColor(color);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+        )}
         {/* Product Grid */}
         {loading ? (
           <div className="min-h-[30vh] grid place-items-center text-sm text-sasta-muted">
             Loading hijabs…
           </div>
-        ) : filteredProducts.length > 0 ? (
+        ) : colorFilteredProducts.length > 0 ? (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
               {paginatedProducts.map((product) => (
@@ -109,6 +132,19 @@ export default function WomensHijabPage() {
             </div>
             <Pagination page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           </>
+        ) : selectedColor ? (
+          <div className="py-20 text-center bg-sasta-yellow-cream/40 rounded-lg border border-dashed border-sasta-border space-y-4">
+            <p className="font-serif text-lg font-bold text-sasta-heading">
+              No {selectedColor} hijabs in this category.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedColor(null)}
+              className="inline-flex items-center gap-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider px-6 py-2.5 rounded shadow-xs"
+            >
+              Show all colours
+            </button>
+          </div>
         ) : (
           <div className="py-20 text-center bg-sasta-yellow-cream/40 rounded-lg border border-dashed border-sasta-border space-y-4">
             <p className="font-serif text-lg font-bold text-sasta-heading">

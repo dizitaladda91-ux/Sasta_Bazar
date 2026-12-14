@@ -44,6 +44,7 @@ import { renderOrderInvoiceHtml } from './services/invoice.js';
 import { matchesTrackingToken } from './services/orderTrackingRules.js';
 import { cartStore, getCartKey } from './services/cartStore.js';
 import { verifyPassword } from './services/passwordRules.js';
+import { inferProductColors, isColorValue } from '../src/data/colorHex.js';
 import { calculateCouponDiscount, couponEmailAllowed, hasCouponUsageAvailable } from './services/couponRules.js';
 import { getReservationLockKeys, hasReservationCapacity } from './services/reservationRules.js';
 import { assertOrderStatusTransition } from './services/orderStatusRules.js';
@@ -241,8 +242,9 @@ async function getProducts(where = '', values = [], orderBy = '', pagination = n
         : (row.sizes.length ? row.sizes : productVariants.map((variant) => variant.size).filter(Boolean)),
       colors: [...new Map([
         ...(Array.isArray(row.colors) ? row.colors : []),
-        ...productVariants.map((variant) => variant.color)
-      ].filter(Boolean).map((color) => [String(color).trim().toLowerCase(), String(color).trim()])).values()],
+        ...productVariants.map((variant) => variant.color),
+        ...inferProductColors({ title: row.title, rawTitle: row.raw_title })
+      ].filter(isColorValue).map((color) => [String(color).trim().toLowerCase(), String(color).trim()])).values()],
       vendor: row.vendor,
       isBestSeller: row.is_best_seller,
       isNewArrival: row.is_new_arrival,
@@ -402,13 +404,15 @@ async function createProduct(client, input) {
   return productId;
 }
 
-const invalidateCatalogCache = () => {
+const invalidateCatalogCache = async () => {
   appCache.invalidatePrefix('products:');
   appCache.invalidatePrefix('product:');
   appCache.invalidatePrefix('categories:');
-  invalidateRedisPrefix('products:').catch(() => {});
-  invalidateRedisPrefix('product:').catch(() => {});
-  invalidateRedisPrefix('categories:').catch(() => {});
+  await Promise.all([
+    invalidateRedisPrefix('products:'),
+    invalidateRedisPrefix('product:'),
+    invalidateRedisPrefix('categories:')
+  ]);
 };
 
 app.get('/api/products', validate({ query: productsQuery }), route(async (req, res) => {
@@ -498,25 +502,37 @@ app.get('/api/products/colors', validate({ query: productsQuery }), route(async 
   }
 
   const { rows } = await query(
-    `WITH matching_products AS (
-       SELECT p.id, p.colors
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       LEFT JOIN categories parent ON parent.id = c.parent_id
-       WHERE ${filters.join(' AND ')}
-     )
-     SELECT DISTINCT BTRIM(color_value) AS color
-     FROM (
-       SELECT UNNEST(COALESCE(colors, ARRAY[]::text[])) AS color_value FROM matching_products
-       UNION ALL
-       SELECT v.color AS color_value FROM matching_products mp JOIN variants v ON v.product_id = mp.id
-     ) colors
-     WHERE NULLIF(BTRIM(color_value), '') IS NOT NULL
-     ORDER BY color`,
+    `SELECT p.id, p.colors, p.title, p.raw_title
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     LEFT JOIN categories parent ON parent.id = c.parent_id
+     WHERE ${filters.join(' AND ')}`,
     values
   );
+  const colorMap = new Map();
+  const addColor = (value) => {
+    const color = String(value || '').trim();
+    const key = color.toLowerCase();
+    if (isColorValue(color) && !colorMap.has(key)) colorMap.set(key, color);
+  };
+  for (const product of rows) {
+    for (const color of [
+      ...(Array.isArray(product.colors) ? product.colors : []),
+      ...inferProductColors({ title: product.title, rawTitle: product.raw_title })
+    ]) addColor(color);
+  }
+  if (rows.length) {
+    const { rows: variantColors } = await query(
+      `SELECT DISTINCT BTRIM(v.color) AS color
+       FROM variants v
+       WHERE v.product_id = ANY($1::bigint[])
+         AND NULLIF(BTRIM(v.color), '') IS NOT NULL`,
+      [rows.map((product) => product.id)]
+    );
+    for (const row of variantColors) addColor(row.color);
+  }
   res.setHeader('Cache-Control', 'no-store, max-age=0');
-  res.json({ success: true, colors: rows.map((row) => row.color) });
+  res.json({ success: true, colors: [...colorMap.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })) });
 }));
 
 app.get('/api/products/:handle', route(async (req, res) => {
@@ -726,9 +742,9 @@ app.post('/api/coupons/validate', generalLimiter, route(async (req, res) => {
 
 async function createReservedOrder({ req, customer, items, promoCode, orderStatus = 'Awaiting Payment' }) {
   const orderedItems = sortCheckoutItems(items);
-  const attemptCreate = () => {
+  const attemptCreate = async () => {
     const orderRef = createOrderReference();
-    return inTransaction(async (client) => {
+    const order = await inTransaction(async (client) => {
       const customerIp = req.ip || '';
       for (const lockKey of getReservationLockKeys(customer.email, customerIp)) {
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
@@ -859,9 +875,10 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         );
       }
       for (const productId of productIds) await syncProductStock(client, productId);
-      invalidateCatalogCache();
       return { id: orderId, orderRef, total, trackingToken };
     });
+    await invalidateCatalogCache();
+    return order;
   };
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1752,7 +1769,7 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
 
 app.post('/api/admin/products', validate({ body: productCreateBody }), route(async (req, res) => {
   const productId = await inTransaction((client) => createProduct(client, req.validated.body));
-  invalidateCatalogCache();
+  await invalidateCatalogCache();
   const product = (await getProducts('AND p.id=$1', [productId]))[0];
   await recordAdminAudit({
     adminId: req.user?.id,
@@ -1850,7 +1867,7 @@ app.post('/api/admin/products/bulk-stock', validate({ body: bulkStockUpdateBody 
     }
   });
 
-  invalidateCatalogCache();
+  await invalidateCatalogCache();
   for (const change of visibilityChanges) {
     await recordAdminAudit({
       adminId: req.user?.id,
@@ -1943,7 +1960,7 @@ app.put('/api/admin/products/:id', validate({ params: productIdParams, body: pro
     }
     await syncProductStock(client, productId);
   });
-  invalidateCatalogCache();
+  await invalidateCatalogCache();
   if (fields.isActive !== undefined && fields.isActive !== previousIsActive) {
     await recordAdminAudit({
       adminId: req.user?.id,
@@ -1994,7 +2011,7 @@ app.delete('/api/admin/products/:id', route(async (req, res) => {
     [req.params.id]
   );
   if (!result.rowCount) return res.status(404).json({ success: false, message: 'Product not found' });
-  invalidateCatalogCache();
+  await invalidateCatalogCache();
   await recordAdminAudit({
     adminId: req.user?.id,
     action: 'product.visibility_changed',

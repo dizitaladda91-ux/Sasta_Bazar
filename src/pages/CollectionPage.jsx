@@ -20,15 +20,25 @@ function getProductSizes(product) {
 }
 
 const KIDS_STYLE_FILTERS = {
+  suit: {
+    label: 'Kids Suits',
+    description: 'Comfortable and festive suit sets for kids.',
+    keywords: ['suit']
+  },
+  salwar: {
+    label: 'Kids Salwar',
+    description: 'Comfortable salwar outfits tailored for kids.',
+    keywords: ['salwar', 'patiala']
+  },
   sharara: {
     label: 'Kids Sharara',
     description: 'Festive kids sharara sets crafted with soft cotton linings and delicate embroidery.',
-    keywords: ['sharara', 'gharara']
+    keywords: ['sharara']
   },
-  'salwar-suit': {
-    label: 'Kids Salwar Suit',
-    description: 'Comfortable Patiala and classic salwar suits tailored for kids.',
-    keywords: ['salwar', 'patiala', 'suit']
+  gharara: {
+    label: 'Kids Gharara',
+    description: 'Festive gharara sets tailored for kids.',
+    keywords: ['gharara']
   },
   dresses: {
     label: 'Kids Dresses',

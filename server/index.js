@@ -31,7 +31,7 @@ import { issueOrderRefund } from './services/refunds.js';
 import { recordAdminAudit } from './services/auditLog.js';
 import { processStripeEvent } from './services/stripe-webhook.js';
 import {
-  sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail,
+  sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail, sendOrderStatusUpdateEmail,
   sendPasswordResetEmail, sendVerificationEmail, sendNewsletterVerificationEmail
 } from './services/email.js';
 import { issueSubscriberCoupon } from './services/newsletterCoupons.js';
@@ -1732,7 +1732,8 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
       orderRef: row.order_ref,
       customerName: row.customer_name,
       customerEmail: row.customer_email,
-      statusChangedToDispatch: ['Dispatched', 'Shipped'].includes(orderStatus) && row.order_status !== orderStatus
+      statusChanged: Boolean(orderStatus && row.order_status !== orderStatus),
+      trackingUpdated: Boolean((trackingNumber || courier) && ['Dispatched', 'Shipped'].includes(orderStatus || row.order_status))
     };
   });
   if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
@@ -1746,9 +1747,10 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
   });
 
   const order = await getOrder(req.validated.params.orderId);
-  if (updated.statusChangedToDispatch) {
+  let emailResult = { sent: false };
+  if (updated.statusChanged || updated.trackingUpdated) {
     const tracking = await query('SELECT tracking_token FROM orders WHERE order_ref=$1', [updated.orderRef]);
-    await sendOrderDispatchedEmail({
+    emailResult = await sendOrderStatusUpdateEmail({
       orderRef: updated.orderRef,
       customerName: updated.customerName,
       customerEmail: updated.customerEmail,
@@ -1758,7 +1760,7 @@ app.patch('/api/admin/orders/:orderId', validate({ params: orderIdParams, body: 
       trackingToken: tracking.rows[0]?.tracking_token
     });
   }
-  res.json({ success: true, message: 'Order status updated', order });
+  res.json({ success: true, message: 'Order status updated', order, emailSent: Boolean(emailResult?.sent) });
 }));
 
 app.post('/api/admin/products', validate({ body: productCreateBody }), route(async (req, res) => {

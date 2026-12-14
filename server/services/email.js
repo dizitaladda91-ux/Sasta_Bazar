@@ -114,24 +114,60 @@ export async function sendLatePaymentRefundNotice({ orderRef, customerName, cust
   ]);
 }
 
-export async function sendOrderDispatchedEmail({ orderRef, customerName, customerEmail, orderStatus, trackingNumber, courier, trackingToken }) {
-  const { tracking: trackUrl } = buildOrderTrackingLinks(orderRef, trackingToken);
+const STATUS_COPY = {
+  Processing: {
+    headline: 'Your Order is Being Prepared',
+    body: 'We have started preparing your garments for dispatch. You will receive another update with tracking details once your parcel leaves our facility.'
+  },
+  Dispatched: {
+    headline: 'Your Order Has Been Dispatched!',
+    body: 'Great news! Your parcel has been handed over to our courier partner and is on its way to you.'
+  },
+  Shipped: {
+    headline: 'Your Order Has Been Shipped!',
+    body: 'Great news! Your parcel is on the way. You can follow its journey using the tracking link below.'
+  },
+  Delivered: {
+    headline: 'Your Order Has Been Delivered',
+    body: 'Your Sasta Bazaar parcel has been marked as delivered. We hope you love your new outfit!'
+  },
+  Cancelled: {
+    headline: 'Order Cancelled',
+    body: 'Your order has been cancelled. If a payment was captured, our team will process any eligible refund shortly.'
+  }
+};
+
+export async function sendOrderStatusUpdateEmail({ orderRef, customerName, customerEmail, orderStatus, trackingNumber, courier, trackingToken }) {
+  const { tracking: trackUrl, invoice: invoiceUrl } = buildOrderTrackingLinks(orderRef, trackingToken);
+  const copy = STATUS_COPY[orderStatus] || {
+    headline: `Order Update: ${orderStatus}`,
+    body: `Your order status has been updated to ${orderStatus}.`
+  };
   return sendEmail({
     to: customerEmail,
     subject: `Order ${orderStatus}: ${orderRef} — SASTA BAZAAR`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
-        <h1 style="font-size:20px;margin:0 0 12px;">Your Order is ${escapeHtml(orderStatus)}!</h1>
+        <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR - Everyday Luxury</p>
+        <h1 style="font-size:20px;margin:0 0 12px;">${escapeHtml(copy.headline)}</h1>
         <p style="font-size:14px;color:#555555;">Hi ${escapeHtml(customerName || 'Customer')},</p>
-        <p style="font-size:14px;color:#555555;">Your order <strong>${escapeHtml(orderRef)}</strong> has been updated to <strong>${escapeHtml(orderStatus)}</strong>.</p>
+        <p style="font-size:14px;color:#555555;line-height:1.6;">
+          Your order <strong>${escapeHtml(orderRef)}</strong> status is now <strong>${escapeHtml(orderStatus)}</strong>.
+        </p>
+        <p style="font-size:14px;color:#555555;line-height:1.6;">${escapeHtml(copy.body)}</p>
         ${courier ? `<p style="font-size:14px;color:#555555;">Courier: <strong>${escapeHtml(courier)}</strong></p>` : ''}
         ${trackingNumber ? `<p style="font-size:14px;color:#555555;">Tracking Number: <strong>${escapeHtml(trackingNumber)}</strong></p>` : ''}
         <p style="margin:20px 0;">
-          <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">View Live Tracking</a>
+          <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;margin-right:8px;">Track Order</a>
+          <a href="${escapeHtml(invoiceUrl)}" style="display:inline-block;background:#F2C94C;color:#1F1F1F;font-weight:700;font-size:13px;padding:12px 22px;border-radius:999px;text-decoration:none;">View Invoice</a>
         </p>
       </div>
     `
   });
+}
+
+export async function sendOrderDispatchedEmail(params) {
+  return sendOrderStatusUpdateEmail(params);
 }
 
 export async function sendPasswordResetEmail({ name, email, resetUrl }) {

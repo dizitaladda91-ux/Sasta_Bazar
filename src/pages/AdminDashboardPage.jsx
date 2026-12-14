@@ -138,12 +138,14 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     if (!dispatchModal) return;
     try {
-      await api.updateOrderStatus(dispatchModal.orderId, {
+      const res = await api.updateOrderStatus(dispatchModal.orderId, {
         orderStatus: 'Dispatched',
         trackingNumber: dispatchModal.trackingNumber.trim(),
         courier: dispatchModal.courier.trim() || 'Royal Mail Tracked 48'
       });
-      showToast(`Order ${dispatchModal.orderId} marked as Dispatched`);
+      showToast(
+        `Order ${dispatchModal.orderId} marked as Dispatched${res?.emailSent ? ' — email notification sent to customer' : ''}`
+      );
       setDispatchModal(null);
       await fetchAdminData();
     } catch (error) {
@@ -153,8 +155,10 @@ export default function AdminDashboardPage() {
 
   const handleUpdateStatus = async (orderId, newStatus) => {
     try {
-      await api.updateOrderStatus(orderId, { orderStatus: newStatus });
-      showToast(`Order ${orderId} marked as ${newStatus}`);
+      const res = await api.updateOrderStatus(orderId, { orderStatus: newStatus });
+      showToast(
+        `Order ${orderId} marked as ${newStatus}${res?.emailSent ? ' — email notification sent to customer' : ''}`
+      );
       await fetchAdminData();
       if (selectedOrder?.orderId === orderId) {
         setSelectedOrder((prev) => (prev ? { ...prev, orderStatus: newStatus } : null));
@@ -646,14 +650,25 @@ export default function AdminDashboardPage() {
                   <option value="Cancelled">Cancelled</option>
                 </select>
               </div>
-              <button
-                type="button"
-                onClick={handleExportOrdersCsv}
-                className="inline-flex items-center gap-1.5 border border-sasta-border bg-sasta-yellow-cream/60 hover:bg-sasta-yellow-light px-3 py-1.5 rounded-md text-xs font-semibold"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export CSV</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fetchAdminData(orderPage)}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 border border-sasta-border bg-white hover:bg-neutral-50 px-3 py-1.5 rounded-md text-xs font-semibold disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <span>Refresh Orders</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportOrdersCsv}
+                  className="inline-flex items-center gap-1.5 border border-sasta-border bg-sasta-yellow-cream/60 hover:bg-sasta-yellow-light px-3 py-1.5 rounded-md text-xs font-semibold"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-sasta-border rounded-lg overflow-x-auto shadow-2xs">
@@ -1512,6 +1527,54 @@ export default function AdminDashboardPage() {
                 <div className="flex justify-between text-sm font-bold text-sasta-navy border-t border-sasta-border pt-1.5">
                   <span>Total:</span>
                   <span>£{Number(selectedOrder.total || 0).toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div className="border-t border-sasta-border pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-[11px] text-sasta-muted">
+                  Every status update automatically sends an email notification to <strong>{selectedOrder.customer?.email}</strong>.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedOrder.orderStatus === 'Awaiting Payment' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(selectedOrder.orderId, 'Processing')}
+                      className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded"
+                    >
+                      Mark Processing
+                    </button>
+                  )}
+                  {selectedOrder.orderStatus === 'Processing' && (
+                    <button
+                      type="button"
+                      onClick={() => setDispatchModal({
+                        orderId: selectedOrder.orderId,
+                        courier: selectedOrder.courier || 'Royal Mail Tracked 48',
+                        trackingNumber: selectedOrder.trackingNumber || ''
+                      })}
+                      className="bg-sasta-navy hover:bg-sasta-navy-light text-white text-xs font-bold px-3.5 py-2 rounded"
+                    >
+                      Dispatch Order
+                    </button>
+                  )}
+                  {(selectedOrder.orderStatus === 'Dispatched' || selectedOrder.orderStatus === 'Shipped') && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(selectedOrder.orderId, 'Delivered')}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded"
+                    >
+                      Mark Delivered
+                    </button>
+                  )}
+                  {['Awaiting Payment', 'Processing', 'Dispatched', 'Shipped'].includes(selectedOrder.orderStatus) && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancelOrder(selectedOrder.orderId)}
+                      className="border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded"
+                    >
+                      Cancel Order
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

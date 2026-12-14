@@ -83,6 +83,14 @@ app.use(helmet({
   contentSecurityPolicy: false,
   strictTransportSecurity: process.env.NODE_ENV === 'production' ? undefined : false
 }));
+app.use('/api/admin', (req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  delete req.headers['if-none-match'];
+  delete req.headers['if-modified-since'];
+  next();
+});
 
 app.post(['/api/webhooks/stripe', '/webhook/stripe'], express.raw({ type: 'application/json', limit: '100kb' }), route(async (req, res) => {
   if (!process.env.STRIPE_WEBHOOK_SECRET) {

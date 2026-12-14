@@ -56,7 +56,7 @@ const EMPTY_FORM = {
 };
 
 async function apiJson(path, options = {}) {
-  const res = await fetch(path, { credentials: 'include', ...options });
+  const res = await fetch(path, { credentials: 'include', cache: 'no-store', ...options });
   const data = await res.json();
   if (!res.ok || data.success === false) {
     const err = new Error(data.message || 'Request failed');

@@ -22,12 +22,10 @@ export const CATEGORIES = [
     image: '/products/81c960b0-5c23-4f4c-bd88-2b25f5b5a124-c5103854.jpg',
     itemCount: 8,
     subcategories: [
-      { name: 'Kids Ethnic Wear', slug: 'kids-ethnic-wear', path: '/collection/kids-collection' },
-      { name: 'Kids Suits', slug: 'kids-suits', path: '/collection/kids-collection?style=suit' },
-      { name: 'Kids Salwar', slug: 'kids-salwar', path: '/collection/kids-collection?style=salwar' },
-      { name: 'Kids Sharara', slug: 'kids-sharara', path: '/collection/kids-collection?style=sharara' },
-      { name: 'Kids Gharara', slug: 'kids-gharara', path: '/collection/kids-collection?style=gharara' },
-      { name: 'Kids Lehenga Choli', slug: 'kids-lehenga', path: '/collection/kids-collection?style=lehenga' }
+      { name: 'Sharara', slug: 'kids-sharara', path: '/collection/kids-collection?style=sharara' },
+      { name: 'Salwar suit', slug: 'kids-salwar-suit', path: '/collection/kids-collection?style=salwar-suit' },
+      { name: 'Dresses', slug: 'kids-dresses', path: '/collection/kids-collection?style=dresses' },
+      { name: 'Lehnga', slug: 'kids-lehenga', path: '/collection/kids-collection?style=lehenga' }
     ]
   },
   {
@@ -134,36 +132,6 @@ export const MEGA_MENU_GROUPS = [
 
 export const KIDS_MENU_CATEGORIES = [
   {
-    name: 'All kids collection',
-    slug: 'kids-all',
-    path: '/collection/kids-collection',
-    image: '/products/81c960b0-5c23-4f4c-bd88-2b25f5b5a124-c5103854.jpg',
-    badge: null,
-    group: 'KIDS ETHNIC WEAR',
-    featuredTitle: 'All Kids Collection',
-    featuredSubtitle: 'Soft cotton-lined lehengas, shararas, and festive kurta sets for kids.'
-  },
-  {
-    name: 'Suit',
-    slug: 'kids-suit',
-    path: '/collection/kids-collection?style=suit',
-    image: '/products/a3ab9a60-adc8-4b4d-9156-df7d3b8768cb-a8972414.jpg',
-    badge: null,
-    group: 'KIDS ETHNIC WEAR',
-    featuredTitle: 'Kids Suits',
-    featuredSubtitle: 'Comfortable and festive suit sets for kids.'
-  },
-  {
-    name: 'Salwar',
-    slug: 'kids-salwar',
-    path: '/collection/kids-collection?style=salwar',
-    image: '/products/73884843-67b8-447f-a730-d7f475dd6f99-c8ea4c6e.jpg',
-    badge: null,
-    group: 'KIDS ETHNIC WEAR',
-    featuredTitle: 'Kids Salwar Sets',
-    featuredSubtitle: 'Comfortable salwar sets for family celebrations.'
-  },
-  {
     name: 'Sharara',
     slug: 'kids-sharara',
     path: '/collection/kids-collection?style=sharara',
@@ -174,14 +142,14 @@ export const KIDS_MENU_CATEGORIES = [
     featuredSubtitle: 'Breathable festive shararas for family celebrations.'
   },
   {
-    name: 'Gharara',
-    slug: 'kids-gharara',
-    path: '/collection/kids-collection?style=gharara',
+    name: 'Salwar suit',
+    slug: 'kids-salwar-suit',
+    path: '/collection/kids-collection?style=salwar-suit',
     image: '/products/a3ab9a60-adc8-4b4d-9156-df7d3b8768cb-a8972414.jpg',
     badge: null,
     group: 'KIDS ETHNIC WEAR',
-    featuredTitle: 'Kids Gharara Sets',
-    featuredSubtitle: 'Festive gharara sets for kids.'
+    featuredTitle: 'Kids Salwar Suit Sets',
+    featuredSubtitle: 'Comfortable Patiala and classic salwar suits tailored for kids.'
   },
   {
     name: 'Dresses',

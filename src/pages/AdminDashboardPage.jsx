@@ -1738,12 +1738,10 @@ export default function AdminDashboardPage() {
                       <option>Linen</option>
                       <option>Jersey</option>
                       <option>Cotton Silk</option>
-                      <option>Kids Suit</option>
-                      <option>Kids Salwar</option>
                       <option>Kids Sharara</option>
-                      <option>Kids Gharara</option>
+                      <option>Kids Salwar Suit</option>
                       <option>Kids Dresses</option>
-                      <option>Kids Lehenga</option>
+                      <option>Kids Lehnga</option>
                     </select>
                   </div>
                 </div>

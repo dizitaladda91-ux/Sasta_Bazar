@@ -21,6 +21,7 @@ import {
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { exportProductsToExcel, parseProductsExcelFile } from '../utils/productExcel';
+import { InlineSpinner } from '../components/common/LoadingStates';
 
 const COURIER_OPTIONS = [
   'Royal Mail Tracked 48',
@@ -30,6 +31,13 @@ const COURIER_OPTIONS = [
   'DHL Express',
   'Other'
 ];
+
+const PRODUCT_SUBCATEGORIES = {
+  'Ladies Collection': ['Casual Everyday Wear Suits', 'Salwar Kameez / Suit Sets', 'Sharara & Gharara Suits', 'Lehenga Choli', 'Dresses'],
+  'Kids Collection': ['Kids Sharara', 'Kids Salwar Suit', 'Kids Dresses', 'Kids Lehnga'],
+  'Unstitched Suits': ['Cotton Unstitched', 'Festive Unstitched'],
+  Scarves: ['Double Stitched', 'Linen', 'Jersey', 'Cotton Silk']
+};
 
 export default function AdminDashboardPage() {
   const { user, initializing } = useAuth();
@@ -67,7 +75,7 @@ export default function AdminDashboardPage() {
   const [subscribers, setSubscribers] = useState([]);
   const [reviews, setReviews] = useState([]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [bulkUploading, setBulkUploading] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [deletingProductId, setDeletingProductId] = useState(null);
@@ -507,10 +515,11 @@ export default function AdminDashboardPage() {
             </a>
             <button
               onClick={() => fetchAdminData()}
-              className="inline-flex items-center gap-1.5 bg-white border border-sasta-border text-xs font-semibold px-3 py-2 rounded-md hover:bg-neutral-100"
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 bg-white border border-sasta-border text-xs font-semibold px-3 py-2 rounded-md hover:bg-neutral-100 disabled:opacity-60"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
+              {loading ? <InlineSpinner className="h-3.5 w-3.5" /> : <RefreshCw className="w-3.5 h-3.5" />}
+              <span>{loading ? 'Loading…' : 'Refresh'}</span>
             </button>
             <button
               onClick={() => setShowAddModal(true)}
@@ -1046,7 +1055,7 @@ export default function AdminDashboardPage() {
                       className="inline-flex items-center gap-1.5 text-rose-700 hover:text-rose-800 disabled:opacity-50"
                       title="Delete Product"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      {deletingProductId === p.id ? <InlineSpinner className="h-4 w-4" /> : <Trash2 className="w-4 h-4" />}
                       <span>{deletingProductId === p.id ? 'Deleting...' : 'Delete'}</span>
                     </button>
                   </div>
@@ -1268,7 +1277,7 @@ export default function AdminDashboardPage() {
                             onClick={() => handleVariantStockSave(p)}
                             className="bg-sasta-navy hover:bg-sasta-navy-light text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-2 rounded shadow-2xs disabled:opacity-50"
                           >
-                            {isSaving ? 'Saving...' : 'Update Stock'}
+                            <span className="inline-flex items-center gap-1.5">{isSaving && <InlineSpinner className="h-3.5 w-3.5" />}{isSaving ? 'Saving...' : 'Update Stock'}</span>
                           </button>
                         </td>
                       </tr>
@@ -1747,7 +1756,10 @@ export default function AdminDashboardPage() {
                     <label className="block font-semibold mb-1">Category</label>
                     <select
                       value={newProduct.category}
-                      onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                      onChange={(e) => {
+                        const category = e.target.value;
+                        setNewProduct({ ...newProduct, category, subcategory: PRODUCT_SUBCATEGORIES[category]?.[0] || '' });
+                      }}
                       className="w-full border border-sasta-border rounded p-2"
                     >
                       <option>Ladies Collection</option>
@@ -1763,19 +1775,7 @@ export default function AdminDashboardPage() {
                       onChange={(e) => setNewProduct({ ...newProduct, subcategory: e.target.value })}
                       className="w-full border border-sasta-border rounded p-2"
                     >
-                      <option>Casual Everyday Wear Suits</option>
-                      <option>Salwar Kameez / Suit Sets</option>
-                      <option>Sharara &amp; Gharara Suits</option>
-                      <option>Lehenga Choli</option>
-                      <option>Dresses</option>
-                      <option>Double Stitched</option>
-                      <option>Linen</option>
-                      <option>Jersey</option>
-                      <option>Cotton Silk</option>
-                      <option>Kids Sharara</option>
-                      <option>Kids Salwar Suit</option>
-                      <option>Kids Dresses</option>
-                      <option>Kids Lehnga</option>
+                      {(PRODUCT_SUBCATEGORIES[newProduct.category] || []).map((subcategory) => <option key={subcategory}>{subcategory}</option>)}
                     </select>
                   </div>
                 </div>
@@ -1862,7 +1862,7 @@ export default function AdminDashboardPage() {
                     disabled={savingProduct}
                     className="px-5 py-2 bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold rounded shadow-xs disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {savingProduct ? 'Adding...' : 'Save Product'}
+                    <span className="inline-flex items-center gap-2">{savingProduct && <InlineSpinner className="h-4 w-4" />}{savingProduct ? 'Adding...' : 'Save Product'}</span>
                   </button>
                 </div>
               </form>

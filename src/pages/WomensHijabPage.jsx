@@ -5,6 +5,7 @@ import ProductCard from '../components/common/ProductCard';
 import Pagination from '../components/common/Pagination';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
 import { useProducts } from '../hooks/useProducts';
+import { ProductGridSkeleton } from '../components/common/LoadingStates';
 import { getAvailableColors } from '../data/colorHex.js';
 import { productHasColor } from '../utils/productFilters.js';
 
@@ -120,9 +121,7 @@ export default function WomensHijabPage() {
         )}
         {/* Product Grid */}
         {loading ? (
-          <div className="min-h-[30vh] grid place-items-center text-sm text-sasta-muted">
-            Loading hijabs…
-          </div>
+          <ProductGridSkeleton count={8} />
         ) : colorFilteredProducts.length > 0 ? (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">

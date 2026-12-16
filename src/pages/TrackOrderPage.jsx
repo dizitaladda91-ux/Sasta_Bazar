@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Search, Package, Truck, CheckCircle2, Clock, MapPin } from 'lucide-react';
 import { api } from '../services/api';
+import { InlineSpinner } from '../components/common/LoadingStates';
 
 export default function TrackOrderPage() {
   const [searchParams] = useSearchParams();
@@ -102,7 +103,7 @@ export default function TrackOrderPage() {
             disabled={loading}
             className="bg-sasta-navy hover:bg-sasta-navy-light text-white font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-md shadow-xs transition-colors shrink-0 flex items-center gap-1.5"
           >
-            <Search className="w-4 h-4" />
+            {loading ? <InlineSpinner /> : <Search className="w-4 h-4" />}
             <span>{loading ? 'Searching...' : 'Track'}</span>
           </button>
         </form>

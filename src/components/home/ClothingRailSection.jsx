@@ -198,7 +198,13 @@ export default function ClothingRailSection() {
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
-            {railProducts.map((product, index) => {
+            {loading ? Array.from({ length: 4 }, (_, index) => (
+              <div key={`rail-skeleton-${index}`} className="relative mx-4 w-48 sm:w-56 shrink-0">
+                <div className="mx-auto h-4 w-20 animate-pulse rounded-t-full bg-neutral-300" />
+                <div className="mx-auto h-5 w-36 animate-pulse rounded bg-neutral-300" />
+                <div className="mt-3 h-64 sm:h-72 w-full animate-pulse rounded bg-neutral-200" />
+              </div>
+            )) : railProducts.map((product, index) => {
               const isActive = index === activeIndex;
               const imgSrc = boutiqueImages[index % boutiqueImages.length] || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);

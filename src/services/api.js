@@ -81,6 +81,7 @@ export const api = {
     return { ...result, order: withOrderImages(result.order) };
   },
   async submitContact(payload) { return request('/contact', json('POST', payload)); },
+  async submitCustomization(payload) { return request('/customization', json('POST', payload)); },
   async subscribeNewsletter(email) { return request('/newsletter', json('POST', { email })); },
   async verifyNewsletter(token) { return request('/newsletter/verify', json('POST', { token })); },
   async getAdminStats() { return request('/admin/stats'); },

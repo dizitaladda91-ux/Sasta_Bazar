@@ -20,6 +20,7 @@ import ProductCard from '../components/common/ProductCard';
 import ProductReviewsSection from '../components/product/ProductReviewsSection';
 import { api } from '../services/api';
 import { useProducts } from '../hooks/useProducts';
+import { ContentSkeleton } from '../components/common/LoadingStates';
 
 export default function ProductDetailPage() {
   const { handle } = useParams();
@@ -117,7 +118,9 @@ export default function ProductDetailPage() {
     }
   };
 
-  if (!product) return <div className="min-h-[50vh] grid place-items-center text-sm text-sasta-muted">{productError || 'Loading product…'}</div>;
+  if (!product) return productError
+    ? <div role="alert" className="min-h-[50vh] grid place-items-center text-sm text-red-700">{productError}</div>
+    : <div className="bg-white min-h-screen py-8 sm:py-12"><div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8"><div className="lg:col-span-7 aspect-[4/5] animate-pulse rounded bg-neutral-100" /><div className="lg:col-span-5 space-y-6 py-4"><ContentSkeleton /><div className="h-10 w-1/3 animate-pulse rounded bg-neutral-200" /><div className="h-12 w-full animate-pulse rounded bg-neutral-100" /><div className="h-12 w-full animate-pulse rounded bg-neutral-200" /></div></div></div>;
 
   const imagesList = product.images && product.images.length > 0
     ? product.images

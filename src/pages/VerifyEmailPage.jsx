@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { InlineSpinner } from '../components/common/LoadingStates';
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -32,7 +33,7 @@ export default function VerifyEmailPage() {
     <div className="bg-sasta-yellow-cream/30 min-h-[75vh] py-12 sm:py-20 px-4">
       <div className="max-w-md mx-auto bg-white rounded-2xl border border-sasta-border p-8 shadow-sm text-center space-y-4">
         {status.loading ? (
-          <p className="text-sm text-sasta-muted">Verifying your email address…</p>
+          <div className="flex flex-col items-center gap-3 text-sm text-sasta-muted"><InlineSpinner className="h-6 w-6" /><p>Verifying your email address…</p><div className="w-full space-y-2 pt-2" aria-busy="true"><div className="h-3 animate-pulse rounded bg-neutral-100" /><div className="h-3 w-4/5 animate-pulse rounded bg-neutral-100 mx-auto" /></div></div>
         ) : status.ok ? (
           <>
             <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto" />

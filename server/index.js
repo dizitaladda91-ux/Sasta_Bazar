@@ -142,6 +142,42 @@ const toPublicId = (value) => /^\d+$/.test(String(value)) ? Number(value) : valu
 const money = (value) => Math.round(Number(value) * 100) / 100;
 const slugify = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const categorySlug = (value) => slugify(value) || 'uncategorized';
+
+function collectionSqlFilter(collection) {
+  const asSlug = (column) => `REGEXP_REPLACE(REGEXP_REPLACE(LOWER(COALESCE(${column},'')), '[^a-z0-9]+', '-', 'g'), '(^-|-$)', '', 'g')`;
+  const assignedCategory = `(p.collection_slug=? OR ${asSlug('c.name')}=? OR ${asSlug('p.subcategory')}=? OR ${asSlug('parent.name')}=?)`;
+  if (collection === 'salwar-kameez-suit-sets') {
+    return `((${assignedCategory} OR (p.collection_slug IN ('salwar-kameez-suit-sets','casual-wear')
+      OR c.name ILIKE '%salwar%' OR parent.name ILIKE '%salwar%' OR p.subcategory ILIKE '%suit%'))
+      AND p.title NOT ILIKE '%unstitched%' AND p.subcategory NOT ILIKE '%unstitched%'
+      AND c.name NOT ILIKE '%unstitched%' AND parent.name NOT ILIKE '%unstitched%')`;
+  }
+  if (collection === 'unstitched-suits') {
+    return `(${assignedCategory} OR (p.collection_slug='unstitched-suits' OR p.title ILIKE '%unstitched%'
+      OR p.subcategory ILIKE '%unstitched%' OR c.name ILIKE '%unstitched%'
+      OR parent.name ILIKE '%unstitched%' OR p.description ILIKE '%unstitched%'))`;
+  }
+  if (collection === 'dresses') {
+    return `((${assignedCategory} OR (p.collection_slug='dresses' OR c.name ILIKE '%dress%' OR c.name ILIKE '%gown%'
+      OR parent.name ILIKE '%dress%' OR p.subcategory ILIKE '%dress%' OR p.subcategory ILIKE '%gown%'
+      OR p.title ILIKE '%dress%' OR p.title ILIKE '%gown%' OR p.title ILIKE '%frock%' OR p.title ILIKE '%anarkali%'))
+      AND p.title NOT ILIKE '%unstitched%' AND p.subcategory NOT ILIKE '%unstitched%'
+      AND c.name NOT ILIKE '%unstitched%' AND parent.name NOT ILIKE '%unstitched%')`;
+  }
+  if (collection === 'lehenga-choli') {
+    return `(${assignedCategory} OR (p.collection_slug='lehenga-choli' OR c.name ILIKE '%lehenga%' OR c.name ILIKE '%lehnga%'
+      OR p.subcategory ILIKE '%lehenga%' OR p.subcategory ILIKE '%lehnga%' OR p.title ILIKE '%lehenga%' OR p.title ILIKE '%lehnga%'))`;
+  }
+  if (collection === 'sharara-gharara-suits') {
+    return `(${assignedCategory} OR (p.collection_slug='sharara-gharara-suits' OR c.name ILIKE '%sharara%' OR c.name ILIKE '%gharara%'
+      OR p.subcategory ILIKE '%sharara%' OR p.subcategory ILIKE '%gharara%' OR p.title ILIKE '%sharara%' OR p.title ILIKE '%gharara%'))`;
+  }
+  if (collection === 'casual-wear') {
+    return `(${assignedCategory} OR p.collection_slug='casual-wear' OR c.name ILIKE '%casual%'
+      OR p.subcategory ILIKE '%casual%' OR p.subcategory ILIKE '%everyday%')`;
+  }
+  return assignedCategory;
+}
 const normalizeOrderReference = (value) => String(value).trim().toUpperCase();
 const createOrderReference = () => {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -432,16 +468,8 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
     if (search) addFilter(`(p.title ILIKE '%' || ? || '%' OR p.handle ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%')`, search);
     if (category && category !== 'All') addFilter(`(c.name = ? OR parent.name = ?)`, category);
     if (subcategory) addFilter(`c.name = ?`, subcategory);
-    if (collection === 'salwar-kameez-suit-sets') {
-      filters.push(
-        `p.collection_slug IN ('salwar-kameez-suit-sets', 'casual-wear') AND p.title NOT ILIKE '%unstitched%' AND p.subcategory NOT ILIKE '%unstitched%'`
-      );
-    } else if (collection === 'unstitched-suits') {
-      filters.push(
-        `(p.collection_slug = 'unstitched-suits' OR p.title ILIKE '%unstitched%' OR p.subcategory ILIKE '%unstitched%' OR c.name ILIKE '%unstitched%')`
-      );
-    } else if (collection) {
-      addFilter(`p.collection_slug = ?`, collection);
+    if (collection) {
+      addFilter(collectionSqlFilter(collection), collection);
     }
     if (filter === 'sale') filters.push('p.discount_percent > 0');
     if (filter === 'new') filters.push('p.is_new_arrival = TRUE');
@@ -492,7 +520,9 @@ app.get('/api/products/colors', validate({ query: productsQuery }), route(async 
   };
   if (category && category !== 'All') addFilter('(c.name = ? OR parent.name = ?)', category);
   if (subcategory) addFilter('c.name = ?', subcategory);
-  if (collection) addFilter('p.collection_slug = ?', collection);
+  if (collection) {
+    addFilter(collectionSqlFilter(collection), collection);
+  }
   const styleKeywords = {
     sharara: ['sharara', 'gharara'],
     'salwar-suit': ['salwar', 'patiala', 'suit'],

@@ -7,6 +7,7 @@ import { matchesProductFilters } from '../utils/productFilters.js';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useProductColors } from '../hooks/useProductColors';
+import { ProductGridSkeleton } from '../components/common/LoadingStates';
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,7 +22,7 @@ export default function ShopPage() {
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'featured');
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
-  const { products: catalogProducts } = useProducts({ limit: 250 });
+  const { products: catalogProducts, loading } = useProducts({ limit: 250 });
   const maxCatalogPrice = Math.max(
     100,
     Math.ceil(Math.max(0, ...catalogProducts.map((product) => Number(product.price) || 0)) / 10) * 10
@@ -251,7 +252,9 @@ export default function ShopPage() {
               </div>
             )}
 
-            {filteredProducts.length > 0 ? (
+            {loading ? (
+              <ProductGridSkeleton count={8} />
+            ) : filteredProducts.length > 0 ? (
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                   {paginatedProducts.map((product) => (

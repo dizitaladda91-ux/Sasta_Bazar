@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import { api } from '../../services/api';
+import { InlineSpinner } from '../common/LoadingStates';
 
 export default function AnnouncementBar() {
   const [email, setEmail] = useState('');
@@ -57,7 +58,7 @@ export default function AnnouncementBar() {
               disabled={submitting}
               className="h-7 rounded-full bg-[#0F1E36] px-3.5 text-[10px] font-bold uppercase tracking-wider text-white hover:bg-[#1E2D48] transition-colors disabled:opacity-60"
             >
-              {submitting ? '...' : 'Subscribe'}
+              <span className="inline-flex items-center gap-1.5">{submitting && <InlineSpinner className="h-3 w-3" />}{submitting ? 'Sending…' : 'Subscribe'}</span>
             </button>
           </form>
         )}

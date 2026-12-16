@@ -17,6 +17,7 @@ import {
   User
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { InlineSpinner } from '../common/LoadingStates';
 import PhoneInput from '../common/PhoneInput';
 
 const NAV_TABS = [
@@ -207,6 +208,7 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
   const [loadingAddresses, setLoadingAddresses] = useState(true);
   const [addressForm, setAddressForm] = useState(null);
   const [addressStatus, setAddressStatus] = useState({ type: '', message: '' });
+  const [savingAddress, setSavingAddress] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     name: user?.name || '',
@@ -313,6 +315,7 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
   const handleSaveAddress = async (e) => {
     e.preventDefault();
     if (!addressForm) return;
+    setSavingAddress(true);
     setAddressStatus({ type: '', message: '' });
     const payload = {
       label: addressForm.label.trim() || 'Home',
@@ -337,6 +340,8 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
       await loadAddresses();
     } catch (err) {
       setAddressStatus({ type: 'error', message: err.message || 'Could not save address.' });
+    } finally {
+      setSavingAddress(false);
     }
   };
 
@@ -457,7 +462,7 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                   </div>
 
                   {loadingOrders ? (
-                    <p className="py-8 text-center text-xs text-neutral-500">Loading your orders...</p>
+                    <div className="space-y-3 py-4" aria-label="Loading orders" aria-busy="true">{[0, 1].map((item) => <div key={item} className="h-28 animate-pulse rounded-xl bg-neutral-100" />)}</div>
                   ) : orders.length > 0 ? (
                     <div className="space-y-4">
                       {orders.slice(0, 3).map((order) => (
@@ -507,8 +512,8 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                 </div>
 
                 {loadingOrders ? (
-                  <div className="rounded-2xl border border-[#EDE3B8] bg-white p-10 text-center text-xs text-neutral-500">
-                    Loading your orders...
+                  <div className="space-y-3" aria-label="Loading orders" aria-busy="true">
+                    {[0, 1, 2].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl bg-neutral-100" />)}
                   </div>
                 ) : filteredOrders.length > 0 ? (
                   <div className="space-y-4">
@@ -699,16 +704,16 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                       <button type="button" onClick={() => setAddressForm(null)} className="rounded-lg border border-[#EDE3B8] px-4 py-2 font-semibold">
                         Cancel
                       </button>
-                      <button type="submit" className="rounded-lg bg-[#c9981a] hover:bg-[#b58714] px-5 py-2 font-bold text-white">
-                        Save address
+                      <button type="submit" disabled={savingAddress} className="inline-flex items-center gap-2 rounded-lg bg-[#c9981a] hover:bg-[#b58714] px-5 py-2 font-bold text-white disabled:opacity-60">
+                        {savingAddress && <InlineSpinner className="h-3.5 w-3.5" />}{savingAddress ? 'Saving…' : 'Save address'}
                       </button>
                     </div>
                   </form>
                 )}
 
                 {loadingAddresses ? (
-                  <div className="rounded-2xl border border-[#EDE3B8] bg-white p-8 text-center text-xs text-neutral-500">
-                    Loading saved addresses...
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Loading addresses" aria-busy="true">
+                    {[0, 1].map((item) => <div key={item} className="h-36 animate-pulse rounded-2xl bg-neutral-100" />)}
                   </div>
                 ) : addresses.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -842,7 +847,7 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                     disabled={savingProfile}
                     className="rounded-lg bg-[#1b2340] hover:bg-[#263159] px-6 py-2.5 text-xs font-bold text-white disabled:opacity-60"
                   >
-                    {savingProfile ? 'Saving...' : 'Save changes'}
+                    <span className="inline-flex items-center gap-2">{savingProfile && <InlineSpinner className="h-3.5 w-3.5" />}{savingProfile ? 'Saving...' : 'Save changes'}</span>
                   </button>
                 </div>
               </form>

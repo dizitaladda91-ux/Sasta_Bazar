@@ -26,6 +26,7 @@ import { api } from '../services/api';
 import SEO from '../components/common/SEO';
 import PhoneInput from '../components/common/PhoneInput';
 import AccountPortal from '../components/account/AccountPortal';
+import { InlineSpinner } from '../components/common/LoadingStates';
 
 export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -597,7 +598,7 @@ export default function AuthPage() {
                 className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70"
               >
                 {loading ? (
-                  <span>Signing In...</span>
+                  <><InlineSpinner /><span>{emailOtpChallenge || twoFactorChallenge ? 'Verifying…' : 'Signing In…'}</span></>
                 ) : (
                   <>
                     <span>Sign In to Account</span>

@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Scissors, CheckCircle, Send, Sparkles } from 'lucide-react';
+import { api } from '../services/api';
+import { InlineSpinner } from '../components/common/LoadingStates';
 
 export default function CustomizationPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -16,9 +20,18 @@ export default function CustomizationPage() {
     window.scrollTo(0, 0);
   }, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      await api.submitCustomization(formData);
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error.message || 'Could not send your request. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -153,12 +166,14 @@ export default function CustomizationPage() {
                 />
               </div>
 
+              {submitError && <p role="alert" className="text-xs text-red-700">{submitError}</p>}
               <button
                 type="submit"
-                className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3 rounded shadow-xs transition-colors flex items-center justify-center gap-2"
+                disabled={submitting}
+                className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3 rounded shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                <Send className="w-4 h-4" />
-                <span>Submit Tailoring Inquiry</span>
+                {submitting ? <InlineSpinner /> : <Send className="w-4 h-4" />}
+                <span>{submitting ? 'Sending…' : 'Submit Tailoring Inquiry'}</span>
               </button>
             </form>
           )}

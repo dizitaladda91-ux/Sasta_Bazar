@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Gift, Sparkles, X } from 'lucide-react';
 import { api } from '../../services/api';
+import { InlineSpinner } from './LoadingStates';
 
 const STORAGE_KEY = 'sb_subscribe_popup_seen';
 
@@ -166,7 +167,7 @@ export default function SubscribePopup({ pathname = '' }) {
                 disabled={submitting}
                 className="w-full rounded-full bg-sasta-gold hover:bg-sasta-gold-hover py-3 text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                {submitting ? <InlineSpinner className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
                 <span>{submitting ? 'Unlocking Offer…' : 'Get My 10% Off'}</span>
               </button>
 

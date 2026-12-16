@@ -8,6 +8,7 @@ import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useStorefrontContent } from '../hooks/useStorefrontContent';
 import { useProductColors } from '../hooks/useProductColors';
+import { ContentSkeleton, ProductGridSkeleton } from '../components/common/LoadingStates';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
 
@@ -61,7 +62,7 @@ export default function CollectionPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
 
-  const { content: collectionPages } = useStorefrontContent('collection_pages');
+  const { content: collectionPages, loading: collectionsLoading } = useStorefrontContent('collection_pages');
   const baseCollectionInfo = collectionPages?.[slug];
   const styleMeta = slug === 'kids-collection' ? KIDS_STYLE_FILTERS[styleParam] : null;
   const collectionInfo = styleMeta
@@ -71,7 +72,7 @@ export default function CollectionPage() {
       }
     : baseCollectionInfo;
 
-  const { products: rawProducts } = useProducts({ collection: slug, limit: 250 });
+  const { products: rawProducts, loading: productsLoading } = useProducts({ collection: slug, limit: 250 });
 
   const styleFilteredProducts = useMemo(() => {
     if (!styleMeta) return rawProducts;
@@ -133,7 +134,9 @@ export default function CollectionPage() {
     window.scrollTo(0, 0);
   }, [collectionInfo, slug]);
 
-  if (!collectionInfo) return <div className="min-h-[50vh] grid place-items-center text-sm text-sasta-muted">Loading collection…</div>;
+  if (!collectionInfo) return collectionsLoading
+    ? <div className="max-w-7xl mx-auto px-4 py-12 space-y-8"><ContentSkeleton /><ProductGridSkeleton count={8} /></div>
+    : <div className="min-h-[50vh] grid place-items-center text-sm text-sasta-muted">Collection not found.</div>;
 
   const hasActiveFilters = selectedColor !== 'All' || selectedSize !== 'All';
   const showFilterSection = availableColors.length > 0 || availableSizes.length > 0;
@@ -232,7 +235,9 @@ export default function CollectionPage() {
 
           {/* Product Grid */}
           <div className="flex-1 min-w-0 w-full">
-            {products.length > 0 ? (
+            {productsLoading ? (
+              <ProductGridSkeleton count={8} />
+            ) : products.length > 0 ? (
               <>
                 <div className={`grid grid-cols-2 md:grid-cols-3 ${showFilterSection ? 'xl:grid-cols-3' : 'lg:grid-cols-4'} gap-4 sm:gap-6`}>
                   {paginatedProducts.map((product) => (

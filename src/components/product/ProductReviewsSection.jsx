@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MessageSquare, Star } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { InlineSpinner } from '../common/LoadingStates';
 
 function StarRow({ rating, size = 'w-4 h-4' }) {
   return (
@@ -246,7 +247,7 @@ export default function ProductReviewsSection({ handle }) {
               disabled={submitting}
               className="rounded-full bg-sasta-gold hover:bg-sasta-gold-hover px-6 py-2 text-xs font-bold uppercase tracking-wider text-sasta-heading disabled:opacity-60"
             >
-              {submitting ? 'Submitting…' : 'Submit Review'}
+              <span className="inline-flex items-center gap-2">{submitting && <InlineSpinner className="h-3.5 w-3.5" />}{submitting ? 'Submitting…' : 'Submit Review'}</span>
             </button>
           </div>
         </form>
@@ -254,7 +255,9 @@ export default function ProductReviewsSection({ handle }) {
 
       {/* Reviews List */}
       {loading ? (
-        <p className="text-xs text-sasta-muted">Loading reviews…</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Loading reviews" aria-busy="true">
+          {[0, 1].map((item) => <div key={item} className="rounded-xl border border-sasta-border bg-white p-5 space-y-3"><div className="h-3 w-24 animate-pulse rounded bg-neutral-200" /><div className="h-3 w-2/3 animate-pulse rounded bg-neutral-100" /><div className="h-3 w-full animate-pulse rounded bg-neutral-100" /><div className="h-3 w-1/3 animate-pulse rounded bg-neutral-100" /></div>)}
+        </div>
       ) : reviews.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {reviews.map((rev) => (

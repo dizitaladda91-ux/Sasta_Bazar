@@ -29,7 +29,12 @@ export default function EverydayWearSection() {
           className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {displayProducts.map((product) => (
+          {loading ? Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center overflow-hidden border border-sasta-border/60">
+              <div className="aspect-[2/3] animate-pulse bg-neutral-200" />
+              <div className="space-y-3 p-3"><div className="h-3 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-3 w-2/5 animate-pulse rounded bg-neutral-100" /></div>
+            </div>
+          )) : displayProducts.map((product) => (
             <div
               key={product.id}
               className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center"

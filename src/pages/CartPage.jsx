@@ -17,6 +17,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { InlineSpinner } from '../components/common/LoadingStates';
 import PhoneInput from '../components/common/PhoneInput';
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
@@ -87,7 +88,7 @@ function StripePaymentForm({ orderId, total, onSuccess }) {
         disabled={!stripe || !elements || submitting}
         className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
       >
-        <Lock className="w-4 h-4" />
+        {submitting ? <InlineSpinner /> : <Lock className="w-4 h-4" />}
         <span>{submitting ? 'Processing Payment...' : `Pay £${total.toFixed(2)}`}</span>
       </button>
     </form>
@@ -445,7 +446,7 @@ export default function CartPage() {
                 disabled={loading}
                 className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                <Lock className="w-4 h-4" />
+                {loading ? <InlineSpinner /> : <Lock className="w-4 h-4" />}
                 <span>
                   {loading ? 'Redirecting to Stripe...' : `Pay Now (£${grandTotal.toFixed(2)})`}
                 </span>

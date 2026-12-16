@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, Lock } from 'lucide-react';
 import { api } from '../services/api';
+import { InlineSpinner } from '../components/common/LoadingStates';
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -94,7 +95,7 @@ export default function ResetPasswordPage() {
               disabled={submitting}
               className="w-full rounded-lg bg-sasta-gold hover:bg-sasta-gold-hover py-3 text-xs font-bold uppercase tracking-wider text-sasta-heading disabled:opacity-60"
             >
-              {submitting ? 'Updating…' : 'Reset Password'}
+              <span className="inline-flex items-center justify-center gap-2">{submitting && <InlineSpinner />}{submitting ? 'Updating…' : 'Reset Password'}</span>
             </button>
           </form>
         )}

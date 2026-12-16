@@ -1298,11 +1298,14 @@ app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLim
   if (!(await verifyPassword(password, rows[0]?.password_hash))) {
     return res.status(401).json({ success: false, message: 'Invalid email or password.' });
   }
-  if (rows[0].role === 'admin' && process.env.ADMIN_REQUIRE_2FA === 'true') {
-    return res.status(403).json({
-      success: false,
-      requiresTwoFactorSetup: true,
-      message: 'Administrator accounts require 2FA to be enabled. Enable 2FA from your account security settings or contact the owner.'
+  // Email OTP is for customer accounts only. Admins sign in with their
+  // password and do not receive an OTP challenge.
+  if (rows[0].role === 'admin') {
+    await setAuthCookie(res, rows[0]);
+    return res.json({
+      success: true,
+      message: 'Administrator signed in successfully!',
+      user: safeUser(rows[0], rows[0].street == null ? null : rows[0])
     });
   }
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
@@ -1327,7 +1330,10 @@ app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLim
   });
 }));
 
-app.post('/api/auth/verify-login-otp', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, route(async (req, res) => {
+// OTP requests carry only a challenge ID, not an email identity. Keep the IP
+// limit here and enforce per-challenge attempts in the OTP table instead of
+// charging the shared "identity:unknown" login bucket.
+app.post('/api/auth/verify-login-otp', loginPerIpLimiter, route(async (req, res) => {
   await ensureLoginOtpTable();
   await ensureEmailVerifiedColumn();
   const challengeId = String(req.body?.challengeId || '').trim();

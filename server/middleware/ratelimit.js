@@ -87,7 +87,9 @@ export const loginPerIpLimiter = makeLimiter({
 });
 
 export const loginPerIdentityLimiter = makeLimiter({
-  name: 'auth-identity',
+  // v2 also clears the old shared identity:unknown bucket created by OTP
+  // verification requests, which do not include an email address.
+  name: 'auth-identity-v2',
   windowMs: AUTH_RATE_LIMITS.windowMs,
   limit: AUTH_RATE_LIMITS.perIdentity,
   keyGenerator: getAuthIdentityRateLimitKey,

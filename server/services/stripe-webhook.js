@@ -15,9 +15,22 @@ export async function processStripeEvent(event) {
        ON CONFLICT (event_id) DO NOTHING RETURNING event_id`,
       [event.id, event.type]
     );
-    if (!recorded.rowCount) return false;
-
     const object = event.data.object;
+    if (!recorded.rowCount) {
+      // A previous delivery may have committed the payment update and then
+      // failed while sending mail. Rebuild the notification payload so Stripe's
+      // retry can complete those notifications.
+      const orderRef = object.metadata?.order_ref;
+      if (orderRef && ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'payment_intent.succeeded'].includes(event.type)) {
+        const order = await client.query(
+          `SELECT user_id, order_ref, customer_name, customer_email, total, payment_method, tracking_token
+           FROM orders WHERE order_ref=$1 AND payment_status='Paid'`,
+          [orderRef]
+        );
+        if (order.rows[0]) confirmedOrderForEmail = order.rows[0];
+      }
+      return Boolean(confirmedOrderForEmail);
+    }
     if (event.type === 'checkout.session.completed' && shouldMarkCheckoutSessionPaid(object)) {
       const orderRef = object.metadata?.order_ref;
       const paymentIntentId = typeof object.payment_intent === 'string'
@@ -202,10 +215,22 @@ export async function processStripeEvent(event) {
       paymentMethod: confirmedOrderForEmail.payment_method || 'Stripe',
       trackingToken: confirmedOrderForEmail.tracking_token
     };
-    await Promise.allSettled([
+    const results = await Promise.allSettled([
       sendOrderConfirmationEmail(payload),
       sendAdminNewOrderAlert(payload)
     ]);
+    const failures = results.flatMap((result, index) => {
+      if (result.status === 'rejected') return [`${index === 0 ? 'customer' : 'admin'} email rejected: ${result.reason?.message || result.reason}`];
+      if (!result.value?.sent) return [`${index === 0 ? 'customer' : 'admin'} email not sent${result.value?.error ? `: ${result.value.error}` : ' (check SMTP and recipient configuration)'}`];
+      return [];
+    });
+    if (failures.length) {
+      console.error(`[stripe:webhook] Order email delivery incomplete for ${payload.orderRef}: ${failures.join('; ')}`);
+      // Permit Stripe to retry. Duplicate deliveries recover the paid order
+      // above and attempt both notifications again.
+      await query('DELETE FROM stripe_events WHERE event_id=$1', [event.id]);
+      throw new Error(`Order email delivery incomplete for ${payload.orderRef}`);
+    }
   }
 
   return processed;

@@ -1,24 +1,26 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Heart, ShoppingBag, Check } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { getDiscountPercent } from '../../utils/productDiscount.js';
 
 function ProductCard({ product, imageOnly = false }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
 
   const isFavorited = isInWishlist(product.id);
   const discountPercent = getDiscountPercent(product.price, product.compareAtPrice);
 
-  const handleQuickAdd = (e) => {
+  const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.available) {
-      addToCart(product, product.sizes?.[0] || null, product.colors?.[0] || null);
-    }
+    if (!product.available) return;
+    addToCart(product, product.sizes?.[0] || null, product.colors?.[0] || null);
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1400);
   };
 
   const handleWishlistToggle = (e) => {
@@ -101,33 +103,15 @@ function ProductCard({ product, imageOnly = false }) {
           />
         </button>
 
-        {/* Quick Add / Shop Now overlay */}
-        {imageOnly ? (
-          <Link
-            to={`/product/${product.handle}`}
-            className="pointer-events-none absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/45 via-black/10 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
+        {imageOnly && (
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!product.available}
+            className="absolute inset-x-2 bottom-2 z-10 inline-flex items-center justify-center gap-1.5 rounded bg-sasta-gold px-3 py-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-md transition-colors hover:bg-sasta-gold-hover disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-white"
           >
-            <span className="inline-flex items-center gap-1.5 rounded bg-sasta-gold px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-md">
-              <span>Shop Now</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </Link>
-        ) : (
-          <div className="absolute inset-x-2 bottom-2 z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0 hidden sm:block">
-            {product.available ? (
-              <button
-                onClick={handleQuickAdd}
-                className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading text-xs font-bold uppercase tracking-wider py-2.5 rounded shadow-md transition-colors flex items-center justify-center gap-1.5 backdrop-blur-xs"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Quick Add</span>
-              </button>
-            ) : (
-              <div className="w-full bg-neutral-800/90 text-white text-xs font-semibold text-center py-2.5 rounded">
-                Out of Stock
-              </div>
-            )}
-          </div>
+            {!product.available ? <span>Out of Stock</span> : justAdded ? <><Check className="h-3.5 w-3.5" /><span>Added to Cart</span></> : <><ShoppingBag className="h-3.5 w-3.5" /><span>Add to Cart</span></>}
+          </button>
         )}
       </div>
 
@@ -159,16 +143,15 @@ function ProductCard({ product, imageOnly = false }) {
               )}
             </div>
 
-            {/* Mobile quick tap action */}
-            <div className="sm:hidden">
-              <Link
-                to={`/product/${product.handle}`}
-                className="text-[11px] font-semibold text-sasta-gold-dark hover:underline flex items-center gap-0.5"
-              >
-                <span>View</span>
-              </Link>
-            </div>
           </div>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!product.available}
+            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded bg-sasta-gold px-3 py-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-sasta-heading shadow-xs transition-colors hover:bg-sasta-gold-hover disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+          >
+            {!product.available ? <span>Out of Stock</span> : justAdded ? <><Check className="h-3.5 w-3.5" /><span>Added to Cart</span></> : <><ShoppingBag className="h-3.5 w-3.5" /><span>Add to Cart</span></>}
+          </button>
         </div>
       )}
     </div>

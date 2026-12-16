@@ -1329,6 +1329,7 @@ app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLim
 
 app.post('/api/auth/verify-login-otp', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, route(async (req, res) => {
   await ensureLoginOtpTable();
+  await ensureEmailVerifiedColumn();
   const challengeId = String(req.body?.challengeId || '').trim();
   const code = String(req.body?.code || '').trim();
   if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {

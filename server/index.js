@@ -432,7 +432,17 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
     if (search) addFilter(`(p.title ILIKE '%' || ? || '%' OR p.handle ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%')`, search);
     if (category && category !== 'All') addFilter(`(c.name = ? OR parent.name = ?)`, category);
     if (subcategory) addFilter(`c.name = ?`, subcategory);
-    if (collection) addFilter(`p.collection_slug = ?`, collection);
+    if (collection === 'salwar-kameez-suit-sets') {
+      filters.push(
+        `p.collection_slug IN ('salwar-kameez-suit-sets', 'casual-wear') AND p.title NOT ILIKE '%unstitched%' AND p.subcategory NOT ILIKE '%unstitched%'`
+      );
+    } else if (collection === 'unstitched-suits') {
+      filters.push(
+        `(p.collection_slug = 'unstitched-suits' OR p.title ILIKE '%unstitched%' OR p.subcategory ILIKE '%unstitched%' OR c.name ILIKE '%unstitched%')`
+      );
+    } else if (collection) {
+      addFilter(`p.collection_slug = ?`, collection);
+    }
     if (filter === 'sale') filters.push('p.discount_percent > 0');
     if (filter === 'new') filters.push('p.is_new_arrival = TRUE');
     if (filter === 'best-seller') filters.push('p.is_best_seller = TRUE');

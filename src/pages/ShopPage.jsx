@@ -58,7 +58,8 @@ export default function ShopPage() {
     'Sharara & Gharara Suits',
     'Kids Collection',
     'Unstitched Suits',
-    'Scarves'
+    'Scarves',
+    'Shifon'
   ];
 
   const sizes = ['All', 'S', 'M', 'L', 'XL', 'XXL'];

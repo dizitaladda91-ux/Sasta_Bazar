@@ -120,6 +120,14 @@ export const HIJAB_MENU_CATEGORIES = [
     image: '/products/2_3-341a811f.png',
     badge: null,
     group: 'HIJAB BY FABRIC & STYLE'
+  },
+  {
+    name: 'Shifon',
+    slug: 'hijab-shifon',
+    path: '/womens-hijab/shifon',
+    image: '/hero-collection-1.png',
+    badge: null,
+    group: 'HIJAB BY FABRIC & STYLE'
   }
 ];
 

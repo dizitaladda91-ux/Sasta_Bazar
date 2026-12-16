@@ -49,6 +49,14 @@ export const HIJAB_CATEGORIES = [
     path: '/womens-hijab/jersey',
     description: 'Ultra-soft, stretchable jersey hijabs that stay comfortably in place all day.',
     keywords: ['jersey']
+  },
+  {
+    id: 'shifon',
+    label: 'Shifon',
+    title: 'Shifon Hijabs',
+    path: '/womens-hijab/shifon',
+    description: 'Lightweight, flowing shifon hijabs for an elegant drape.',
+    keywords: ['shifon', 'chiffon']
   }
 ];
 

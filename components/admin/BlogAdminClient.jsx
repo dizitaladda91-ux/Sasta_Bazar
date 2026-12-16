@@ -26,6 +26,7 @@ const PRODUCT_CATEGORY_OPTIONS = [
   { label: "Women's Hijab — Linen", category: 'Scarves', subcategory: 'Linen', collectionSlug: 'scarves' },
   { label: "Women's Hijab — Jersey", category: 'Scarves', subcategory: 'Jersey', collectionSlug: 'scarves' },
   { label: "Women's Hijab — Cotton Silk", category: 'Scarves', subcategory: 'Cotton Silk', collectionSlug: 'scarves' },
+  { label: "Women's Hijab — Shifon", category: 'Scarves', subcategory: 'Shifon', collectionSlug: 'scarves' },
   { label: 'Scarves & Hijabs (All)', category: 'Scarves', subcategory: 'Premium Jersey Hijabs', collectionSlug: 'scarves' }
 ];
 

@@ -1335,27 +1335,36 @@ app.post('/api/auth/verify-login-otp', loginPerIpLimiter, loginPerIdentityLimite
   if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
     return res.status(400).json({ success: false, message: 'Enter the 6-digit code from your email.' });
   }
+  const normalizedChallengeId = challengeId.toLowerCase();
   const result = await inTransaction(async (client) => {
     const challenge = await client.query(
       `SELECT c.user_id,c.code_hash,c.attempts,u.name,u.email,u.role,u.public_id,u.phone,u.email_verified,u.two_factor_enabled
        FROM auth_login_otps c JOIN users u ON u.id=c.user_id
        WHERE c.challenge_id=$1 AND c.expires_at>NOW() FOR UPDATE OF c`,
-      [challengeId]
+      [normalizedChallengeId]
     );
     const row = challenge.rows[0];
-    if (!row || row.attempts >= 5) return null;
-    const suppliedHash = crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${challengeId}:${code}`).digest('hex');
+    if (!row) return { failure: 'missing_or_expired' };
+    if (row.attempts >= 5) return { failure: 'attempt_limit' };
+    const suppliedHash = crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${normalizedChallengeId}:${code}`).digest('hex');
     const matches = crypto.timingSafeEqual(Buffer.from(row.code_hash, 'hex'), Buffer.from(suppliedHash, 'hex'));
     if (!matches) {
-      await client.query('UPDATE auth_login_otps SET attempts=attempts+1 WHERE challenge_id=$1', [challengeId]);
-      return null;
+      await client.query('UPDATE auth_login_otps SET attempts=attempts+1 WHERE challenge_id=$1', [normalizedChallengeId]);
+      return { failure: 'code_mismatch' };
     }
-    await client.query('DELETE FROM auth_login_otps WHERE challenge_id=$1', [challengeId]);
-    return row;
+    await client.query('DELETE FROM auth_login_otps WHERE challenge_id=$1', [normalizedChallengeId]);
+    return { row };
   });
-  if (!result) return res.status(401).json({ success: false, message: 'Invalid or expired sign-in code. Please sign in again.' });
-  if (result.two_factor_enabled) {
-    const { rows: twoFactorRows } = await userWithAddressById(result.user_id);
+  if (result.failure) {
+    console.warn(`[auth:email-otp] Verification failed (${result.failure})`);
+    const message = result.failure === 'code_mismatch'
+      ? 'That code did not match. Check the latest email and try again.'
+      : 'This sign-in code expired or was already used. Please sign in again for a new code.';
+    return res.status(401).json({ success: false, message });
+  }
+  const verifiedChallenge = result.row;
+  if (verifiedChallenge.two_factor_enabled) {
+    const { rows: twoFactorRows } = await userWithAddressById(verifiedChallenge.user_id);
     if (twoFactorRows[0]?.two_factor_secret) {
       return res.json({
         success: true,
@@ -1365,7 +1374,7 @@ app.post('/api/auth/verify-login-otp', loginPerIpLimiter, loginPerIdentityLimite
       });
     }
   }
-  const { rows } = await userWithAddressById(result.user_id);
+  const { rows } = await userWithAddressById(verifiedChallenge.user_id);
   if (!rows.length) return res.status(401).json({ success: false, message: 'Account no longer exists.' });
   await setAuthCookie(res, rows[0]);
   return res.json({ success: true, message: 'Signed in successfully!', user: safeUser(rows[0], rows[0].street == null ? null : rows[0]) });

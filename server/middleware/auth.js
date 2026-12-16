@@ -78,7 +78,7 @@ export async function verifyAdminFromToken(token, {
   if (!rows.length || rows[0].role !== 'admin') throw Object.assign(new Error('Forbidden'), { status: 403 });
   if (rows[0].tokens_valid_after && payload.iat) {
     const validAfterSec = Math.floor(new Date(rows[0].tokens_valid_after).getTime() / 1000);
-    if (payload.iat < validAfterSec) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+    if (payload.iat <= validAfterSec) throw Object.assign(new Error('Unauthorized'), { status: 401 });
   }
   return payload;
 }
@@ -187,7 +187,7 @@ export async function optionalAuth(req, _res, next) {
     const userRow = result.rows[0] || null;
     if (userRow?.tokens_valid_after && payload.iat) {
       const validAfterSec = Math.floor(new Date(userRow.tokens_valid_after).getTime() / 1000);
-      if (payload.iat < validAfterSec) {
+      if (payload.iat <= validAfterSec) {
         req.user = null;
         req.sessionJti = null;
         return next();

@@ -30,7 +30,7 @@ import AccountPortal from '../components/account/AccountPortal';
 export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, isAuthenticated, login, verify2fa, refreshUser, register, logout, updateProfile } = useAuth();
+  const { user, isAuthenticated, login, verify2fa, verifyEmailOtp, refreshUser, register, logout, updateProfile } = useAuth();
 
   // Mode: 'login' or 'register'
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
@@ -69,6 +69,8 @@ export default function AuthPage() {
   const [successMsg, setSuccessMsg] = useState('');
   const [twoFactorChallenge, setTwoFactorChallenge] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [emailOtpChallenge, setEmailOtpChallenge] = useState('');
+  const [emailOtpCode, setEmailOtpCode] = useState('');
   const [twoFaSetup, setTwoFaSetup] = useState(null); // { secret, otpauthUri }
   const [twoFaVerifyCode, setTwoFaVerifyCode] = useState('');
   const [twoFaBackupCodes, setTwoFaBackupCodes] = useState([]);
@@ -137,6 +139,28 @@ export default function AuthPage() {
     e.preventDefault();
     setError('');
 
+    if (emailOtpChallenge) {
+      if (!/^\d{6}$/.test(emailOtpCode.trim())) {
+        setError('Enter the 6-digit code sent to your email.');
+        return;
+      }
+      setLoading(true);
+      const res = await verifyEmailOtp(emailOtpChallenge, emailOtpCode.trim());
+      setLoading(false);
+      if (res.success) {
+        setEmailOtpChallenge('');
+        setEmailOtpCode('');
+        setSuccessMsg('Signed in successfully! Welcome back.');
+      } else if (res.requires2fa && res.challengeToken) {
+        setEmailOtpChallenge('');
+        setEmailOtpCode('');
+        setTwoFactorChallenge(res.challengeToken);
+        setTwoFactorCode('');
+        setSuccessMsg(res.message || 'Enter your authenticator code to finish signing in.');
+      } else setError(res.message || 'Invalid email code.');
+      return;
+    }
+
     if (twoFactorChallenge) {
       if (!twoFactorCode.trim()) {
         setError('Please enter your 6-digit authenticator code or backup code.');
@@ -168,6 +192,10 @@ export default function AuthPage() {
       setTwoFactorChallenge(res.challengeToken);
       setTwoFactorCode('');
       setSuccessMsg(res.message || 'Enter your 6-digit authenticator code.');
+    } else if (res.requiresEmailOtp && res.challengeId) {
+      setEmailOtpChallenge(res.challengeId);
+      setEmailOtpCode('');
+      setSuccessMsg(res.message || 'A sign-in code has been sent to your email.');
     } else if (res.success) {
       setSuccessMsg('Signed in successfully! Welcome back.');
     } else {
@@ -450,7 +478,15 @@ export default function AuthPage() {
                 </p>
               </div>
 
-              {twoFactorChallenge ? (
+              {emailOtpChallenge ? (
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-sasta-heading">Email verification code</label>
+                    <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={emailOtpCode} onChange={(e) => setEmailOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Enter 6-digit email code" className="w-full px-3.5 py-3 border border-sasta-border rounded-lg text-sm tracking-widest bg-white focus:outline-none focus:border-sasta-gold text-sasta-heading" />
+                  </div>
+                  <button type="button" onClick={() => { setEmailOtpChallenge(''); setEmailOtpCode(''); setError(''); setSuccessMsg(''); }} className="text-xs font-semibold text-sasta-gold-dark hover:underline">&larr; Back to Email &amp; Password</button>
+                </div>
+              ) : twoFactorChallenge ? (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold uppercase tracking-wider text-sasta-heading">

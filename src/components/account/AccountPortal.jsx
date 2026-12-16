@@ -1077,9 +1077,9 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
                     onClick={async () => {
                       if (!window.confirm('Sign out from all devices? You will need to sign in again.')) return;
                       try {
-                        await api.logoutAllDevices();
-                        setDeviceMsg('Signed out from all devices.');
+                        // Regular sign out now revokes every session on the account.
                         await logout();
+                        setDeviceMsg('Signed out from all devices.');
                       } catch (err) {
                         setDeviceMsg(err.message || 'Could not sign out all devices.');
                       }

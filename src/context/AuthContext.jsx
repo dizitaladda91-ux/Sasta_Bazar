@@ -90,6 +90,9 @@ export function AuthProvider({ children }) {
           message: response.message
         };
       }
+      if (response.requiresEmailOtp && response.challengeId) {
+        return { success: false, requiresEmailOtp: true, challengeId: response.challengeId, message: response.message };
+      }
       if (response.success && response.user) {
         setUser(response.user);
         broadcastAuthEvent('LOGIN');
@@ -99,6 +102,27 @@ export function AuthProvider({ children }) {
       return { success: false, message: response.message || 'Login failed' };
     } catch (error) {
       return { success: false, message: error.message || 'Network error during login' };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyEmailOtp = async (challengeId, code) => {
+    setLoading(true);
+    try {
+      const response = await api.verifyEmailLoginOtp({ challengeId, code });
+      if (response.requires2fa && response.challengeToken) {
+        return { success: false, requires2fa: true, challengeToken: response.challengeToken, message: response.message };
+      }
+      if (response.success && response.user) {
+        setUser(response.user);
+        broadcastAuthEvent('LOGIN');
+        showNotification(`Welcome back, ${response.user.name.split(' ')[0]}!`);
+        return { success: true, user: response.user };
+      }
+      return { success: false, message: response.message || 'Invalid email code' };
+    } catch (error) {
+      return { success: false, message: error.message || 'Email code verification failed' };
     } finally {
       setLoading(false);
     }
@@ -185,6 +209,7 @@ export function AuthProvider({ children }) {
         loading,
         notification,
         login,
+        verifyEmailOtp,
         verify2fa,
         refreshUser,
         register,

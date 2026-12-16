@@ -31,7 +31,7 @@ import { issueOrderRefund } from './services/refunds.js';
 import { recordAdminAudit } from './services/auditLog.js';
 import { processStripeEvent } from './services/stripe-webhook.js';
 import {
-  sendAdminNewOrderAlert, sendOrderConfirmationEmail, sendOrderDispatchedEmail, sendOrderStatusUpdateEmail,
+  sendAdminNewOrderAlert, sendLoginOtpEmail, sendOrderConfirmationEmail, sendOrderDispatchedEmail, sendOrderStatusUpdateEmail,
   sendPasswordResetEmail, sendVerificationEmail, sendNewsletterVerificationEmail
 } from './services/email.js';
 import { issueSubscriberCoupon } from './services/newsletterCoupons.js';
@@ -1195,10 +1195,25 @@ function safeUser(row, address) {
 }
 
 let emailVerifiedColumnReady = false;
+let loginOtpTableReady = false;
 async function ensureEmailVerifiedColumn() {
   if (emailVerifiedColumnReady) return;
   await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE');
   emailVerifiedColumnReady = true;
+}
+
+async function ensureLoginOtpTable() {
+  if (loginOtpTableReady) return;
+  await query(`CREATE TABLE IF NOT EXISTS auth_login_otps (
+    challenge_id UUID PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await query('CREATE INDEX IF NOT EXISTS auth_login_otps_expires_idx ON auth_login_otps(expires_at)');
+  loginOtpTableReady = true;
 }
 
 async function userWithAddress(email) {
@@ -1263,6 +1278,7 @@ app.post('/api/auth/register', registerLimiter, validate({ body: registerBody })
 }));
 
 app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, validate({ body: loginBody }), route(async (req, res) => {
+  await ensureLoginOtpTable();
   const { email, password } = req.validated.body;
   const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const envAdminPassword = process.env.ADMIN_PASSWORD;
@@ -1282,14 +1298,6 @@ app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLim
   if (!(await verifyPassword(password, rows[0]?.password_hash))) {
     return res.status(401).json({ success: false, message: 'Invalid email or password.' });
   }
-  if (rows[0].two_factor_enabled && rows[0].two_factor_secret) {
-    return res.json({
-      success: true,
-      requires2fa: true,
-      challengeToken: signTwoFactorChallenge(rows[0]),
-      message: 'Enter your 6-digit authenticator code to complete sign in.'
-    });
-  }
   if (rows[0].role === 'admin' && process.env.ADMIN_REQUIRE_2FA === 'true') {
     return res.status(403).json({
       success: false,
@@ -1297,13 +1305,69 @@ app.post('/api/auth/login', loginPerIpLimiter, loginPerIdentityLimiter, loginLim
       message: 'Administrator accounts require 2FA to be enabled. Enable 2FA from your account security settings or contact the owner.'
     });
   }
-  await setAuthCookie(res, rows[0]);
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  const challengeId = crypto.randomUUID();
+  const codeHash = crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${challengeId}:${code}`).digest('hex');
+  await query('DELETE FROM auth_login_otps WHERE expires_at <= NOW()');
+  await query(
+    `INSERT INTO auth_login_otps (challenge_id,user_id,code_hash,expires_at)
+     VALUES ($1,$2,$3,NOW() + INTERVAL '10 minutes')`,
+    [challengeId, rows[0].id, codeHash]
+  );
+  const delivery = await sendLoginOtpEmail({ name: rows[0].name, email: rows[0].email, code });
+  if (!delivery.sent) {
+    await query('DELETE FROM auth_login_otps WHERE challenge_id=$1', [challengeId]);
+    return res.status(503).json({ success: false, message: 'We could not send your sign-in code. Please try again later.' });
+  }
   res.json({
     success: true,
-    message: 'Signed in successfully!',
-    requiresTwoFactorSetup: rows[0].role === 'admin' && !rows[0].two_factor_enabled,
-    user: safeUser(rows[0], rows[0].street == null ? null : rows[0])
+    requiresEmailOtp: true,
+    challengeId,
+    message: 'A 6-digit sign-in code has been sent to your email.'
   });
+}));
+
+app.post('/api/auth/verify-login-otp', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, route(async (req, res) => {
+  await ensureLoginOtpTable();
+  const challengeId = String(req.body?.challengeId || '').trim();
+  const code = String(req.body?.code || '').trim();
+  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ success: false, message: 'Enter the 6-digit code from your email.' });
+  }
+  const result = await inTransaction(async (client) => {
+    const challenge = await client.query(
+      `SELECT c.user_id,c.code_hash,c.attempts,u.name,u.email,u.role,u.public_id,u.phone,u.email_verified,u.two_factor_enabled
+       FROM auth_login_otps c JOIN users u ON u.id=c.user_id
+       WHERE c.challenge_id=$1 AND c.expires_at>NOW() FOR UPDATE OF c`,
+      [challengeId]
+    );
+    const row = challenge.rows[0];
+    if (!row || row.attempts >= 5) return null;
+    const suppliedHash = crypto.createHmac('sha256', process.env.JWT_SECRET).update(`${challengeId}:${code}`).digest('hex');
+    const matches = crypto.timingSafeEqual(Buffer.from(row.code_hash, 'hex'), Buffer.from(suppliedHash, 'hex'));
+    if (!matches) {
+      await client.query('UPDATE auth_login_otps SET attempts=attempts+1 WHERE challenge_id=$1', [challengeId]);
+      return null;
+    }
+    await client.query('DELETE FROM auth_login_otps WHERE challenge_id=$1', [challengeId]);
+    return row;
+  });
+  if (!result) return res.status(401).json({ success: false, message: 'Invalid or expired sign-in code. Please sign in again.' });
+  if (result.two_factor_enabled) {
+    const { rows: twoFactorRows } = await userWithAddressById(result.user_id);
+    if (twoFactorRows[0]?.two_factor_secret) {
+      return res.json({
+        success: true,
+        requires2fa: true,
+        challengeToken: signTwoFactorChallenge(twoFactorRows[0]),
+        message: 'Email verified. Enter your authenticator code to complete sign in.'
+      });
+    }
+  }
+  const { rows } = await userWithAddressById(result.user_id);
+  if (!rows.length) return res.status(401).json({ success: false, message: 'Account no longer exists.' });
+  await setAuthCookie(res, rows[0]);
+  return res.json({ success: true, message: 'Signed in successfully!', user: safeUser(rows[0], rows[0].street == null ? null : rows[0]) });
 }));
 
 app.post('/api/auth/forgot-password', loginPerIpLimiter, loginPerIdentityLimiter, loginLimiter, validate({ body: forgotPasswordBody }), route(async (req, res) => {
@@ -1485,7 +1549,9 @@ app.post('/api/auth/2fa/disable', requireAuth, route(async (req, res) => {
   return res.json({ success: true, message: 'Two-factor authentication disabled.' });
 }));
 
-app.post('/api/auth/logout', route(async (req, res) => {
+app.post('/api/auth/logout', requireAuth, route(async (req, res) => {
+  await sessionStore.revokeAllUserSessions(req.user.id);
+  await revokeAllUserTokensInDb(req.user.id);
   await clearAuthCookie(res, req);
   res.json({ success: true, message: 'Signed out successfully.' });
 }));

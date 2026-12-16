@@ -6,6 +6,7 @@ const AUTH_FORM_PATHS = new Set([
   '/auth/login',
   '/auth/register',
   '/auth/2fa/verify-login',
+  '/auth/verify-login-otp',
   '/auth/session',
   '/auth/password'
 ]);
@@ -127,6 +128,7 @@ export const api = {
   async verifyEmail(token) { return request('/auth/verify-email', json('POST', { token })); },
   async resendVerification() { return request('/auth/resend-verification', { method: 'POST' }); },
   async verify2faLogin(payload) { return request('/auth/2fa/verify-login', json('POST', payload)); },
+  async verifyEmailLoginOtp(payload) { return request('/auth/verify-login-otp', json('POST', payload)); },
   async setup2fa() { return request('/auth/2fa/setup', { method: 'POST' }); },
   async enable2fa(payload) { return request('/auth/2fa/enable', json('POST', payload)); },
   async disable2fa(payload) { return request('/auth/2fa/disable', json('POST', payload)); },

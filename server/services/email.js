@@ -208,6 +208,14 @@ export async function sendVerificationEmail({ name, email, verifyUrl }) {
   });
 }
 
+export async function sendLoginOtpEmail({ name, email, code }) {
+  return sendEmail({
+    to: email,
+    subject: 'Your Sasta Bazaar sign-in code',
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;"><p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 8px;">SASTA BAZAAR</p><h1 style="font-size:20px;margin:0 0 12px;">Your sign-in code</h1><p>Hi ${escapeHtml(name || 'Customer')}, enter this code to finish signing in:</p><p style="font-size:28px;font-weight:700;letter-spacing:8px;padding:16px;background:#fff;text-align:center;border-radius:8px;">${escapeHtml(code)}</p><p style="font-size:12px;color:#777;">This code expires in 10 minutes. If you did not try to sign in, you can ignore this email.</p></div>`
+  });
+}
+
 export async function sendNewsletterVerificationEmail({ email, verifyUrl }) {
   return sendEmail({
     to: email,

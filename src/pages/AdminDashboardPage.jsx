@@ -81,6 +81,7 @@ export default function AdminDashboardPage() {
   const [productCategoryFilter, setProductCategoryFilter] = useState('All');
   const [productSubcategoryFilter, setProductSubcategoryFilter] = useState('All');
   const [productPage, setProductPage] = useState(1);
+  const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [stockDrafts, setStockDrafts] = useState({});
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryStockFilter, setInventoryStockFilter] = useState('all'); // 'all' | 'in' | 'low' | 'out'
@@ -288,6 +289,22 @@ export default function AdminDashboardPage() {
     } finally {
       setDeletingProductId(null);
     }
+  };
+
+  const handleBulkDeleteProducts = async () => {
+    const selected = filteredProducts.filter((product) => selectedProductIds.includes(product.id));
+    if (!selected.length) return;
+    if (!window.confirm(`Permanently delete ${selected.length} selected product(s) and their variants? Existing order history will be kept.`)) return;
+    setBulkUploading(true);
+    try {
+      for (const product of selected) await api.deleteProduct(product.id);
+      setSelectedProductIds([]);
+      showToast(`Deleted ${selected.length} product(s).`);
+      await fetchAdminData();
+    } catch (error) {
+      showToast(error.message || 'Could not delete all selected products.');
+      await fetchAdminData();
+    } finally { setBulkUploading(false); }
   };
 
   const handleStockSave = async (product) => {
@@ -678,6 +695,10 @@ export default function AdminDashboardPage() {
                 </select>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setSelectedProductIds(selectedProductIds.length === filteredProducts.length ? [] : filteredProducts.map((product) => product.id))} className="rounded-md border border-sasta-border px-3 py-1.5 text-xs font-semibold">
+                  {selectedProductIds.length === filteredProducts.length && filteredProducts.length ? 'Clear selection' : 'Select filtered'}
+                </button>
+                {selectedProductIds.length > 0 && <button type="button" onClick={handleBulkDeleteProducts} disabled={bulkUploading} className="inline-flex items-center gap-1 rounded-md bg-rose-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Delete selected ({selectedProductIds.length})</button>}
                 <button
                   type="button"
                   onClick={() => fetchAdminData(orderPage)}
@@ -996,6 +1017,7 @@ export default function AdminDashboardPage() {
                 const groupLabel = getProductGroup(p);
                 return (
                 <div key={p.id} className="bg-white rounded-lg border border-sasta-border p-3 flex flex-col justify-between shadow-2xs">
+                  <label className="mb-2 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={selectedProductIds.includes(p.id)} onChange={(event) => setSelectedProductIds((ids) => event.target.checked ? [...new Set([...ids, p.id])] : ids.filter((id) => id !== p.id))} />Select</label>
                   <div className="space-y-2">
                     <img
                       src={p.primaryImage || p.images?.[0] || '/product-placeholder.svg'}

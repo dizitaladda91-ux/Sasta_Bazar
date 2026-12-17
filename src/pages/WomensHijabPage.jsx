@@ -83,8 +83,15 @@ export default function WomensHijabPage() {
   const filteredProducts = useMemo(() => {
     if (activeCategory.id === 'all') return allHijabProducts;
     return allHijabProducts.filter((product) => {
-      const haystack = `${product.title || ''} ${product.subcategory || ''} ${product.description || ''}`.toLowerCase();
-      return activeCategory.keywords.some((kw) => haystack.includes(kw));
+      const subcategory = String(product.subcategory || '').trim().toLowerCase().replace(/[-_]+/g, ' ');
+      if (subcategory) {
+        return activeCategory.keywords.some((keyword) =>
+          subcategory === keyword.replace(/[-_]+/g, ' ')
+        );
+      }
+      // Legacy products without a subcategory use the title as the fallback.
+      const title = String(product.title || '').toLowerCase();
+      return activeCategory.keywords.some((keyword) => title.includes(keyword));
     });
   }, [allHijabProducts, activeCategory]);
 

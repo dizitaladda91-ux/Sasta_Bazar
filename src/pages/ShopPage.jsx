@@ -59,7 +59,7 @@ export default function ShopPage() {
     'Kids Collection',
     'Unstitched Suits',
     'Scarves',
-    'Shifon'
+    'Chiffon'
   ];
 
   const sizes = ['All', 'S', 'M', 'L', 'XL', 'XXL'];

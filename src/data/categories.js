@@ -106,14 +106,6 @@ export const HIJAB_MENU_CATEGORIES = [
     group: 'HIJAB BY FABRIC & STYLE'
   },
   {
-    name: 'Linen',
-    slug: 'hijab-linen',
-    path: '/womens-hijab/linen',
-    image: '/products/2_4-bcf1cb19.png',
-    badge: null,
-    group: 'HIJAB BY FABRIC & STYLE'
-  },
-  {
     name: 'Jersey',
     slug: 'hijab-jersey',
     path: '/womens-hijab/jersey',
@@ -122,9 +114,9 @@ export const HIJAB_MENU_CATEGORIES = [
     group: 'HIJAB BY FABRIC & STYLE'
   },
   {
-    name: 'Shifon',
-    slug: 'hijab-shifon',
-    path: '/womens-hijab/shifon',
+    name: 'Chiffon',
+    slug: 'hijab-chiffon',
+    path: '/womens-hijab/chiffon',
     image: '/hero-collection-1.png',
     badge: null,
     group: 'HIJAB BY FABRIC & STYLE'

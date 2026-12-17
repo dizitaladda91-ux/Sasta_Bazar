@@ -35,14 +35,6 @@ export const HIJAB_CATEGORIES = [
     keywords: ['double stitched', 'double-stitched']
   },
   {
-    id: 'linen',
-    label: 'Linen',
-    title: 'Linen Hijabs',
-    path: '/womens-hijab/linen',
-    description: 'Lightweight, airy linen hijabs ideal for warm weather and effortless styling.',
-    keywords: ['linen']
-  },
-  {
     id: 'jersey',
     label: 'Jersey',
     title: 'Jersey Hijabs',
@@ -51,12 +43,12 @@ export const HIJAB_CATEGORIES = [
     keywords: ['jersey']
   },
   {
-    id: 'shifon',
-    label: 'Shifon',
-    title: 'Shifon Hijabs',
-    path: '/womens-hijab/shifon',
-    description: 'Lightweight, flowing shifon hijabs for an elegant drape.',
-    keywords: ['shifon', 'chiffon']
+    id: 'chiffon',
+    label: 'Chiffon',
+    title: 'Chiffon Hijabs',
+    path: '/womens-hijab/chiffon',
+    description: 'Lightweight, flowing chiffon hijabs for an elegant drape.',
+    keywords: ['chiffon', 'shifon']
   }
 ];
 

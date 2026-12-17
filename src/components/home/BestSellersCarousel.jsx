@@ -41,7 +41,7 @@ export default function BestSellersCarousel() {
             Scarves &amp; Hijabs Collection
           </h2>
           <p className="text-xs sm:text-sm text-sasta-body mt-1.5">
-            Explore breathable double-stitched jersey, cotton silk, and linen hijabs crafted for effortless everyday wear.
+            Explore breathable double-stitched jersey, cotton silk, and chiffon hijabs crafted for effortless everyday wear.
           </p>
         </div>
 

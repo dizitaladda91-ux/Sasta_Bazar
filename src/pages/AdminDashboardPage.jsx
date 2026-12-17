@@ -36,7 +36,7 @@ const PRODUCT_SUBCATEGORIES = {
   'Ladies Collection': ['Casual Everyday Wear Suits', 'Salwar Kameez / Suit Sets', 'Sharara & Gharara Suits', 'Lehenga Choli', 'Dresses'],
   'Kids Collection': ['Kids Sharara', 'Kids Salwar Suit', 'Kids Dresses', 'Kids Lehnga'],
   'Unstitched Suits': ['Cotton Unstitched', 'Festive Unstitched'],
-  Scarves: ['Double Stitched', 'Linen', 'Jersey', 'Cotton Silk', 'Shifon']
+  Scarves: ['Double Stitched', 'Jersey', 'Cotton Silk', 'Chiffon']
 };
 
 async function prepareProductImage(file) {

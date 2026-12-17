@@ -77,6 +77,7 @@ export class TtlCache {
 }
 
 export const TTL = {
+  ONE_MIN: 60 * 1000,
   FIVE_MIN: 5 * 60 * 1000,
   TEN_MIN: 10 * 60 * 1000,
   FIFTEEN_MIN: 15 * 60 * 1000

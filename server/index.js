@@ -465,8 +465,10 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
   const currentPage = page ?? 1;
   const pageSize = limit ?? 250;
 
-  // Read the live catalog directly so hide/delete changes cannot be masked by stale Redis data.
-  const response = await (async () => {
+  // Keep catalog responses briefly in process memory. Product mutations invalidate this
+  // prefix, so storefront loads avoid repeating the count, product, and variant queries.
+  const cacheKey = `products:${JSON.stringify(req.validated.query)}`;
+  const { value: response } = await appCache.getOrSet(cacheKey, TTL.ONE_MIN, async () => {
     const values = [];
     const filters = [];
     const addFilter = (sql, value) => {
@@ -512,7 +514,7 @@ app.get('/api/products', validate({ query: productsQuery }), route(async (req, r
       pages: Math.ceil(total / pageSize),
       products
     };
-  })();
+  });
 
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.json(response);

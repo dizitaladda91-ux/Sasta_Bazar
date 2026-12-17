@@ -39,6 +39,23 @@ const PRODUCT_SUBCATEGORIES = {
   Scarves: ['Double Stitched', 'Linen', 'Jersey', 'Cotton Silk', 'Shifon']
 };
 
+async function prepareProductImage(file) {
+  if (typeof createImageBitmap !== 'function') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const compressed = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+    return compressed && compressed.size < file.size ? compressed : file;
+  } catch {
+    return file;
+  }
+}
+
 export default function AdminDashboardPage() {
   const { user, initializing } = useAuth();
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'products' | 'inquiries' | 'subscribers'
@@ -1804,15 +1821,16 @@ export default function AdminDashboardPage() {
                           if (!file) return;
                           setUploadingProductImage(true);
                           try {
+                            const imageFile = await prepareProductImage(file);
                             const dataBase64 = await new Promise((resolve, reject) => {
                               const reader = new FileReader();
                               reader.onload = () => resolve(String(reader.result || ''));
                               reader.onerror = reject;
-                              reader.readAsDataURL(file);
+                              reader.readAsDataURL(imageFile);
                             });
                             const res = await api.uploadAdminImage({
-                              filename: file.name,
-                              mimeType: file.type === 'image/jpg' ? 'image/jpeg' : (file.type || 'image/jpeg'),
+                              filename: imageFile === file ? file.name : `${file.name.replace(/\.[^.]+$/, '')}.webp`,
+                              mimeType: imageFile === file ? (file.type === 'image/jpg' ? 'image/jpeg' : (file.type || 'image/jpeg')) : 'image/webp',
                               dataBase64
                             });
                             setNewProduct((prev) => ({ ...prev, images: res.url }));

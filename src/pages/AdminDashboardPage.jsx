@@ -468,9 +468,11 @@ export default function AdminDashboardPage() {
   }, [orders, orderSearch, orderStatusFilter]);
 
   const getProductGroup = (p) => {
-    if (p.category === 'Kids Collection' || p.collectionSlug === 'kids-collection') return 'Kids';
-    if (p.category === 'Scarves' || p.collectionSlug === 'scarves') return 'Scarves';
-    if (p.category === 'Unstitched Suits' || p.collectionSlug === 'unstitched-suits') return 'Unstitched';
+    const category = String(p.category || '').trim().toLowerCase();
+    const collection = String(p.collectionSlug || '').trim().toLowerCase();
+    if (category.includes('kid') || collection.includes('kid')) return 'Kids';
+    if (category.includes('scarf') || category.includes('hijab') || collection.includes('scarf') || collection.includes('hijab')) return 'Scarves';
+    if (category.includes('unstitched') || collection.includes('unstitched')) return 'Unstitched';
     return "Women's";
   };
 

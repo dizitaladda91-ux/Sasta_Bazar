@@ -588,10 +588,35 @@ router.post('/upload', route(async (req, res) => {
     return res.json({ success: true, url: pub.publicUrl, provider: 'supabase' });
   }
 
+  if (process.env.DATABASE_URL) {
+    try {
+      await query(
+        `CREATE TABLE IF NOT EXISTS uploaded_images (
+           id TEXT PRIMARY KEY,
+           mime_type TEXT NOT NULL,
+           data BYTEA NOT NULL,
+           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+         )`
+      );
+      await query(
+        'INSERT INTO uploaded_images (id, mime_type, data) VALUES ($1, $2, $3)',
+        [objectName, mimeType, buffer]
+      );
+      return res.json({
+        success: true,
+        url: `/api/uploads/db/${encodeURIComponent(objectName)}`,
+        provider: 'database'
+      });
+    } catch (err) {
+      cloudinaryError = err;
+      console.warn('[upload:database] Failed:', err.message);
+    }
+  }
+
   if (cloudinaryError) {
     return res.status(502).json({
       success: false,
-      message: `Cloudinary upload failed (${cloudinaryError.message}). Check CLOUDINARY_CLOUD_NAME / status in Cloudinary Dashboard or configure Supabase Storage.`
+      message: `Image upload failed (${cloudinaryError.message}).`
     });
   }
 

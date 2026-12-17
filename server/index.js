@@ -111,6 +111,14 @@ app.post(['/api/webhooks/stripe', '/webhook/stripe'], express.raw({ type: 'appli
 }));
 
 app.use('/api/admin/blog', express.json({ limit: '6mb' }), blogAdminRouter);
+app.get('/api/uploads/db/:id', route(async (req, res) => {
+  const result = await query('SELECT mime_type, data FROM uploaded_images WHERE id=$1 LIMIT 1', [String(req.params.id || '')]);
+  const row = result.rows[0];
+  if (!row) return res.status(404).end();
+  res.setHeader('Content-Type', row.mime_type);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  return res.send(row.data);
+}));
 app.use('/api/uploads', express.static(path.join(process.cwd(), 'public', 'uploads'), { maxAge: '30d' }));
 
 app.use(express.json({ limit: '100kb' }));

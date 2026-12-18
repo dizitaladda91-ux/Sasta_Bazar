@@ -77,6 +77,13 @@ export default function ShopPage() {
           product.category === selectedCategory ||
           product.subcategory === selectedCategory;
         if (!matchesCategory) return false;
+        if (selectedCategory !== 'Kids Collection') {
+          const isKids =
+            product.category === 'Kids Collection' ||
+            product.collectionSlug === 'kids-collection' ||
+            /\b(kids?|girls?|k\d{3})\b/i.test(`${product.title || ''} ${product.subcategory || ''} ${product.handle || ''}`);
+          if (isKids) return false;
+        }
       }
 
       // Query Filter Param (e.g. sale, new)

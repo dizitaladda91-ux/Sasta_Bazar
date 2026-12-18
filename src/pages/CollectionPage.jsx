@@ -20,6 +20,13 @@ function getProductSizes(product) {
   return [...new Set([...fromField, ...fromVariants].map((s) => String(s).trim()).filter(Boolean))];
 }
 
+function isKidsProduct(product) {
+  if (!product) return false;
+  if (product.category === 'Kids Collection' || product.collectionSlug === 'kids-collection') return true;
+  const text = `${product.title || ''} ${product.subcategory || ''} ${product.handle || ''}`;
+  return /\b(kids?|girls?|k\d{3})\b/i.test(text);
+}
+
 const KIDS_STYLE_FILTERS = {
   suit: {
     label: 'Kids Suits',
@@ -75,12 +82,15 @@ export default function CollectionPage() {
   const { products: rawProducts, loading: productsLoading } = useProducts({ collection: slug, limit: 250 });
 
   const styleFilteredProducts = useMemo(() => {
-    if (!styleMeta) return rawProducts;
-    return rawProducts.filter((product) => {
+    const base = slug === 'kids-collection'
+      ? rawProducts
+      : rawProducts.filter((product) => !isKidsProduct(product));
+    if (!styleMeta) return base;
+    return base.filter((product) => {
       const haystack = `${product.title || ''} ${product.subcategory || ''} ${product.description || ''}`.toLowerCase();
       return styleMeta.keywords.some((kw) => haystack.includes(kw));
     });
-  }, [rawProducts, styleMeta]);
+  }, [rawProducts, styleMeta, slug]);
 
   const availableSizes = useMemo(() => {
     const sizeMap = new Map();

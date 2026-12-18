@@ -4,15 +4,39 @@ import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../context/CartContext';
 
-const boutiqueImages = [
-  '/Gemini_Generated_Image%20(6).png',
-  '/Gemini_Generated_Image%20(5).png',
-  '/Gemini_Generated_Image%20(4).png',
-  '/Gemini_Generated_Image%20(3).png',
-  '/Gemini_Generated_Image%20(2).png',
-  '/Gemini_Generated_Image%20(7).png',
-  '/Gemini_Generated_Image%20(1).png',
-  '/Gemini_Generated_Image.png'
+const BOUTIQUE_ITEMS = [
+  {
+    image: '/Gemini_Generated_Image%20(6).png',
+    matchAll: ['sb54']
+  },
+  {
+    image: '/Gemini_Generated_Image%20(5).png',
+    matchAll: ['sb50']
+  },
+  {
+    image: '/Gemini_Generated_Image%20(4).png',
+    matchAll: ['sb55']
+  },
+  {
+    image: '/Gemini_Generated_Image%20(3).png',
+    matchAll: ['sb52']
+  },
+  {
+    image: '/Gemini_Generated_Image%20(2).png',
+    matchAll: ['gold', 'palazzo']
+  },
+  {
+    image: '/Gemini_Generated_Image%20(7).png',
+    matchAll: ['black', 'palazzo']
+  },
+  {
+    image: '/Gemini_Generated_Image%20(1).png',
+    matchAll: ['black', 'sharara']
+  },
+  {
+    image: '/Gemini_Generated_Image.png',
+    matchAll: ['pink', 'sharara']
+  }
 ];
 
 function WoodenHanger({ isActive }) {
@@ -80,21 +104,34 @@ function getHangTag(product) {
 }
 
 export default function ClothingRailSection() {
-  const { products, loading } = useProducts({ limit: 16 });
+  const { products, loading } = useProducts({ limit: 250 });
   const { addToCart } = useCart();
 
   const railProducts = useMemo(() => {
     const list = Array.isArray(products) ? products : [];
-    const filtered = list.filter(
+    const available = list.filter(
       (item) =>
         item &&
         item.handle !== 'payment-test-item-001' &&
         item.available !== false &&
         Number(item.stock ?? 1) > 0 &&
-        Number(item.price) > 0 &&
-        (item.primaryImage || item.images?.[0])
+        Number(item.price) > 0
     );
-    return filtered.slice(0, 12);
+
+    const usedIds = new Set();
+    const matched = [];
+    for (const entry of BOUTIQUE_ITEMS) {
+      const found = available.find((item) => {
+        if (usedIds.has(item.id)) return false;
+        const haystack = `${item.handle || ''} ${item.title || ''}`.toLowerCase();
+        return entry.matchAll.every((kw) => haystack.includes(kw));
+      });
+      if (found) {
+        usedIds.add(found.id);
+        matched.push({ ...found, railImage: entry.image });
+      }
+    }
+    return matched;
   }, [products]);
 
   const [activeIndex, setActiveIndex] = useState(4);
@@ -208,7 +245,7 @@ export default function ClothingRailSection() {
               </div>
             )) : railProducts.map((product, index) => {
               const isActive = index === activeIndex;
-              const imgSrc = boutiqueImages[index % boutiqueImages.length] || product.primaryImage || product.images?.[0];
+              const imgSrc = product.railImage || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
               const tiltAngle = isActive ? '0deg' : '62deg';

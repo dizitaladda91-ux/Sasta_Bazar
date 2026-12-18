@@ -117,7 +117,7 @@ export const HIJAB_MENU_CATEGORIES = [
     name: 'Chiffon',
     slug: 'hijab-chiffon',
     path: '/womens-hijab/chiffon',
-    image: '/hero-collection-1.png',
+    image: '/products/2_4-bcf1cb19.png',
     badge: null,
     group: 'HIJAB BY FABRIC & STYLE'
   }

@@ -184,7 +184,7 @@ export default function CartPage() {
     }
   };
 
-  const shippingCost = 0;
+  const shippingCost = freeShippingRemaining <= 0 ? 0 : 3.99;
   const grandTotal = Math.max(0, subtotal - discountAmount + (cartItems.length > 0 ? shippingCost : 0));
 
   const handlePlaceOrder = async (e) => {

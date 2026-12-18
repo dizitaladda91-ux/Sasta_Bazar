@@ -89,6 +89,8 @@ export default function ClothingRailSection() {
       (item) =>
         item &&
         item.handle !== 'payment-test-item-001' &&
+        item.available !== false &&
+        Number(item.stock ?? 1) > 0 &&
         Number(item.price) > 0 &&
         (item.primaryImage || item.images?.[0])
     );

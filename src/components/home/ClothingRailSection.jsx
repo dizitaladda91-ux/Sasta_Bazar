@@ -10,6 +10,14 @@ const BOUTIQUE_ITEMS = [
     matchAll: ['sb54']
   },
   {
+    image: '/rail/lehenga-black.jpg',
+    matchAll: ['black net lehenga']
+  },
+  {
+    image: '/rail/hijab-red.jpg',
+    matchAll: ['red jersey hijab']
+  },
+  {
     image: '/Gemini_Generated_Image%20(5).png',
     matchAll: ['sb50']
   },
@@ -18,8 +26,16 @@ const BOUTIQUE_ITEMS = [
     matchAll: ['sb55']
   },
   {
+    image: '/rail/lehenga-green.jpg',
+    matchAll: ['bottle green', 'lehenga']
+  },
+  {
     image: '/Gemini_Generated_Image%20(3).png',
     matchAll: ['sb52']
+  },
+  {
+    image: '/rail/hijab-blush.jpg',
+    matchAll: ['blush pink', 'cotton silk hijab']
   },
   {
     image: '/Gemini_Generated_Image%20(2).png',

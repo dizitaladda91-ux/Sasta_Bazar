@@ -21,6 +21,7 @@ import ProductReviewsSection from '../components/product/ProductReviewsSection';
 import { api } from '../services/api';
 import { useProducts } from '../hooks/useProducts';
 import { ContentSkeleton } from '../components/common/LoadingStates';
+import { trackAnalyticsEvent } from '../utils/analytics';
 
 export default function ProductDetailPage() {
   const { handle } = useParams();
@@ -91,6 +92,10 @@ export default function ProductDetailPage() {
     }
     document.title = `${product.title} | SASTA BAZAAR`;
   }, [product, isScarfProduct]);
+
+  useEffect(() => {
+    if (product?.handle) trackAnalyticsEvent('product_view', { pagePath: `/product/${handle}`, productHandle: product.handle });
+  }, [handle, product?.handle]);
 
   // Related products from the same category
   const relatedProducts = useMemo(() => {

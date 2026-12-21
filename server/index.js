@@ -123,6 +123,28 @@ app.use('/api/uploads', express.static(path.join(process.cwd(), 'public', 'uploa
 
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+app.post('/api/analytics/events', trackLimiter, route(async (req, res) => {
+  const { eventType, visitorId, pagePath = '', productHandle = '' } = req.body || {};
+  if (!['page_view', 'product_view', 'add_to_cart', 'account_created'].includes(eventType) ||
+      typeof visitorId !== 'string' || !/^[a-f0-9-]{36}$/i.test(visitorId) ||
+      typeof pagePath !== 'string' || pagePath.length > 300 ||
+      typeof productHandle !== 'string' || productHandle.length > 200) {
+    return res.status(400).json({ success: false, message: 'Invalid analytics event.' });
+  }
+  let productId = null;
+  if (['product_view', 'add_to_cart'].includes(eventType) && productHandle) {
+    const { rows } = await query('SELECT id FROM products WHERE handle = $1 OR external_id = $1 LIMIT 1', [productHandle]);
+    productId = rows[0]?.id || null;
+  }
+  if (['product_view', 'add_to_cart'].includes(eventType) && !productId) {
+    return res.status(400).json({ success: false, message: 'Product was not found.' });
+  }
+  await query(
+    'INSERT INTO analytics_events (event_type, visitor_id, product_id, page_path) VALUES ($1, $2, $3, $4)',
+    [eventType, visitorId, productId, pagePath.slice(0, 300)]
+  );
+  return res.status(202).json({ success: true });
+}));
 app.use('/api', (req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
   if (req.path === '/webhooks/stripe' || req.path.startsWith('/cron/')) return next();
@@ -1835,6 +1857,24 @@ app.get('/api/admin/stats', route(async (_req, res) => {
   res.json({ success: true, stats: {
     totalProducts: row.total_products, totalOrders: row.total_orders, totalSales: money(row.total_sales),
     currency: '£', pendingOrders: row.pending_orders, totalSubscribers: row.total_subscribers, totalInquiries: row.total_inquiries
+  } });
+}));
+
+app.get('/api/admin/analytics', route(async (_req, res) => {
+  const { rows } = await query(`
+    SELECT
+      COUNT(DISTINCT visitor_id) FILTER (WHERE event_type = 'page_view')::int AS visitors,
+      COUNT(*) FILTER (WHERE event_type = 'product_view')::int AS product_views,
+      COUNT(*) FILTER (WHERE event_type = 'add_to_cart')::int AS cart_adds,
+      COUNT(*) FILTER (WHERE event_type = 'account_created')::int AS account_creations
+    FROM analytics_events
+    WHERE created_at >= NOW() - INTERVAL '30 days'
+  `);
+  res.json({ success: true, periodDays: 30, analytics: {
+    visitors: rows[0].visitors,
+    productViews: rows[0].product_views,
+    cartAdds: rows[0].cart_adds,
+    accountCreations: rows[0].account_creations
   } });
 }));
 

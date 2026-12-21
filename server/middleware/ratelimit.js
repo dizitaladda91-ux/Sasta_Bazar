@@ -122,8 +122,8 @@ export const newsletterLimiter = makeLimiter({
 
 export const trackLimiter = makeLimiter({
   windowMs: 15 * minute,
-  limit: 20,
-  message: 'Too many tracking requests. Please try again later.'
+  limit: 300,
+  message: 'Too many analytics events. Please try again later.'
 });
 
 export const checkoutLimiter = makeLimiter({

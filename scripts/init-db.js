@@ -25,7 +25,8 @@ const migrations = [
   '005_order_tracking_tokens.sql',
   '006_late_checkout_payments.sql',
   '007_refund_reservations.sql',
-  '008_kids_blog_gbp_redirect.sql'
+  '008_kids_blog_gbp_redirect.sql',
+  '009_analytics_events.sql'
 ];
 
 try {

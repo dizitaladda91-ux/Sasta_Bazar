@@ -1,4 +1,5 @@
 import { withCategoryImages, withContentImages, withOrderImages, withProductImages } from '../data/imageCatalog';
+import { getAnalyticsVisitorId, trackAnalyticsEvent } from '../utils/analytics';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
 
@@ -85,6 +86,7 @@ export const api = {
   async subscribeNewsletter(email) { return request('/newsletter', json('POST', { email })); },
   async verifyNewsletter(token) { return request('/newsletter/verify', json('POST', { token })); },
   async getAdminStats() { return request('/admin/stats'); },
+  async getAdminAnalytics() { return request('/admin/analytics'); },
   async getAdminProducts() { return request('/admin/products'); },
   async getAdminOrders(params = {}) {
     const query = new URLSearchParams(params).toString();
@@ -121,7 +123,11 @@ export const api = {
     notifyCatalogChanged();
     return result;
   },
-  async register(payload) { return request('/auth/register', json('POST', payload)); },
+  async register(payload) {
+    const result = await request('/auth/register', json('POST', payload));
+    trackAnalyticsEvent('account_created', { pagePath: '/register' });
+    return result;
+  },
   async login(payload) { return request('/auth/login', json('POST', payload)); },
   async forgotPassword(email) { return request('/auth/forgot-password', json('POST', { email })); },
   async resetPassword(payload) { return request('/auth/reset-password', json('POST', payload)); },

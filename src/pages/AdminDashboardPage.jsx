@@ -68,6 +68,7 @@ export default function AdminDashboardPage() {
     totalSubscribers: 0,
     totalInquiries: 0
   });
+  const [analytics, setAnalytics] = useState({ visitors: 0, productViews: 0, cartAdds: 0, accountCreations: 0 });
 
   const [orders, setOrders] = useState([]);
   const [orderPage, setOrderPage] = useState(1);
@@ -134,13 +135,14 @@ export default function AdminDashboardPage() {
   const fetchAdminData = async (page = orderPage) => {
     setLoading(true);
     try {
-      const [statsRes, ordersRes, productsRes, inquiriesRes, subscribersRes, reviewsRes] = await Promise.all([
+      const [statsRes, ordersRes, productsRes, inquiriesRes, subscribersRes, reviewsRes, analyticsRes] = await Promise.all([
         api.getAdminStats(),
         api.getAdminOrders({ page, limit: 20 }),
         api.getAdminProducts(),
         api.getAdminInquiries({ page: 1, limit: 50 }).catch(() => ({ inquiries: [] })),
         api.getAdminSubscribers({ page: 1, limit: 100 }).catch(() => ({ subscribers: [] })),
-        api.getAdminReviews({ page: 1, limit: 50 }).catch(() => ({ reviews: [] }))
+        api.getAdminReviews({ page: 1, limit: 50 }).catch(() => ({ reviews: [] })),
+        api.getAdminAnalytics().catch(() => null)
       ]);
       if (statsRes.success) setStats(statsRes.stats);
       if (ordersRes.success) {
@@ -153,6 +155,7 @@ export default function AdminDashboardPage() {
       if (inquiriesRes?.inquiries) setInquiries(inquiriesRes.inquiries);
       if (subscribersRes?.subscribers) setSubscribers(subscribersRes.subscribers);
       if (reviewsRes?.reviews) setReviews(reviewsRes.reviews);
+      if (analyticsRes?.analytics) setAnalytics(analyticsRes.analytics);
     } catch (error) {
       if (error.status === 401 || error.status === 403) setAccessDenied(true);
       else showToast(error.message || 'Could not load admin data.');
@@ -619,6 +622,14 @@ export default function AdminDashboardPage() {
         {/* Navigation Tabs */}
         <div className="flex flex-wrap border-b border-sasta-border gap-6 text-xs font-bold uppercase tracking-wider">
           <button
+            onClick={() => setActiveTab('analytics')}
+            className={`pb-3 border-b-2 transition-colors ${
+              activeTab === 'analytics' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
+            }`}
+          >
+            Analytics (30 days)
+          </button>
+          <button
             onClick={() => setActiveTab('orders')}
             className={`pb-3 border-b-2 transition-colors ${
               activeTab === 'orders' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
@@ -667,6 +678,31 @@ export default function AdminDashboardPage() {
             Reviews ({reviews.length})
           </button>
         </div>
+
+        {activeTab === 'analytics' && (
+          <section className="space-y-4" aria-label="Website analytics for the last 30 days">
+            <div>
+              <h2 className="font-serif text-xl font-bold text-sasta-navy">Website activity</h2>
+              <p className="text-xs text-sasta-muted mt-1">Last 30 days · visitors are counted once per browser.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {[
+                { label: 'Website visitors', value: analytics.visitors, icon: Users, color: 'text-blue-600' },
+                { label: 'Product views', value: analytics.productViews, icon: Eye, color: 'text-purple-600' },
+                { label: 'Added to cart', value: analytics.cartAdds, icon: ShoppingBag, color: 'text-amber-700' },
+                { label: 'Accounts created', value: analytics.accountCreations, icon: Users, color: 'text-emerald-600' }
+              ].map(({ label, value, icon: Icon, color }) => (
+                <div key={label} className="bg-white p-5 rounded-lg border border-sasta-border shadow-2xs space-y-2">
+                  <div className="flex items-center justify-between text-sasta-muted">
+                    <span className="text-xs font-semibold uppercase">{label}</span>
+                    <Icon className={`w-4 h-4 ${color}`} />
+                  </div>
+                  <div className="text-3xl font-bold text-sasta-navy">{Number(value || 0).toLocaleString()}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* TAB 1: ORDERS TABLE */}
         {activeTab === 'orders' && (

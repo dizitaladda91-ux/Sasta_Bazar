@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { CartProvider, useCart } from './context/CartContext';
 import { WishlistProvider, useWishlist } from './context/WishlistContext';
@@ -42,6 +42,7 @@ import RefundPolicyPage from './pages/policies/RefundPolicyPage';
 import TermsPage from './pages/policies/TermsPage';
 import CookiePolicyPage from './pages/policies/CookiePolicyPage';
 import NotFoundPage from './pages/NotFoundPage';
+import { trackAnalyticsEvent } from './utils/analytics';
 
 // Floating Toast Notification
 function ToastAlert() {
@@ -64,6 +65,11 @@ function MainLayout() {
   const router = useRouter();
   const pathname = router.asPath.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   const segments = pathname.split('/').filter(Boolean);
+  useEffect(() => {
+    if (pathname !== '/admin' && !pathname.startsWith('/admin/')) {
+      trackAnalyticsEvent('page_view', { pagePath: pathname });
+    }
+  }, [pathname]);
   let page = <NotFoundPage />;
 
   if (pathname === '/') page = <HomePage />;

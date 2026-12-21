@@ -42,8 +42,8 @@ export default function SearchResultsPage() {
         {results.length > 0 ? (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {paginatedResults.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {paginatedResults.map((product, index) => (
+                <ProductCard key={product.id} product={product} preload={index < 4} priority={index < 2} />
               ))}
             </div>
             <Pagination page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />

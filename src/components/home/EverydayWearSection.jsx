@@ -34,12 +34,12 @@ export default function EverydayWearSection() {
               <div className="aspect-[2/3] animate-pulse bg-neutral-200" />
               <div className="space-y-3 p-3"><div className="h-3 w-4/5 animate-pulse rounded bg-neutral-200" /><div className="h-3 w-2/5 animate-pulse rounded bg-neutral-100" /></div>
             </div>
-          )) : displayProducts.map((product) => (
+          )) : displayProducts.map((product, index) => (
             <div
               key={product.id}
               className="shrink-0 w-full sm:w-[calc(50%-8px)] lg:w-auto snap-center"
             >
-              <ProductCard product={product} imageOnly />
+              <ProductCard product={product} imageOnly preload={index < 2} priority={index === 0} />
             </div>
           ))}
         </div>

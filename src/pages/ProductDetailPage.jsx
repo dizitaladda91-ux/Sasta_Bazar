@@ -416,8 +416,8 @@ export default function ProductDetailPage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-              {relatedProducts.map((relProduct) => (
-                <ProductCard key={relProduct.id} product={relProduct} />
+              {relatedProducts.map((relProduct, index) => (
+                <ProductCard key={relProduct.id} product={relProduct} preload={index < 2} priority={index === 0} />
               ))}
             </div>
           </div>

@@ -59,8 +59,8 @@ export default function NewArrivals() {
 
         {/* 4 cols desktop, 2 cols mobile product grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {filteredProducts.map((product, index) => (
+            <ProductCard key={product.id} product={product} preload={index < 4} priority={index < 2} />
           ))}
         </div>
       </div>

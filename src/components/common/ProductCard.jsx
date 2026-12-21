@@ -5,7 +5,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { getDiscountPercent } from '../../utils/productDiscount.js';
 
-function ProductCard({ product, imageOnly = false }) {
+function ProductCard({ product, imageOnly = false, preload = false, priority = false }) {
   const [isHovered, setIsHovered] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
@@ -42,7 +42,9 @@ function ProductCard({ product, imageOnly = false }) {
           <img
             src={product.primaryImage}
             alt={product.title}
-            loading="lazy"
+            loading={preload ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'auto'}
+            decoding="async"
             className={`product-card-img absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
               isHovered && product.hoverImage && product.hoverImage !== product.primaryImage
                 ? 'opacity-0'

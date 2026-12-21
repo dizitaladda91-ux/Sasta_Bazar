@@ -30,9 +30,9 @@ export default function WishlistPage() {
 
         {fullProducts.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {fullProducts.map((product) => (
+            {fullProducts.map((product, index) => (
               <div key={product.id} className="relative flex flex-col">
-                <ProductCard product={product} />
+                <ProductCard product={product} preload={index < 4} priority={index < 2} />
               </div>
             ))}
           </div>

@@ -4,7 +4,7 @@ export const ENV = {
   tagline: process.env.NEXT_PUBLIC_STORE_TAGLINE || 'Everyday Luxury',
   currencySymbol: process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '£',
   currencyCode: process.env.NEXT_PUBLIC_CURRENCY_CODE || 'GBP',
-  freeShippingThreshold: 40,
+  freeShippingThreshold: 0,
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@sastabazaarclothing.com',
   whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+447000000000',
   instagramHandle: process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || '@sastabazaarclothing',

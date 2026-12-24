@@ -18,8 +18,20 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { InlineSpinner } from '../components/common/LoadingStates';
-import PhoneInput from '../components/common/PhoneInput';
+import PhoneInput, { isValidPhoneNumber } from '../components/common/PhoneInput';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '../utils/analytics';
+
+const SAVED_CHECKOUT_CUSTOMER_KEY = 'sb_saved_checkout_customer_v1';
+
+function readSavedCheckoutCustomer() {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(SAVED_CHECKOUT_CUSTOMER_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -116,17 +128,20 @@ export default function CartPage() {
   const [checkoutError, setCheckoutError] = useState('');
   const [payment, setPayment] = useState(null);
 
-  // Customer Checkout Details
+  // Customer Checkout Details (persisted in localStorage & user profile)
   const { user, isAuthenticated } = useAuth();
-  const [customer, setCustomer] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    address: user?.address?.street || '',
-    city: user?.address?.city || '',
-    region: user?.address?.region || '',
-    country: 'United Kingdom',
-    postcode: user?.address?.postalCode || ''
+  const [customer, setCustomer] = useState(() => {
+    const saved = readSavedCheckoutCustomer();
+    return {
+      name: user?.name || saved.name || '',
+      email: user?.email || saved.email || '',
+      phone: user?.phone || saved.phone || '',
+      address: user?.address?.street || saved.address || '',
+      city: user?.address?.city || saved.city || '',
+      region: user?.address?.region || saved.region || '',
+      country: 'United Kingdom',
+      postcode: user?.address?.postalCode || saved.postcode || ''
+    };
   });
 
   React.useEffect(() => {
@@ -144,6 +159,14 @@ export default function CartPage() {
       }));
     }
   }, [user]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SAVED_CHECKOUT_CUSTOMER_KEY, JSON.stringify(customer));
+    } catch {
+      // Ignore storage errors in private browsing.
+    }
+  }, [customer]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -185,12 +208,16 @@ export default function CartPage() {
     }
   };
 
-  const shippingCost = freeShippingRemaining <= 0 ? 0 : 3.99;
+  const shippingCost = 0;
   const grandTotal = Math.max(0, subtotal - discountAmount + (cartItems.length > 0 ? shippingCost : 0));
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
     setCheckoutError('');
+    if (!isValidPhoneNumber(customer.phone)) {
+      setCheckoutError('Please enter a valid UK mobile or telephone number (10-11 digits after +44).');
+      return;
+    }
     setLoading(true);
     const payload = {
       customer,
@@ -371,6 +398,7 @@ export default function CartPage() {
                 <div>
                   <label className="block font-bold text-sasta-heading mb-1">UK Mobile / Telephone *</label>
                   <PhoneInput
+                    required
                     value={customer.phone}
                     onChange={(phone) => setCustomer({ ...customer, phone })}
                     placeholder="e.g. 7700 900123"

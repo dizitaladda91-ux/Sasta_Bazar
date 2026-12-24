@@ -6,7 +6,17 @@ const optionalText = (max) => boundedText(max).optional();
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email,
-  phone: optionalText(40).default(''),
+  phone: z.string().trim().min(10, 'Please enter a valid UK phone number.').max(40).refine(
+    (value) => {
+      const digits = value.replace(/\D/g, '');
+      if (value.startsWith('+44')) {
+        const localDigits = digits.slice(2).replace(/^0+/, '');
+        return localDigits.length >= 10 && localDigits.length <= 11;
+      }
+      return digits.length >= 10 && digits.length <= 15;
+    },
+    'Please enter a valid UK phone number (10-11 digits after +44).'
+  ),
   address: optionalText(240).default(''),
   city: optionalText(100).default(''),
   region: optionalText(100).default(''),

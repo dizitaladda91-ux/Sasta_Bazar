@@ -21,9 +21,21 @@ function splitPhoneValue(value) {
   return { code: '+44', number: raw };
 }
 
+export function isValidPhoneNumber(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return false;
+  const digits = raw.replace(/\D/g, '');
+  if (raw.startsWith('+44')) {
+    const localDigits = digits.slice(2).replace(/^0+/, '');
+    return localDigits.length >= 10 && localDigits.length <= 11;
+  }
+  return digits.length >= 10 && digits.length <= 15;
+}
+
 export default function PhoneInput({
   value,
   onChange,
+  required = false,
   placeholder = 'e.g. 7700 900123',
   inputClassName = 'py-2.5 text-sm bg-white',
   selectClassName = 'py-2.5 text-xs bg-sasta-yellow-cream/40'
@@ -59,6 +71,8 @@ export default function PhoneInput({
         </div>
         <input
           type="tel"
+          inputMode="tel"
+          required={required}
           value={number}
           onChange={(e) => handleNumberChange(e.target.value)}
           placeholder={placeholder}

@@ -937,7 +937,7 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         }
         discount = money(calculateCouponDiscount(subtotal, coupon));
       }
-      const shipping = subtotal >= 40 ? 0 : 3.99;
+      const shipping = 0;
       const total = money(Math.max(0, subtotal - discount + shipping));
       const fullShippingAddress = [customer.address, customer.region, customer.country]
         .map((v) => String(v || '').trim())
@@ -968,6 +968,29 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
         );
       }
       for (const productId of productIds) await syncProductStock(client, productId);
+      if (req.user?.id) {
+        await client.query(
+          `UPDATE users
+           SET name = CASE WHEN COALESCE(name, '') = '' THEN $2 ELSE name END,
+               phone = CASE WHEN $3 <> '' THEN $3 ELSE phone END,
+               updated_at = NOW()
+           WHERE id = $1`,
+          [req.user.id, customer.name, customer.phone || '']
+        );
+        if (customer.phone || customer.address || customer.city || customer.postcode) {
+          await client.query(
+            `UPDATE addresses
+             SET recipient_name = CASE WHEN COALESCE(recipient_name, '') = '' THEN $2 ELSE recipient_name END,
+                 phone = CASE WHEN $3 <> '' THEN $3 ELSE phone END,
+                 street = CASE WHEN $4 <> '' THEN $4 ELSE street END,
+                 city = CASE WHEN $5 <> '' THEN $5 ELSE city END,
+                 region = CASE WHEN $6 <> '' THEN $6 ELSE region END,
+                 postal_code = CASE WHEN $7 <> '' THEN $7 ELSE postal_code END
+             WHERE id = (SELECT id FROM addresses WHERE user_id=$1 ORDER BY is_default DESC, id LIMIT 1)`,
+            [req.user.id, customer.name, customer.phone || '', customer.address || '', customer.city || '', customer.region || '', customer.postcode || '']
+          );
+        }
+      }
       return { id: orderId, orderRef, total, trackingToken };
     });
     await invalidateCatalogCache();

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -125,6 +125,7 @@ export default function CartPage() {
   const [checkoutStep, setCheckoutStep] = useState('cart'); // 'cart', 'checkout', 'confirmed'
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [loading, setLoading] = useState(false);
+  const checkoutRequestInFlight = useRef(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [payment, setPayment] = useState(null);
 
@@ -213,11 +214,13 @@ export default function CartPage() {
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
+    if (checkoutRequestInFlight.current) return;
     setCheckoutError('');
     if (!isValidPhoneNumber(customer.phone)) {
       setCheckoutError('Please enter a valid UK mobile or telephone number (10-11 digits after +44).');
       return;
     }
+    checkoutRequestInFlight.current = true;
     setLoading(true);
     const payload = {
       customer,
@@ -258,6 +261,7 @@ export default function CartPage() {
     } catch (error) {
       setCheckoutError(error.message || 'Unable to start secure checkout. Please try again.');
     } finally {
+      checkoutRequestInFlight.current = false;
       setLoading(false);
     }
   };

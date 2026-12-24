@@ -97,8 +97,11 @@ export const loginPerIdentityLimiter = makeLimiter({
 });
 
 export const registerLimiter = makeLimiter({
+  // Keep registration attempts separate from the general API Redis bucket.
+  name: 'register-v2',
   windowMs: hour,
-  limit: 5,
+  limit: 10,
+  keyGenerator: ipAndEmailKey,
   message: 'Too many registration attempts. Please try again later.'
 });
 

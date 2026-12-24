@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Mail,
@@ -66,6 +66,7 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const registrationRequestInFlight = useRef(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [twoFactorChallenge, setTwoFactorChallenge] = useState('');
@@ -207,6 +208,7 @@ export default function AuthPage() {
   // Handle Registration Submit
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    if (registrationRequestInFlight.current) return;
     setError('');
 
     if (!formData.name.trim()) {
@@ -234,15 +236,21 @@ export default function AuthPage() {
       return;
     }
 
+    registrationRequestInFlight.current = true;
     setLoading(true);
-    const res = await register({
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      password: formData.password,
-      newsletter: formData.newsletter
-    });
-    setLoading(false);
+    let res;
+    try {
+      res = await register({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        password: formData.password,
+        newsletter: formData.newsletter
+      });
+    } finally {
+      registrationRequestInFlight.current = false;
+      setLoading(false);
+    }
 
     if (res.success) {
       setSuccessMsg('Account created successfully. Verify your email to activate your account and receive your unique discount code if you joined the mailing list.');

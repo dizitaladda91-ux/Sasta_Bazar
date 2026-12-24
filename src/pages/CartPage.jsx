@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { InlineSpinner } from '../components/common/LoadingStates';
 import PhoneInput from '../components/common/PhoneInput';
+import { trackAddPaymentInfo, trackInitiateCheckout } from '../utils/analytics';
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -203,6 +204,22 @@ export default function CartPage() {
       ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
       shippingMethod: 'free'
     };
+
+    try {
+      trackAddPaymentInfo(cartItems, grandTotal);
+      sessionStorage.setItem('sb_last_checkout_snapshot', JSON.stringify({
+        total: grandTotal,
+        items: cartItems.map((item) => ({
+          id: item.id,
+          handle: item.handle,
+          title: item.title,
+          price: item.price,
+          quantity: item.quantity
+        }))
+      }));
+    } catch {
+      // Ignore analytics or storage errors before redirect.
+    }
 
     try {
       const result = await api.createCheckoutSession(payload);
@@ -630,7 +647,10 @@ export default function CartPage() {
                   <div className="pt-2 space-y-2.5">
                     {isAuthenticated && user ? (
                       <button
-                        onClick={() => setCheckoutStep('checkout')}
+                        onClick={() => {
+                          trackInitiateCheckout(cartItems, grandTotal);
+                          setCheckoutStep('checkout');
+                        }}
                         className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <span>Proceed to Checkout</span>

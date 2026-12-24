@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Mail, Instagram, MessageCircle, Clock, CheckCircle, Send } from 'lucide-react';
 import { api } from '../services/api';
 import { InlineSpinner } from '../components/common/LoadingStates';
+import { trackLead } from '../utils/analytics';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -26,6 +27,7 @@ export default function ContactPage() {
     setSubmitError('');
     try {
       await api.submitContact(formData);
+      trackLead('contact_form');
       setSubmitted(true);
     } catch (error) {
       setSubmitError(error.message || 'Could not send your message. Please try again.');

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { getProductImageSet } from '../data/imageCatalog';
+import { trackAddToWishlist } from '../utils/analytics';
 
 const WishlistContext = createContext();
 
@@ -47,6 +48,7 @@ export function WishlistProvider({ children }) {
         showNotification(`Removed "${product.title}" from your wishlist`);
         return prev.filter(item => item.id !== product.id);
       } else {
+        trackAddToWishlist(product);
         showNotification(`Saved "${product.title}" to your wishlist`);
         return [
           ...prev,

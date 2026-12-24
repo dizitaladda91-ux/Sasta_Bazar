@@ -68,7 +68,8 @@ export default function HomePage() {
         <img
           src="/Banner%20(2).png"
           alt="Elegance That Steals the Show - Sasta Bazaar Featured Collection"
-          loading="lazy"
+          loading="eager"
+          decoding="async"
           className="block w-full aspect-[8/3] object-cover object-center"
         />
         <div className="flex justify-center py-3 sm:py-0 sm:absolute sm:inset-y-0 sm:left-0 sm:w-[62%] sm:items-end sm:justify-center sm:pb-8 lg:pb-12">

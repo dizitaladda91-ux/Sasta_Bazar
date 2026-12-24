@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Copy, Gift, Sparkles, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { InlineSpinner } from './LoadingStates';
+import { trackLead } from '../../utils/analytics';
 
 const STORAGE_KEY = 'sb_subscribe_popup_seen';
 
@@ -59,6 +60,7 @@ export default function SubscribePopup({ pathname = '' }) {
     setError('');
     try {
       const res = await api.subscribeNewsletter(trimmed);
+      trackLead('subscribe_popup');
       if (res.couponCode) setCouponCode(res.couponCode);
       else setConfirmationMessage(res.message || 'Check your email to confirm your subscription.');
       markSeen('subscribed');

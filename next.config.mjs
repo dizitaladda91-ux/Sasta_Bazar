@@ -9,12 +9,12 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js currently emits inline bootstrap scripts, and Stripe Elements requires inline script support.
   // Keep unsafe-inline until a nonce can be attached consistently across both routers and Stripe's iframe flow.
-  `script-src 'self' https://js.stripe.com 'unsafe-inline'${development ? " 'unsafe-eval'" : ''}`,
-  "connect-src 'self' https://api.stripe.com",
-  'frame-src https://js.stripe.com https://hooks.stripe.com',
+  `script-src 'self' https://js.stripe.com https://connect.facebook.net https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://analytics.tiktok.com 'unsafe-inline'${development ? " 'unsafe-eval'" : ''}`,
+  "connect-src 'self' https://api.stripe.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.co.uk https://analytics.tiktok.com",
+  'frame-src https://js.stripe.com https://hooks.stripe.com https://www.googletagmanager.com https://www.facebook.com',
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://i.ibb.co https://*.ibb.co https://*.blob.vercel-storage.com https://res.cloudinary.com https://cdn.shopify.com https://*.supabase.co https://*.stripe.com",
+  "img-src 'self' data: blob: https://i.ibb.co https://*.ibb.co https://*.blob.vercel-storage.com https://res.cloudinary.com https://cdn.shopify.com https://*.supabase.co https://*.stripe.com https://www.facebook.com https://www.google-analytics.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.co.uk https://analytics.tiktok.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

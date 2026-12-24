@@ -38,6 +38,11 @@ const KIDS_STYLE_FILTERS = {
     description: 'Comfortable salwar outfits tailored for kids.',
     keywords: ['salwar', 'patiala']
   },
+  'salwar-suit': {
+    label: 'Kids Salwar Suit',
+    description: 'Comfortable salwar suit sets tailored for kids.',
+    keywords: ['salwar', 'suit', 'patiala']
+  },
   sharara: {
     label: 'Kids Sharara',
     description: 'Festive kids sharara sets crafted with soft cotton linings and delicate embroidery.',
@@ -72,14 +77,25 @@ export default function CollectionPage() {
   const { content: collectionPages, loading: collectionsLoading } = useStorefrontContent('collection_pages');
   const baseCollectionInfo = collectionPages?.[slug];
   const styleMeta = slug === 'kids-collection' ? KIDS_STYLE_FILTERS[styleParam] : null;
+  const { products: rawProducts, loading: productsLoading } = useProducts({ collection: slug, limit: 250 });
+
+  const fallbackCollectionInfo = useMemo(() => {
+    if (baseCollectionInfo || rawProducts.length === 0 || !slug) return null;
+    const formatted = String(slug)
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+    return {
+      title: formatted,
+      description: `Explore ${formatted} at Sasta Bazaar.`
+    };
+  }, [baseCollectionInfo, rawProducts.length, slug]);
+
   const collectionInfo = styleMeta
     ? {
         title: styleMeta.label,
         description: styleMeta.description
       }
-    : baseCollectionInfo;
-
-  const { products: rawProducts, loading: productsLoading } = useProducts({ collection: slug, limit: 250 });
+    : (baseCollectionInfo || fallbackCollectionInfo);
 
   const styleFilteredProducts = useMemo(() => {
     const base = slug === 'kids-collection'

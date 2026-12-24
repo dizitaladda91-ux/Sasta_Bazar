@@ -84,7 +84,21 @@ export async function getServerSideProps({ resolvedUrl }) {
         );
         return result.rows[0] || { exists: false };
       });
-      if (!collection.exists) return { notFound: true };
+      if (!collection.exists) {
+        const redirectRes = await query(
+          `SELECT to_path, status_code FROM redirects WHERE from_path = $1 LIMIT 1`,
+          [cleanPath]
+        ).catch(() => ({ rows: [] }));
+        if (redirectRes.rows[0]?.to_path) {
+          return {
+            redirect: {
+              destination: redirectRes.rows[0].to_path,
+              permanent: Number(redirectRes.rows[0].status_code) === 301
+            }
+          };
+        }
+        return { notFound: true };
+      }
       const name = collection.title || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
       seo = {
         title: `${name} | SASTA BAZAAR`,
@@ -101,13 +115,39 @@ export async function getServerSideProps({ resolvedUrl }) {
       const { query } = await import('../server/db.js');
       const { value: product } = await cacheAside(`seo:product:${segments[1]}`, 300, async () => {
         const result = await query(
-          `SELECT title, description, price, currency, primary_image, stock, vendor
-           FROM products WHERE handle = $1 AND is_active = TRUE LIMIT 1`,
+          `SELECT title, description, price, currency, primary_image, stock, vendor, is_active, collection_slug
+           FROM products WHERE handle = $1 LIMIT 1`,
           [segments[1]]
         );
         return result.rows[0] || null;
       });
-      if (!product) return { notFound: true };
+      if (product && product.is_active === false) {
+        const fallbackCollection =
+          product.collection_slug && product.collection_slug !== 'test-products'
+            ? `/collection/${product.collection_slug}`
+            : '/shop';
+        return {
+          redirect: {
+            destination: fallbackCollection,
+            permanent: false
+          }
+        };
+      }
+      if (!product) {
+        const redirectRes = await query(
+          `SELECT to_path, status_code FROM redirects WHERE from_path = $1 LIMIT 1`,
+          [cleanPath]
+        ).catch(() => ({ rows: [] }));
+        if (redirectRes.rows[0]?.to_path) {
+          return {
+            redirect: {
+              destination: redirectRes.rows[0].to_path,
+              permanent: Number(redirectRes.rows[0].status_code) === 301
+            }
+          };
+        }
+        return { notFound: true };
+      }
       {
         const p = product;
         const plainDesc = String(p.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();

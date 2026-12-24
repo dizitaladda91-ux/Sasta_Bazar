@@ -42,7 +42,8 @@ import RefundPolicyPage from './pages/policies/RefundPolicyPage';
 import TermsPage from './pages/policies/TermsPage';
 import CookiePolicyPage from './pages/policies/CookiePolicyPage';
 import NotFoundPage from './pages/NotFoundPage';
-import { trackAnalyticsEvent } from './utils/analytics';
+import { trackPageView } from './utils/analytics';
+import { preloadCoreStorefrontImages } from './utils/imagePreloader';
 
 // Floating Toast Notification
 function ToastAlert() {
@@ -66,8 +67,12 @@ function MainLayout() {
   const pathname = router.asPath.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   const segments = pathname.split('/').filter(Boolean);
   useEffect(() => {
+    preloadCoreStorefrontImages();
+  }, []);
+
+  useEffect(() => {
     if (pathname !== '/admin' && !pathname.startsWith('/admin/')) {
-      trackAnalyticsEvent('page_view', { pagePath: pathname });
+      trackPageView(pathname);
     }
   }, [pathname]);
   let page = <NotFoundPage />;

@@ -42,7 +42,7 @@ function ProductCard({ product, imageOnly = false, preload = false, priority = f
           <img
             src={product.primaryImage}
             alt={product.title}
-            loading={preload ? 'eager' : 'lazy'}
+            loading="eager"
             fetchPriority={priority ? 'high' : 'auto'}
             decoding="async"
             className={`product-card-img absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
@@ -57,7 +57,8 @@ function ProductCard({ product, imageOnly = false, preload = false, priority = f
             <img
               src={product.hoverImage}
               alt={`${product.title} alternative view`}
-              loading="lazy"
+              loading="eager"
+              decoding="async"
               className={`product-card-img absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
                 isHovered ? 'opacity-100' : 'opacity-0'
               }`}

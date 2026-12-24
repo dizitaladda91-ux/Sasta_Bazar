@@ -4,6 +4,7 @@ import { Search, ArrowLeft } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
+import { trackSearch } from '../utils/analytics';
 
 export default function SearchResultsPage() {
   const [searchParams] = useSearchParams();
@@ -15,6 +16,9 @@ export default function SearchResultsPage() {
     document.title = `Search: "${query}" | SASTA BAZAAR`;
     setCurrentPage(1);
     window.scrollTo(0, 0);
+    if (query.trim()) {
+      trackSearch(query);
+    }
   }, [query]);
 
   const { products: results } = useProducts({ search: query, limit: 250, enabled: Boolean(query.trim()) });

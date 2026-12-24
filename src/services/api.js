@@ -1,5 +1,5 @@
 import { withCategoryImages, withContentImages, withOrderImages, withProductImages } from '../data/imageCatalog';
-import { getAnalyticsVisitorId, trackAnalyticsEvent } from '../utils/analytics';
+import { getAnalyticsVisitorId, trackCompleteRegistration } from '../utils/analytics';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
 
@@ -125,7 +125,7 @@ export const api = {
   },
   async register(payload) {
     const result = await request('/auth/register', json('POST', payload));
-    trackAnalyticsEvent('account_created', { pagePath: '/register' });
+    trackCompleteRegistration('email');
     return result;
   },
   async login(payload) { return request('/auth/login', json('POST', payload)); },

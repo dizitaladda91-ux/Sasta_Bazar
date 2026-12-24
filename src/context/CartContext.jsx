@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useState, useEffect, use
 import { getProductImageSet } from '../data/imageCatalog';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
-import { trackAnalyticsEvent } from '../utils/analytics';
+import { trackAddToCart } from '../utils/analytics';
 
 const CartContext = createContext();
 
@@ -87,9 +87,9 @@ export function CartProvider({ children }) {
   };
 
   const addToCart = (product, selectedSize = null, selectedColor = null, quantity = 1) => {
-    trackAnalyticsEvent('add_to_cart', { pagePath: window.location.pathname, productHandle: product.handle });
     const defaultSize = selectedSize || product.sizes?.[0] || null;
     const defaultColor = selectedColor || product.colors?.[0] || null;
+    trackAddToCart(product, quantity, { size: defaultSize, color: defaultColor });
     const itemKey = `${product.id}_${defaultSize}_${defaultColor || ''}`;
     const selectedVariant = product.variants?.find((variant) =>
       (!defaultSize || variant.size === defaultSize) && (!defaultColor || variant.color === defaultColor)

@@ -21,10 +21,10 @@ export default async function sitemap() {
   const [posts, categories, catalog, collections] = await Promise.all([
     getAllPublishedSlugsForFeed(),
     getAllBlogCategories(),
-    query(`SELECT handle, updated_at FROM products WHERE is_active = TRUE ORDER BY handle`).catch(() => ({ rows: [] })),
+    query(`SELECT handle, updated_at FROM products WHERE is_active = TRUE AND handle <> 'test-product' AND collection_slug <> 'test-products' ORDER BY handle`).catch(() => ({ rows: [] })),
     query(`
       SELECT DISTINCT collection_slug AS slug FROM products
-      WHERE is_active=TRUE AND collection_slug <> ''
+      WHERE is_active=TRUE AND collection_slug <> '' AND collection_slug <> 'test-products'
       UNION
       SELECT collection_key.slug FROM storefront_content content_row
         CROSS JOIN LATERAL jsonb_object_keys(content_row.content) AS collection_key(slug)

@@ -391,50 +391,6 @@ export default function CartPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-sasta-heading mb-1">Street Address / Flat &amp; Building</label>
-                <input
-                  type="text"
-                  value={customer.address}
-                  onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
-                  placeholder="House / flat number, street, area"
-                  className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-bold text-sasta-heading mb-1">City / Town</label>
-                  <input
-                    type="text"
-                    value={customer.city}
-                    onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
-                    placeholder="e.g. London, Birmingham, Manchester"
-                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-sasta-heading mb-1">County</label>
-                  <input
-                    type="text"
-                    value={customer.region}
-                    onChange={(e) => setCustomer({ ...customer, region: e.target.value })}
-                    placeholder="e.g. Greater London, West Midlands"
-                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-sasta-heading mb-1">UK Postcode</label>
-                  <input
-                    type="text"
-                    value={customer.postcode}
-                    onChange={(e) => setCustomer({ ...customer, postcode: e.target.value })}
-                    placeholder="e.g. E1 6AN, SW1A 1AA"
-                    className="w-full bg-sasta-yellow-cream/30 border border-sasta-border rounded p-2.5 font-semibold text-sasta-heading placeholder:font-normal outline-none focus:border-sasta-gold uppercase"
-                  />
-                </div>
-              </div>
-
               {/* Order Final Summary */}
               <div className="p-4 bg-sasta-yellow-cream/70 rounded-lg border border-sasta-border space-y-1.5 pt-3 font-semibold text-sasta-heading">
                 <div className="flex justify-between">

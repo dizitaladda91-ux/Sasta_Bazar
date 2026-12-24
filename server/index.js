@@ -823,17 +823,35 @@ async function createReservedOrder({ req, customer, items, promoCode, orderStatu
       for (const lockKey of getReservationLockKeys(customer.email, customerIp)) {
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
       }
+      // Auto-release this customer's own abandoned Stripe checkouts older than 1 minute
+      // so retrying checkout after backing out of Stripe never triggers a 429.
+      const staleOwnPending = await client.query(
+        `SELECT id FROM orders
+         WHERE payment_status='Pending' AND order_status='Awaiting Payment' AND payment_method='Stripe'
+           AND LOWER(customer_email)=LOWER($1)
+           AND created_at < NOW() - INTERVAL '1 minute'
+         FOR UPDATE`,
+        [customer.email]
+      );
+      for (const staleRow of staleOwnPending.rows) {
+        await restoreOrderReservation(client, staleRow.id);
+        await client.query(
+          `UPDATE orders SET order_status='Cancelled', payment_status='Failed', updated_at=NOW() WHERE id=$1`,
+          [staleRow.id]
+        );
+      }
+
       const reservations = await client.query(
         `SELECT COUNT(*) FILTER (WHERE LOWER(customer_email)=LOWER($1))::int AS email_count,
-                COUNT(*) FILTER (WHERE customer_ip=$2)::int AS ip_count
+                COUNT(*) FILTER (WHERE $2 <> '' AND customer_ip=$2)::int AS ip_count
          FROM orders
          WHERE payment_status='Pending' AND order_status != 'Cancelled' AND payment_method='Stripe'
            AND created_at > NOW() - INTERVAL '15 minutes'
-           AND (LOWER(customer_email)=LOWER($1) OR customer_ip=$2)`,
+           AND (LOWER(customer_email)=LOWER($1) OR ($2 <> '' AND customer_ip=$2))`,
         [customer.email, customerIp]
       );
       if (!hasReservationCapacity(reservations.rows[0].email_count, reservations.rows[0].ip_count, 10)) {
-        throw Object.assign(new Error('Too many unpaid checkout attempts. Please wait before trying again.'), { status: 429 });
+        throw Object.assign(new Error('Too many unpaid checkout attempts. Please wait a minute before trying again.'), { status: 429 });
       }
       const variantsById = new Map();
       for (const item of orderedItems) {

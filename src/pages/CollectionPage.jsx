@@ -90,12 +90,14 @@ export default function CollectionPage() {
     };
   }, [baseCollectionInfo, rawProducts.length, slug]);
 
-  const collectionInfo = styleMeta
-    ? {
-        title: styleMeta.label,
-        description: styleMeta.description
-      }
-    : (baseCollectionInfo || fallbackCollectionInfo);
+  const collectionInfo = useMemo(() => (
+    styleMeta
+      ? {
+          title: styleMeta.label,
+          description: styleMeta.description
+        }
+      : (baseCollectionInfo || fallbackCollectionInfo)
+  ), [styleMeta, baseCollectionInfo, fallbackCollectionInfo]);
 
   const styleFilteredProducts = useMemo(() => {
     const base = slug === 'kids-collection'

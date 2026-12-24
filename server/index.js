@@ -161,6 +161,12 @@ app.use('/api', (req, res, next) => {
   }
   return res.status(403).json({ success: false, message: 'Cross-site request blocked by CSRF origin check.' });
 });
+app.use(['/api/auth', '/api/cart', '/api/admin'], (_req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+  res.setHeader('Vary', 'Cookie');
+  next();
+});
+
 app.use('/api', generalLimiter);
 
 app.post('/api/orders', (_req, res) => res.status(410).json({
@@ -1184,9 +1190,11 @@ app.get('/api/orders/:orderId', trackLimiter, optionalAuth,
 
 app.get('/api/orders/:orderId/invoice', trackLimiter, optionalAuth,
   validate({ params: orderIdParams, query: trackingQuery }), route(async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    res.setHeader('Vary', 'Cookie');
     const { orderId } = req.validated.params;
     const { rows } = await query(
-      'SELECT id, user_id, customer_email FROM orders WHERE order_ref=$1',
+      'SELECT id, user_id, customer_email, tracking_token FROM orders WHERE order_ref=$1',
       [normalizeOrderReference(orderId)]
     );
     if (!rows.length) return res.status(404).send('Order not found.');

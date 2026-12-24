@@ -92,13 +92,126 @@ export async function sendOrderConfirmationEmail({ orderRef, customerName, custo
   });
 }
 
-export async function sendAdminNewOrderAlert({ orderRef, customerName, customerEmail, total, paymentMethod = 'Stripe' }) {
+export async function sendAdminNewOrderAlert({
+  orderRef,
+  customerName,
+  customerEmail,
+  customerPhone = '',
+  shippingAddress = '',
+  shippingCity = '',
+  shippingPostcode = '',
+  subtotal = null,
+  discount = 0,
+  shipping = 0,
+  total = 0,
+  paymentMethod = 'Stripe',
+  trackingToken = '',
+  createdAt = null,
+  items = []
+}) {
   const adminTo = process.env.ORDER_ALERT_EMAIL || process.env.ADMIN_EMAIL;
   if (!adminTo) return { sent: false, skipped: true };
+
+  const { invoice: invoiceUrl } = buildOrderTrackingLinks(orderRef, trackingToken);
+  const orderDate = createdAt
+    ? new Date(createdAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const totalNum = Number(total || 0);
+  const discountNum = Number(discount || 0);
+  const shippingNum = Number(shipping || 0);
+  const subtotalNum = subtotal != null
+    ? Number(subtotal)
+    : items.reduce((sum, item) => sum + Number(item.unitPrice ?? item.price ?? 0) * Number(item.quantity || 1), 0) || totalNum;
+
+  const addressParts = [shippingAddress, shippingCity, shippingPostcode].map((v) => String(v || '').trim()).filter(Boolean);
+  const itemsRowsHtml = items.length > 0
+    ? items.map((item, idx) => {
+        const qty = Number(item.quantity || 1);
+        const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
+        const lineTotal = Number(item.lineTotal ?? unitPrice * qty);
+        const meta = [item.size, item.color, item.variantTitle].filter(Boolean).join(' / ');
+        return `
+          <tr>
+            <td style="padding:10px 8px;border:1px solid #EDE3B8;font-size:12px;color:#555555;">${idx + 1}</td>
+            <td style="padding:10px 8px;border:1px solid #EDE3B8;font-size:12px;color:#1F1F1F;">
+              <strong>${escapeHtml(item.title || item.productTitle || 'Item')}</strong>
+              ${meta ? `<div style="font-size:11px;color:#777777;margin-top:2px;">${escapeHtml(meta)}</div>` : ''}
+            </td>
+            <td style="padding:10px 8px;border:1px solid #EDE3B8;font-size:12px;text-align:right;white-space:nowrap;">${qty}</td>
+            <td style="padding:10px 8px;border:1px solid #EDE3B8;font-size:12px;text-align:right;white-space:nowrap;">£${unitPrice.toFixed(2)}</td>
+            <td style="padding:10px 8px;border:1px solid #EDE3B8;font-size:12px;text-align:right;white-space:nowrap;"><strong>£${lineTotal.toFixed(2)}</strong></td>
+          </tr>
+        `;
+      }).join('')
+    : `
+      <tr>
+        <td colspan="5" style="padding:12px 8px;border:1px solid #EDE3B8;font-size:12px;color:#666666;text-align:center;">
+          Order item details available on the full invoice.
+        </td>
+      </tr>
+    `;
+
+  const html = `
+    <div style="font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;padding:24px;background:#FFFDF5;border:1px solid #EDE3B8;border-radius:12px;color:#1F1F1F;">
+      <div style="border-bottom:2px solid #0F1E36;padding-bottom:14px;margin-bottom:18px;">
+        <p style="font-size:11px;font-weight:700;letter-spacing:2px;color:#C69214;text-transform:uppercase;margin:0 0 6px;">SASTA BAZAAR &bull; NEW ORDER INVOICE</p>
+        <h1 style="font-size:20px;margin:0;color:#0F1E36;">Order ${escapeHtml(orderRef)} &mdash; £${totalNum.toFixed(2)}</h1>
+        <p style="font-size:12px;color:#666666;margin:4px 0 0;">Invoice No: <strong>INV-${escapeHtml(orderRef)}</strong> &bull; Placed: ${escapeHtml(orderDate)} &bull; Paid via <strong>${escapeHtml(paymentMethod)}</strong></p>
+      </div>
+
+      <div style="background:#FFFFFF;border:1px solid #EDE3B8;border-radius:8px;padding:14px;margin-bottom:18px;font-size:13px;line-height:1.6;">
+        <p style="margin:0 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0F1E36;">Customer Details</p>
+        <div><strong>Name:</strong> ${escapeHtml(customerName || 'Customer')}</div>
+        <div><strong>Email:</strong> ${escapeHtml(customerEmail || 'N/A')}</div>
+        <div><strong>Phone:</strong> ${escapeHtml(customerPhone || 'N/A')}</div>
+        ${addressParts.length ? `<div><strong>Address:</strong> ${escapeHtml(addressParts.join(', '))}</div>` : ''}
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;background:#FFFFFF;">
+        <thead>
+          <tr>
+            <th style="background:#FFF8DC;color:#1F1F1F;text-align:left;padding:10px 8px;border:1px solid #EDE3B8;font-size:11px;text-transform:uppercase;">#</th>
+            <th style="background:#FFF8DC;color:#1F1F1F;text-align:left;padding:10px 8px;border:1px solid #EDE3B8;font-size:11px;text-transform:uppercase;">Item</th>
+            <th style="background:#FFF8DC;color:#1F1F1F;text-align:right;padding:10px 8px;border:1px solid #EDE3B8;font-size:11px;text-transform:uppercase;">Qty</th>
+            <th style="background:#FFF8DC;color:#1F1F1F;text-align:right;padding:10px 8px;border:1px solid #EDE3B8;font-size:11px;text-transform:uppercase;">Unit</th>
+            <th style="background:#FFF8DC;color:#1F1F1F;text-align:right;padding:10px 8px;border:1px solid #EDE3B8;font-size:11px;text-transform:uppercase;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemsRowsHtml}
+        </tbody>
+      </table>
+
+      <table style="width:280px;margin:16px 0 0 auto;border-collapse:collapse;background:#FFFFFF;font-size:12px;">
+        <tr>
+          <td style="padding:7px 10px;border:1px solid #EDE3B8;">Subtotal</td>
+          <td style="padding:7px 10px;border:1px solid #EDE3B8;text-align:right;">£${subtotalNum.toFixed(2)}</td>
+        </tr>
+        ${discountNum > 0 ? `
+        <tr>
+          <td style="padding:7px 10px;border:1px solid #EDE3B8;color:#047857;">Discount</td>
+          <td style="padding:7px 10px;border:1px solid #EDE3B8;text-align:right;color:#047857;">-£${discountNum.toFixed(2)}</td>
+        </tr>` : ''}
+        <tr>
+          <td style="padding:7px 10px;border:1px solid #EDE3B8;">Delivery</td>
+          <td style="padding:7px 10px;border:1px solid #EDE3B8;text-align:right;">${shippingNum === 0 ? 'FREE' : `£${shippingNum.toFixed(2)}`}</td>
+        </tr>
+        <tr>
+          <td style="padding:9px 10px;border:1px solid #0F1E36;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;">Grand Total</td>
+          <td style="padding:9px 10px;border:1px solid #0F1E36;background:#0F1E36;color:#FFFFFF;font-weight:700;font-size:13px;text-align:right;">£${totalNum.toFixed(2)}</td>
+        </tr>
+      </table>
+
+      <p style="margin:20px 0 0;">
+        <a href="${escapeHtml(invoiceUrl)}" style="display:inline-block;background:#F2C94C;color:#1F1F1F;font-weight:700;font-size:13px;padding:11px 22px;border-radius:999px;text-decoration:none;">View / Print Full Invoice</a>
+      </p>
+    </div>
+  `;
+
   return sendEmail({
     to: adminTo,
-    subject: `New Order ${orderRef} (£${Number(total || 0).toFixed(2)} • ${paymentMethod})`,
-    html: `<p>New order <strong>${escapeHtml(orderRef)}</strong> placed by ${escapeHtml(customerName)} (${escapeHtml(customerEmail)}). Total: <strong>£${Number(total || 0).toFixed(2)}</strong> via ${escapeHtml(paymentMethod)}.</p>`
+    subject: `New Order ${orderRef} (£${totalNum.toFixed(2)} • ${paymentMethod})`,
+    html
   });
 }
 

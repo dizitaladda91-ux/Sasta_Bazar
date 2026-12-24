@@ -207,13 +207,35 @@ export async function processStripeEvent(event) {
     if (confirmedOrderForEmail.user_id) {
       await cartStore.clearCart(getCartKey({ userId: confirmedOrderForEmail.user_id })).catch(() => {});
     }
+    const itemResult = await query(
+      `SELECT product_title, variant_title, size, color, unit_price, quantity, line_total
+       FROM order_items WHERE order_id=$1 ORDER BY id`,
+      [confirmedOrderForEmail.id]
+    ).catch(() => ({ rows: [] }));
     const payload = {
       orderRef: confirmedOrderForEmail.order_ref,
       customerName: confirmedOrderForEmail.customer_name,
       customerEmail: confirmedOrderForEmail.customer_email,
+      customerPhone: confirmedOrderForEmail.customer_phone || '',
+      shippingAddress: confirmedOrderForEmail.shipping_address || '',
+      shippingCity: confirmedOrderForEmail.shipping_city || '',
+      shippingPostcode: confirmedOrderForEmail.shipping_postcode || '',
+      subtotal: confirmedOrderForEmail.subtotal,
+      discount: confirmedOrderForEmail.discount,
+      shipping: confirmedOrderForEmail.shipping,
       total: confirmedOrderForEmail.total,
       paymentMethod: confirmedOrderForEmail.payment_method || 'Stripe',
-      trackingToken: confirmedOrderForEmail.tracking_token
+      trackingToken: confirmedOrderForEmail.tracking_token,
+      createdAt: confirmedOrderForEmail.created_at,
+      items: itemResult.rows.map((item) => ({
+        title: item.product_title,
+        variantTitle: item.variant_title,
+        size: item.size,
+        color: item.color,
+        unitPrice: item.unit_price,
+        quantity: item.quantity,
+        lineTotal: item.line_total
+      }))
     };
     const results = await Promise.allSettled([
       sendOrderConfirmationEmail(payload),

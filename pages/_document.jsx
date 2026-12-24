@@ -9,6 +9,15 @@ export default function Document() {
         <link rel="preload" as="image" href="/logo.png" />
       </Head>
       <body className="bg-white text-sasta-body font-sans antialiased selection:bg-sasta-gold selection:text-sasta-heading">
+        <noscript>
+          <img
+            height="1"
+            width="1"
+            style={{ display: 'none' }}
+            src="https://www.facebook.com/tr?id=3098371027220767&ev=PageView&noscript=1"
+            alt=""
+          />
+        </noscript>
         <Main />
         <NextScript />
       </body>

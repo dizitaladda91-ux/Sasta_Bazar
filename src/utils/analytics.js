@@ -80,10 +80,17 @@ function formatGaItem(item, quantityOverride) {
   };
 }
 
+let initialMetaPageViewHandled = false;
+
 export function trackPageView(pagePath = '/') {
   if (typeof window === 'undefined') return;
   trackAnalyticsEvent('page_view', { pagePath });
-  fireMetaPixel('PageView');
+  if (initialMetaPageViewHandled) {
+    fireMetaPixel('PageView');
+  } else {
+    // Initial PageView is fired by the Meta Pixel base snippet
+    initialMetaPageViewHandled = true;
+  }
   fireGtag('page_view', {
     page_path: pagePath,
     page_location: window.location.href,
@@ -344,15 +351,6 @@ export function trackPurchase({ orderId = '', total = 0, items = [], currency = 
     currency,
     items: gaItems
   });
-
-  if (ENV.googleAdsId && ENV.googleAdsConversionLabel) {
-    fireGtag('conversion', {
-      send_to: `${ENV.googleAdsId}/${ENV.googleAdsConversionLabel}`,
-      value,
-      currency,
-      transaction_id: String(orderId)
-    });
-  }
 
   fireTikTokPixel('CompletePayment', {
     content_type: 'product',

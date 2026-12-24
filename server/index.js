@@ -1165,9 +1165,11 @@ app.post('/api/checkout/create-checkout-session', checkoutLimiter, requireAuth, 
 
 app.get('/api/orders/:orderId', trackLimiter, optionalAuth,
   validate({ params: orderIdParams, query: trackingQuery }), route(async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    res.setHeader('Vary', 'Cookie');
     const { orderId } = req.validated.params;
     const { rows } = await query(
-      'SELECT id, user_id, customer_email FROM orders WHERE order_ref=$1',
+      'SELECT id, user_id, customer_email, tracking_token FROM orders WHERE order_ref=$1',
       [normalizeOrderReference(orderId)]
     );
     if (!rows.length) return res.status(404).json({ success: false, message: 'Order not found.' });
@@ -1866,6 +1868,8 @@ app.delete('/api/auth/addresses/:id', requireAuth, validate({ params: productIdP
 }));
 
 app.get('/api/auth/orders', requireAuth, route(async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+  res.setHeader('Vary', 'Cookie');
   return res.json({ success: true, orders: await getOrders('WHERE user_id=$1', [req.user.id]) });
 }));
 

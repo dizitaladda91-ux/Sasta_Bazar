@@ -232,6 +232,8 @@ export default function AccountPortal({ user, logout, updateProfile, refreshUser
   const [deviceMsg, setDeviceMsg] = useState('');
 
   useEffect(() => {
+    setOrders([]);
+    setAddresses([]);
     setProfileForm({
       name: user?.name || '',
       email: user?.email || '',

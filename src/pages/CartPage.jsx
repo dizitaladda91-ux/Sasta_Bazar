@@ -21,12 +21,12 @@ import { InlineSpinner } from '../components/common/LoadingStates';
 import PhoneInput, { isValidPhoneNumber } from '../components/common/PhoneInput';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '../utils/analytics';
 
-const SAVED_CHECKOUT_CUSTOMER_KEY = 'sb_saved_checkout_customer_v1';
+const SAVED_CHECKOUT_CUSTOMER_PREFIX = 'sb_saved_checkout_customer_v1_';
 
-function readSavedCheckoutCustomer() {
-  if (typeof window === 'undefined') return {};
+function readSavedCheckoutCustomer(userId) {
+  if (typeof window === 'undefined' || !userId) return {};
   try {
-    const raw = window.localStorage.getItem(SAVED_CHECKOUT_CUSTOMER_KEY);
+    const raw = window.localStorage.getItem(`${SAVED_CHECKOUT_CUSTOMER_PREFIX}${userId}`);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -129,10 +129,10 @@ export default function CartPage() {
   const [checkoutError, setCheckoutError] = useState('');
   const [payment, setPayment] = useState(null);
 
-  // Customer Checkout Details (persisted in localStorage & user profile)
+  // Customer Checkout Details (persisted per-user in localStorage & user profile)
   const { user, isAuthenticated } = useAuth();
   const [customer, setCustomer] = useState(() => {
-    const saved = readSavedCheckoutCustomer();
+    const saved = readSavedCheckoutCustomer(user?.id);
     return {
       name: user?.name || saved.name || '',
       email: user?.email || saved.email || '',
@@ -146,28 +146,40 @@ export default function CartPage() {
   });
 
   React.useEffect(() => {
-    if (user) {
-      setCustomer(prev => ({
-        ...prev,
-        name: prev.name || user.name || '',
-        email: prev.email || user.email || '',
-        phone: prev.phone || user.phone || '',
-        address: prev.address || user.address?.street || '',
-        city: prev.city || user.address?.city || '',
-        region: prev.region || user.address?.region || '',
+    if (user?.id) {
+      const saved = readSavedCheckoutCustomer(user.id);
+      setCustomer({
+        name: user.name || saved.name || '',
+        email: user.email || saved.email || '',
+        phone: user.phone || saved.phone || '',
+        address: user.address?.street || saved.address || '',
+        city: user.address?.city || saved.city || '',
+        region: user.address?.region || saved.region || '',
         country: 'United Kingdom',
-        postcode: prev.postcode || user.address?.postalCode || ''
-      }));
+        postcode: user.address?.postalCode || saved.postcode || ''
+      });
+    } else {
+      setCustomer({
+        name: '',
+        email: '',
+        phone: '',
+        address: '',
+        city: '',
+        region: '',
+        country: 'United Kingdom',
+        postcode: ''
+      });
     }
   }, [user]);
 
   useEffect(() => {
+    if (!user?.id) return;
     try {
-      window.localStorage.setItem(SAVED_CHECKOUT_CUSTOMER_KEY, JSON.stringify(customer));
+      window.localStorage.setItem(`${SAVED_CHECKOUT_CUSTOMER_PREFIX}${user.id}`, JSON.stringify(customer));
     } catch {
       // Ignore storage errors in private browsing.
     }
-  }, [customer]);
+  }, [customer, user?.id]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

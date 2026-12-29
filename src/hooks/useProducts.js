@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
-import { preloadProductImages } from '../utils/imagePreloader';
 
 export function useProducts(params = {}) {
   const key = JSON.stringify(params);
@@ -20,12 +19,7 @@ export function useProducts(params = {}) {
       const requestId = ++latestRequest;
       if (showLoading) setState((current) => ({ ...current, loading: true, error: '' }));
       api.getProducts(requestParams)
-        .then((products) => {
-          if (active && requestId === latestRequest) {
-            setState({ products, loading: false, error: '' });
-            preloadProductImages(products);
-          }
-        })
+        .then((products) => active && requestId === latestRequest && setState({ products, loading: false, error: '' }))
         .catch((error) => active && requestId === latestRequest && setState((current) => ({
           products: current.products, loading: false, error: error.message
         })));

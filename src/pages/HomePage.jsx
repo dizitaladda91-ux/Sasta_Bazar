@@ -68,7 +68,7 @@ export default function HomePage() {
         <img
           src="/Banner%20(2).png"
           alt="Elegance That Steals the Show - Sasta Bazaar Featured Collection"
-          loading="eager"
+          loading="lazy"
           decoding="async"
           className="block w-full aspect-[8/3] object-cover object-center"
         />

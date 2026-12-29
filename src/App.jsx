@@ -43,7 +43,6 @@ import TermsPage from './pages/policies/TermsPage';
 import CookiePolicyPage from './pages/policies/CookiePolicyPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { trackPageView } from './utils/analytics';
-import { preloadCoreStorefrontImages } from './utils/imagePreloader';
 
 // Floating Toast Notification
 function ToastAlert() {
@@ -66,10 +65,6 @@ function MainLayout() {
   const router = useRouter();
   const pathname = router.asPath.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   const segments = pathname.split('/').filter(Boolean);
-  useEffect(() => {
-    preloadCoreStorefrontImages();
-  }, []);
-
   useEffect(() => {
     if (pathname !== '/admin' && !pathname.startsWith('/admin/')) {
       trackPageView(pathname);

@@ -38,9 +38,16 @@ const STATIC_SEO = {
 };
 
 export async function getServerSideProps({ resolvedUrl }) {
-  const cleanPath = (resolvedUrl || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  const segments = cleanPath.split('/').filter(Boolean);
-  const canonical = `${SITE_URL}${cleanPath === '/' ? '' : cleanPath}`;
+  const rawCleanPath = (resolvedUrl || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const segments = rawCleanPath.split('/').filter(Boolean).map((seg) => {
+    try {
+      return decodeURIComponent(seg);
+    } catch {
+      return seg;
+    }
+  });
+  const cleanPath = segments.length ? `/${segments.join('/')}` : '/';
+  const canonical = `${SITE_URL}${rawCleanPath === '/' ? '' : rawCleanPath}`;
 
   let seo = STATIC_SEO[cleanPath] || {
     title: 'SASTA BAZAAR - Everyday Luxury Ethnic Fashion',
@@ -116,7 +123,7 @@ export async function getServerSideProps({ resolvedUrl }) {
       const { value: product } = await cacheAside(`seo:product:${segments[1]}`, 300, async () => {
         const result = await query(
           `SELECT title, description, price, currency, primary_image, stock, vendor, is_active, collection_slug
-           FROM products WHERE handle = $1 LIMIT 1`,
+           FROM products WHERE handle = $1 OR external_id = $1 LIMIT 1`,
           [segments[1]]
         );
         return result.rows[0] || null;

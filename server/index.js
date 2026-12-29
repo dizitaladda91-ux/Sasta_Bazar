@@ -619,9 +619,15 @@ app.get('/api/products/colors', validate({ query: productsQuery }), route(async 
 
 app.get('/api/products/:handle', route(async (req, res) => {
   // Always resolve product detail against the current active catalog state.
-  const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [req.params.handle]);
+  let requestedHandle = String(req.params.handle || '').trim();
+  try {
+    requestedHandle = decodeURIComponent(requestedHandle);
+  } catch {
+    // Keep raw param if already decoded or malformed.
+  }
+  const products = await getProducts('AND (p.handle = $1 OR p.external_id = $1)', [requestedHandle]);
   const product = products[0] || null;
-  if (!product) return res.status(404).json({ success: false, message: `Product "${req.params.handle}" not found` });
+  if (!product) return res.status(404).json({ success: false, message: `Product "${requestedHandle}" not found` });
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.json({ success: true, product });
 }));

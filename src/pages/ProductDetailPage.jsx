@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import ProgressButton from '../common/ProgressButton';
+import ProgressButton from '../components/common/ProgressButton';
 import {
   Heart,
   ShoppingBag,

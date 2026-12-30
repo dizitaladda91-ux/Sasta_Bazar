@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, ChevronDown, ChevronRight, Heart, ShoppingBag, ShieldCheck, User } from 'lucide-react';
+import { X, ChevronDown, ChevronRight, Heart, LayoutDashboard, LogOut, ShoppingBag, ShieldCheck, User } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -22,7 +22,7 @@ export default function MobileNav({ isOpen, onClose }) {
 
   const { wishlistCount } = useWishlist();
   const { totalCount, openCart } = useCart();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
 
   if (!isOpen) return null;
 
@@ -93,6 +93,30 @@ export default function MobileNav({ isOpen, onClose }) {
             <span>Bag ({totalCount})</span>
           </button>
         </div>
+
+        {isAuthenticated && user && (
+          <div className="px-4 py-2.5 border-b border-sasta-border bg-sasta-yellow-cream/40 flex items-center justify-between gap-2 text-xs">
+            <Link
+              to="/account"
+              onClick={handleLinkClick}
+              className="inline-flex items-center gap-1.5 font-bold text-sasta-navy hover:text-sasta-gold-dark"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5 text-sasta-gold-dark" />
+              <span>My Dashboard</span>
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                onClose();
+                await logout();
+              }}
+              className="inline-flex items-center gap-1 font-semibold text-rose-700 hover:text-rose-800"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Logout</span>
+            </button>
+          </div>
+        )}
 
         {/* Menu Links */}
         <div className="flex-1 py-4 divide-y divide-sasta-border/60">

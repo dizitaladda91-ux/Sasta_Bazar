@@ -5,6 +5,7 @@ export default function Document() {
     <Html lang="en">
       <Head>
         <meta name="theme-color" content="#FFF8DC" />
+        <meta name="google-site-verification" content="HYK1davKCJmCYM5vOSU4q036K7IKARsIXACxyRRUh3I" />
         <link rel="preload" as="image" href="/3.png" />
         <link rel="preload" as="image" href="/logo.png" />
         <script

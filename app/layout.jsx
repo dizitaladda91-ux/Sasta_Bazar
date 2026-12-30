@@ -28,6 +28,9 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image'
+  },
+  verification: {
+    google: 'HYK1davKCJmCYM5vOSU4q036K7IKARsIXACxyRRUh3I'
   }
 };
 

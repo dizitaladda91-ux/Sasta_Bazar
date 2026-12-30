@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, ShoppingBag, User } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
@@ -13,11 +13,13 @@ export default function Header() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState(null); // 'womens' | 'kids' | null
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const collectionMenuRef = useRef(null);
+  const accountMenuRef = useRef(null);
   const closeTimerRef = useRef(null);
   const { totalCount, openCart } = useCart();
   const { wishlistCount } = useWishlist();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
 
   const cancelCloseTimer = () => {
@@ -52,7 +54,19 @@ export default function Header() {
     setIsMobileNavOpen(false);
     setIsSearchOpen(false);
     setActiveMegaMenu(null);
+    setIsAccountMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isAccountMenuOpen) return undefined;
+    const handleOutside = (event) => {
+      if (!accountMenuRef.current?.contains(event.target)) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isAccountMenuOpen]);
 
   useEffect(() => {
     if (!activeMegaMenu) return undefined;
@@ -204,7 +218,7 @@ export default function Header() {
             </ul>
           </nav>
 
-          <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1 lg:w-[140px]">
+          <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1 lg:min-w-[140px]">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
@@ -221,14 +235,71 @@ export default function Header() {
               <Heart className="h-[18px] w-[18px]" />
               {wishlistCount > 0 && <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#a4ed00] px-1 text-[9px] font-bold text-black">{wishlistCount}</span>}
             </Link>
-            <Link
-              to={isAuthenticated ? '/account' : '/login'}
-              title={isAuthenticated ? `My account (${user?.name || ''})` : 'Sign in'}
-              className="hidden rounded-full p-2 text-sasta-heading transition-colors hover:bg-black/5 xl:inline-flex"
-              aria-label={isAuthenticated ? 'My account' : 'Sign in'}
-            >
-              <User className="h-[18px] w-[18px]" />
-            </Link>
+            {isAuthenticated && user ? (
+              <div ref={accountMenuRef} className="relative hidden sm:inline-flex">
+                <button
+                  type="button"
+                  onClick={() => setIsAccountMenuOpen((open) => !open)}
+                  aria-expanded={isAccountMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sasta-border bg-white/80 px-3 py-1.5 text-xs font-semibold text-sasta-heading transition-colors hover:bg-sasta-yellow-cream"
+                >
+                  <User className="h-4 w-4 text-sasta-gold-dark" />
+                  <span className="max-w-[96px] truncate">{user.name?.split(' ')[0] || 'Account'}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isAccountMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isAccountMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-sasta-border bg-white p-1.5 shadow-xl z-50"
+                  >
+                    <div className="px-3 py-2 border-b border-sasta-border/70">
+                      <p className="text-xs font-bold text-sasta-heading truncate">{user.name}</p>
+                      <p className="text-[11px] text-sasta-muted truncate">{user.email}</p>
+                    </div>
+                    <Link
+                      to="/account"
+                      onClick={() => setIsAccountMenuOpen(false)}
+                      className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-cream transition-colors"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5 text-sasta-gold-dark" />
+                      <span>My Dashboard</span>
+                    </Link>
+                    {user.role === 'admin' && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setIsAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-sasta-navy hover:bg-sasta-yellow-cream transition-colors"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-sasta-gold-dark" />
+                        <span>Store Admin Portal</span>
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setIsAccountMenuOpen(false);
+                        await logout();
+                      }}
+                      className="mt-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors text-left"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                title="Sign in"
+                className="hidden rounded-full p-2 text-sasta-heading transition-colors hover:bg-black/5 sm:inline-flex"
+                aria-label="Sign in"
+              >
+                <User className="h-[18px] w-[18px]" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={openCart}

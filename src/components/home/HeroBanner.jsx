@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import heroImages from '../../data/heroImages.json';
+import MagneticButton from '../common/MagneticButton';
 
 export default function HeroBanner() {
   const [activeImage, setActiveImage] = useState(0);
@@ -33,12 +34,13 @@ export default function HeroBanner() {
                 Timeless embroidered ensembles crafted for everyday luxury
               </p>
               <div className="pt-1">
-                <Link
+                <MagneticButton
+                  as={Link}
                   to="/shop"
                   className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Explore Collection
-                </Link>
+                </MagneticButton>
               </div>
             </div>
           </div>
@@ -53,12 +55,13 @@ export default function HeroBanner() {
                 Beautiful hijabs for every day
               </p>
               <div className="pt-1">
-                <Link
+                <MagneticButton
+                  as={Link}
                   to="/womens-hijab"
                   className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Explore Hijabs
-                </Link>
+                </MagneticButton>
               </div>
             </div>
           </div>
@@ -73,12 +76,13 @@ export default function HeroBanner() {
                 Dress her up in happiness
               </p>
               <div className="pt-1">
-                <Link
+                <MagneticButton
+                  as={Link}
                   to="/collection/kids-collection"
                   className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Shop Kids
-                </Link>
+                </MagneticButton>
               </div>
             </div>
           </div>
@@ -93,12 +97,13 @@ export default function HeroBanner() {
                 Graceful silhouettes made for every celebration
               </p>
               <div className="pt-1">
-                <Link
+                <MagneticButton
+                  as={Link}
                   to="/shop"
                   className="inline-flex min-h-10 items-center justify-center border border-[#EDE3B8] bg-[#FFF8DC] px-6 text-xs font-bold uppercase tracking-wider text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#FFF3C4] sm:min-h-12 sm:px-8 sm:text-sm"
                 >
                   Shop Now
-                </Link>
+                </MagneticButton>
               </div>
             </div>
           </div>

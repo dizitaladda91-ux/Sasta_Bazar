@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown, LayoutGrid, Square } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
 import { matchesProductFilters } from '../utils/productFilters.js';
@@ -20,6 +20,7 @@ export default function ShopPage() {
   const [priceRange, setPriceRange] = useState(null);
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'featured');
+  const [squareCards, setSquareCards] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
   const { products: catalogProducts, loading } = useProducts({ limit: 250 });
@@ -199,6 +200,33 @@ export default function ShopPage() {
                   <option value="discount">Highest Discount</option>
                 </select>
               </div>
+
+              <div className="inline-flex items-center border border-sasta-border bg-white p-0.5" role="group" aria-label="Card aspect toggle">
+                <button
+                  type="button"
+                  onClick={() => setSquareCards(false)}
+                  title="Portrait cards"
+                  aria-pressed={!squareCards}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    !squareCards ? 'bg-sasta-navy text-white' : 'text-sasta-heading hover:bg-sasta-yellow-cream'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Grid</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSquareCards(true)}
+                  title="Square cards"
+                  aria-pressed={squareCards}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    squareCards ? 'bg-sasta-navy text-white' : 'text-sasta-heading hover:bg-sasta-yellow-cream'
+                  }`}
+                >
+                  <Square className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Square</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -266,7 +294,7 @@ export default function ShopPage() {
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                   {paginatedProducts.map((product, index) => (
-                    <ProductCard key={product.id} product={product} preload={index < 4} priority={index < 2} />
+                    <ProductCard key={product.id} product={product} preload={index < 4} priority={index < 2} square={squareCards} />
                   ))}
                 </div>
                 <Pagination page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />

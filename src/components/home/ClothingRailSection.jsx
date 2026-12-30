@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../context/CartContext';
+import ProgressButton from '../common/ProgressButton';
 
 const BOUTIQUE_ITEMS = [
   {
@@ -339,24 +340,20 @@ export default function ClothingRailSection() {
                     {/* Quick Add to Cart on active hanging dress */}
                     {isActive && (
                       <div className="absolute inset-x-3 bottom-0 z-20 translate-y-1/2">
-                        <button
+                        <ProgressButton
                           type="button"
+                          magnetic
+                          status={isAdded ? 'success' : undefined}
+                          autoProgressDuration={360}
+                          loadingLabel="Adding..."
+                          successLabel="Added to Cart"
                           onClick={(e) => handleAddToCart(product, e)}
                           disabled={product.available === false}
                           className="w-full inline-flex items-center justify-center gap-1.5 bg-[#f1d77e]/95 hover:bg-sasta-gold text-sasta-heading text-[11px] font-bold uppercase tracking-wider py-3 shadow-md transition-colors disabled:opacity-60"
                         >
-                          {isAdded ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Added to Cart</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>{product.available === false ? 'Out of Stock' : 'Add to Cart'}</span>
-                            </>
-                          )}
-                        </button>
+                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <span>{product.available === false ? 'Out of Stock' : 'Add to Cart'}</span>
+                        </ProgressButton>
                       </div>
                     )}
                   </div>

@@ -6,8 +6,9 @@ import { useCart } from '../../context/CartContext';
 import { getDiscountPercent } from '../../utils/productDiscount.js';
 import { trackSelectItem } from '../../utils/analytics';
 
-function ProductCard({ product, imageOnly = false, preload = false, priority = false }) {
+function ProductCard({ product, imageOnly = false, preload = false, priority = false, square = false }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
@@ -36,8 +37,11 @@ function ProductCard({ product, imageOnly = false, preload = false, priority = f
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Image Container with 2:3 aspect ratio */}
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-none bg-neutral-100">
+      {/* Image Container with 2:3 or 1:1 square aspect ratio + skeleton handoff */}
+      <div className={`relative ${square ? 'aspect-square' : 'aspect-[2/3]'} w-full overflow-hidden rounded-none bg-neutral-100`}>
+        {!imageLoaded && (
+          <div className="absolute inset-0 animate-pulse bg-neutral-200/80" aria-hidden="true" />
+        )}
         <Link to={`/product/${product.handle}`} onClick={() => trackSelectItem(product)} className="block w-full h-full">
           {/* Primary Image */}
           <img
@@ -46,10 +50,14 @@ function ProductCard({ product, imageOnly = false, preload = false, priority = f
             loading={preload ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'auto'}
             decoding="async"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageLoaded(true)}
             className={`product-card-img absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-              isHovered && product.hoverImage && product.hoverImage !== product.primaryImage
+              !imageLoaded
                 ? 'opacity-0'
-                : 'opacity-100'
+                : isHovered && product.hoverImage && product.hoverImage !== product.primaryImage
+                  ? 'opacity-0'
+                  : 'opacity-100'
             }`}
           />
 

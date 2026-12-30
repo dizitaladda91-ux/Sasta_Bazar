@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import ProgressButton from '../common/ProgressButton';
 import {
   Heart,
   ShoppingBag,
@@ -139,7 +140,7 @@ export default function ProductDetailPage() {
     : [product.primaryImage];
 
   return (
-    <div className="bg-white min-h-screen py-8 sm:py-12">
+    <div className="bg-white min-h-screen py-8 sm:py-12 animate-fade-in">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs text-sasta-muted mb-6 flex-wrap">
@@ -330,8 +331,13 @@ export default function ProductDetailPage() {
                   </button>
                 </div>
 
-                {/* Add to Bag Button */}
-                <button
+                {/* Add to Bag Button (Button to Progress) */}
+                <ProgressButton
+                  type="button"
+                  magnetic
+                  autoProgressDuration={420}
+                  loadingLabel="Adding to Bag..."
+                  successLabel="Added to Bag"
                   onClick={handleAddToCart}
                   disabled={!product.available || availableStock < 1}
                   className={`flex-1 py-3 px-6 rounded-md font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition-all ${
@@ -342,7 +348,7 @@ export default function ProductDetailPage() {
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>{product.available ? 'Add to Bag' : 'Sold Out'}</span>
-                </button>
+                </ProgressButton>
 
                 {/* Share Link */}
                 <button

@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { InlineSpinner } from '../components/common/LoadingStates';
 import PhoneInput, { isValidPhoneNumber } from '../components/common/PhoneInput';
+import ProgressButton from '../components/common/ProgressButton';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '../utils/analytics';
 
 const SAVED_CHECKOUT_CUSTOMER_PREFIX = 'sb_saved_checkout_customer_v1_';
@@ -96,14 +97,16 @@ function StripePaymentForm({ orderId, total, onSuccess }) {
         <span>Total to Pay</span>
         <span>£{total.toFixed(2)}</span>
       </div>
-      <button
+      <ProgressButton
         type="submit"
+        status={submitting ? 'loading' : 'idle'}
+        loadingLabel="Processing Payment..."
         disabled={!stripe || !elements || submitting}
         className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
       >
-        {submitting ? <InlineSpinner /> : <Lock className="w-4 h-4" />}
-        <span>{submitting ? 'Processing Payment...' : `Pay £${total.toFixed(2)}`}</span>
-      </button>
+        <Lock className="w-4 h-4" />
+        <span>{`Pay £${total.toFixed(2)}`}</span>
+      </ProgressButton>
     </form>
   );
 }
@@ -458,16 +461,16 @@ export default function CartPage() {
               </div>
 
               {checkoutError && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">{checkoutError}</p>}
-              <button
+              <ProgressButton
                 type="submit"
+                status={loading ? 'loading' : 'idle'}
+                loadingLabel="Redirecting to Stripe..."
                 disabled={loading}
                 className="w-full bg-sasta-gold hover:bg-sasta-gold-hover text-sasta-heading font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                {loading ? <InlineSpinner /> : <Lock className="w-4 h-4" />}
-                <span>
-                  {loading ? 'Redirecting to Stripe...' : `Pay Now (£${grandTotal.toFixed(2)})`}
-                </span>
-              </button>
+                <Lock className="w-4 h-4" />
+                <span>{`Pay Now (£${grandTotal.toFixed(2)})`}</span>
+              </ProgressButton>
             </form> : (
               stripePromise ? (
                 <Elements stripe={stripePromise} options={{ clientSecret: payment.clientSecret }}>

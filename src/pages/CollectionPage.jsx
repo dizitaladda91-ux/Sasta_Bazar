@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, SlidersHorizontal, Square, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import ColorWheelFilter from '../components/common/ColorWheelFilter';
 import { matchesProductFilters } from '../utils/productFilters.js';
@@ -71,6 +71,7 @@ export default function CollectionPage() {
   const styleParam = (searchParams.get('style') || '').toLowerCase();
   const [selectedColor, setSelectedColor] = useState('All');
   const [selectedSize, setSelectedSize] = useState('All');
+  const [squareCards, setSquareCards] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
 
@@ -184,9 +185,37 @@ export default function CollectionPage() {
               </p>
             )}
           </div>
-          <p className="text-xs font-medium text-sasta-muted shrink-0">
-            Showing {products.length} {products.length === 1 ? 'style' : 'styles'}
-          </p>
+          <div className="flex items-center gap-3 shrink-0">
+            <p className="text-xs font-medium text-sasta-muted">
+              Showing {products.length} {products.length === 1 ? 'style' : 'styles'}
+            </p>
+            <div className="inline-flex items-center border border-sasta-border bg-white p-0.5" role="group" aria-label="Card aspect toggle">
+              <button
+                type="button"
+                onClick={() => setSquareCards(false)}
+                title="Portrait cards"
+                aria-pressed={!squareCards}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  !squareCards ? 'bg-sasta-navy text-white' : 'text-sasta-heading hover:bg-sasta-yellow-cream'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Grid</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSquareCards(true)}
+                title="Square cards"
+                aria-pressed={squareCards}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  squareCards ? 'bg-sasta-navy text-white' : 'text-sasta-heading hover:bg-sasta-yellow-cream'
+                }`}
+              >
+                <Square className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Square</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className={showFilterSection ? 'flex flex-col lg:flex-row gap-6 lg:gap-8 items-start' : ''}>
@@ -269,7 +298,7 @@ export default function CollectionPage() {
               <>
                 <div className={`grid grid-cols-2 md:grid-cols-3 ${showFilterSection ? 'xl:grid-cols-3' : 'lg:grid-cols-4'} gap-4 sm:gap-6`}>
                   {paginatedProducts.map((product, index) => (
-                    <ProductCard key={product.id} product={product} preload={index < 4} priority={index < 2} />
+                    <ProductCard key={product.id} product={product} preload={index < 4} priority={index < 2} square={squareCards} />
                   ))}
                 </div>
                 <Pagination page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />

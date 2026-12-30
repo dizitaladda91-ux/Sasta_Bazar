@@ -22,6 +22,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { exportProductsToExcel, parseProductsExcelFile } from '../utils/productExcel';
 import { InlineSpinner } from '../components/common/LoadingStates';
+import HoldToConfirmButton from '../components/common/HoldToConfirmButton';
 import AdminAnalyticsPanel from '../components/admin/AdminAnalyticsPanel';
 
 const COURIER_OPTIONS = [
@@ -221,12 +222,10 @@ export default function AdminDashboardPage() {
   };
 
   const handleCancelOrder = async (orderId) => {
-    if (!window.confirm(`Cancel order ${orderId}? Reserved stock will be restored automatically.`)) return;
     await handleUpdateStatus(orderId, 'Cancelled');
   };
 
   const handleDeleteOrder = async (orderId) => {
-    if (!window.confirm(`Permanently delete order ${orderId}? This cannot be undone.`)) return;
     try {
       const res = await api.deleteOrder(orderId);
       setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
@@ -1036,13 +1035,16 @@ export default function AdminDashboardPage() {
                             </button>
                           )}
                           {['Awaiting Payment', 'Processing', 'Dispatched', 'Shipped'].includes(o.orderStatus) && (
-                            <button
-                              type="button"
-                              onClick={() => handleCancelOrder(o.orderId)}
+                            <HoldToConfirmButton
+                              onConfirm={() => handleCancelOrder(o.orderId)}
+                              holdingLabel="Holding..."
+                              confirmedLabel="Cancelled"
+                              title="Hold to Cancel Order"
+                              fillClassName="bg-rose-500/25"
                               className="border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded"
                             >
                               Cancel
-                            </button>
+                            </HoldToConfirmButton>
                           )}
                           {o.paymentStatus === 'Paid' && (
                             <button
@@ -1053,15 +1055,17 @@ export default function AdminDashboardPage() {
                               Refund
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteOrder(o.orderId)}
+                          <HoldToConfirmButton
+                            onConfirm={() => handleDeleteOrder(o.orderId)}
+                            holdingLabel="Deleting..."
+                            confirmedLabel="Deleted"
+                            title="Hold to Delete Order"
+                            fillClassName="bg-red-500/25"
                             className="inline-flex items-center gap-1 border border-red-300 bg-white hover:bg-red-50 text-red-700 text-[10px] font-bold px-2 py-1 rounded"
-                            title="Delete Order"
                           >
                             <Trash2 className="w-3 h-3" />
-                            <span>Delete</span>
-                          </button>
+                            <span>Hold to Delete</span>
+                          </HoldToConfirmButton>
                         </div>
                       </td>
                     </tr>
@@ -1667,18 +1671,20 @@ export default function AdminDashboardPage() {
                           Hide
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!window.confirm('Delete this review permanently?')) return;
+                      <HoldToConfirmButton
+                        onConfirm={async () => {
                           await api.deleteAdminReview(rev.id);
                           showToast('Review deleted');
                           fetchAdminData();
                         }}
+                        holdingLabel="Holding..."
+                        confirmedLabel="Deleted"
+                        title="Hold to Delete Review"
+                        fillClassName="bg-rose-500/25"
                         className="border border-rose-300 bg-rose-50 text-rose-700 text-[10px] font-bold px-2 py-1 rounded"
                       >
-                        Delete
-                      </button>
+                        Hold to Delete
+                      </HoldToConfirmButton>
                     </td>
                   </tr>
                 ))}
@@ -1826,22 +1832,28 @@ export default function AdminDashboardPage() {
                     </button>
                   )}
                   {['Awaiting Payment', 'Processing', 'Dispatched', 'Shipped'].includes(selectedOrder.orderStatus) && (
-                    <button
-                      type="button"
-                      onClick={() => handleCancelOrder(selectedOrder.orderId)}
+                    <HoldToConfirmButton
+                      onConfirm={() => handleCancelOrder(selectedOrder.orderId)}
+                      holdingLabel="Cancelling..."
+                      confirmedLabel="Cancelled"
+                      title="Hold to Cancel Order"
+                      fillClassName="bg-rose-500/25"
                       className="border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2 rounded"
                     >
-                      Cancel Order
-                    </button>
+                      Hold to Cancel Order
+                    </HoldToConfirmButton>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteOrder(selectedOrder.orderId)}
+                  <HoldToConfirmButton
+                    onConfirm={() => handleDeleteOrder(selectedOrder.orderId)}
+                    holdingLabel="Deleting..."
+                    confirmedLabel="Deleted"
+                    title="Hold to Delete Order"
+                    fillClassName="bg-red-500/25"
                     className="inline-flex items-center gap-1 border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold px-3.5 py-2 rounded"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete Order</span>
-                  </button>
+                    <span>Hold to Delete Order</span>
+                  </HoldToConfirmButton>
                 </div>
               </div>
             </div>

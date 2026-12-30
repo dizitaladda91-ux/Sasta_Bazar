@@ -13,6 +13,8 @@ const FALLBACK_IMAGE = '/hero-collection-1.png';
 
 export default function MegaMenu({
   activeMenu, // 'womens' | 'kids' | 'hijab' | null
+  anchorX = null,
+  direction = 0, // -1 | 0 | 1
   pathname,
   onClose,
   onMouseEnter,
@@ -33,6 +35,23 @@ export default function MegaMenu({
 
   if (!activeMenu) return null;
 
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const maxWidth = isHijab ? 420 : isKids ? 560 : 680;
+  const panelWidth = Math.round(Math.min(viewportWidth * (isHijab || isKids ? 0.92 : 0.94), maxWidth));
+  const idealCenter = anchorX ?? viewportWidth / 2;
+  const panelLeft = Math.round(Math.max(16, Math.min(viewportWidth - panelWidth - 16, idealCenter - panelWidth / 2)));
+  const originX = Math.round(
+    anchorX != null
+      ? Math.max(28, Math.min(panelWidth - 28, anchorX - panelLeft))
+      : panelWidth / 2
+  );
+  const contentSlideClass =
+    direction > 0
+      ? 'animate-mega-slide-right'
+      : direction < 0
+        ? 'animate-mega-slide-left'
+        : '';
+
   let itemCounter = 0;
 
   return (
@@ -44,7 +63,7 @@ export default function MegaMenu({
         className="fixed inset-x-0 bottom-0 top-[76px] sm:top-[84px] z-30 bg-[rgba(0,0,0,0.35)] transition-opacity duration-300"
       />
 
-      {/* Compact Glassmorphic Luxury Mega Menu */}
+      {/* Origin-Aware Glassmorphic Luxury Mega Menu */}
       <div
         id={isKids ? 'kids-collection-menu' : isHijab ? 'womens-hijab-menu' : 'womens-collection-menu'}
         role="region"
@@ -57,13 +76,23 @@ export default function MegaMenu({
         }
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        className={`animate-mega-menu fixed left-1/2 top-[76px] sm:top-[84px] z-40 ${
-          isHijab ? 'w-[min(92vw,420px)]' : isKids ? 'w-[min(92vw,560px)]' : 'w-[min(94vw,680px)]'
-        } max-h-[calc(100vh-100px)] overflow-y-auto rounded-2xl border border-[#B8862B]/30 bg-[rgba(255,252,245,0.95)] p-6 shadow-[0_24px_60px_rgba(48,39,25,0.18)] backdrop-blur-md`}
+        style={{
+          left: `${panelLeft}px`,
+          width: `${panelWidth}px`,
+          transformOrigin: `${originX}px 0px`
+        }}
+        className="animate-mega-origin fixed top-[76px] sm:top-[84px] z-40 max-h-[calc(100vh-100px)] overflow-y-auto rounded-2xl border border-[#B8862B]/30 bg-[rgba(255,252,245,0.95)] p-6 shadow-[0_24px_60px_rgba(48,39,25,0.18)] backdrop-blur-md transition-[left,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
       >
+        {/* Origin anchor indicator aligned to hovered/clicked trigger */}
+        <span
+          aria-hidden="true"
+          style={{ left: `${originX}px` }}
+          className="pointer-events-none absolute top-0 h-[3px] w-10 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-[#B8862B] to-transparent transition-[left] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        />
         <nav
+          key={activeMenu}
           aria-label={isKids ? 'Kids categories' : isHijab ? 'Hijab categories' : "Women's categories"}
-          className={`grid grid-cols-1 ${isHijab ? '' : 'sm:grid-cols-2'} gap-x-6 gap-y-5`}
+          className={`${contentSlideClass} grid grid-cols-1 ${isHijab ? '' : 'sm:grid-cols-2'} gap-x-6 gap-y-5`}
         >
           {groups.map((groupName) => {
             const items = categories.filter((cat) => cat.group === groupName);

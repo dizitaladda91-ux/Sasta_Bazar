@@ -1,26 +1,38 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, ShoppingBag, User } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, Heart, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
 import MobileNav from './MobileNav';
 import SearchModal from './SearchModal';
 import MegaMenu from './MegaMenu';
 
+const MENU_ORDER = ['womens', 'kids', 'hijab'];
+
 export default function Header() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [activeMegaMenu, setActiveMegaMenu] = useState(null); // 'womens' | 'kids' | null
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [activeMegaMenu, setActiveMegaMenu] = useState(null); // 'womens' | 'kids' | 'hijab' | null
+  const [menuDirection, setMenuDirection] = useState(0); // -1 | 0 | 1
+  const [menuAnchorX, setMenuAnchorX] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const collectionMenuRef = useRef(null);
+  const menuTriggerRefs = useRef({});
   const accountMenuRef = useRef(null);
+  const searchBoxRef = useRef(null);
+  const searchInputRef = useRef(null);
   const closeTimerRef = useRef(null);
   const { totalCount, openCart } = useCart();
   const { wishlistCount, openWishlist } = useWishlist();
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const cancelCloseTimer = () => {
     if (closeTimerRef.current) {
@@ -29,15 +41,43 @@ export default function Header() {
     }
   };
 
+  const measureTriggerCenter = (menuName) => {
+    const triggerEl = menuTriggerRefs.current[menuName];
+    if (!triggerEl) return null;
+    const rect = triggerEl.getBoundingClientRect();
+    return rect.left + rect.width / 2;
+  };
+
   const openMenu = (menuName) => {
     cancelCloseTimer();
-    setActiveMegaMenu(menuName);
+    const center = measureTriggerCenter(menuName);
+    if (center !== null) setMenuAnchorX(center);
+    setActiveMegaMenu((prev) => {
+      if (!prev) {
+        setMenuDirection(0);
+      } else if (prev !== menuName) {
+        const prevIdx = MENU_ORDER.indexOf(prev);
+        const nextIdx = MENU_ORDER.indexOf(menuName);
+        setMenuDirection(nextIdx > prevIdx ? 1 : -1);
+      }
+      return menuName;
+    });
+  };
+
+  const toggleMenu = (menuName) => {
+    if (activeMegaMenu === menuName) {
+      setActiveMegaMenu(null);
+      setMenuDirection(0);
+    } else {
+      openMenu(menuName);
+    }
   };
 
   const scheduleCloseMenu = () => {
     cancelCloseTimer();
     closeTimerRef.current = window.setTimeout(() => {
       setActiveMegaMenu(null);
+      setMenuDirection(0);
     }, 180);
   };
 
@@ -53,9 +93,43 @@ export default function Header() {
   useEffect(() => {
     setIsMobileNavOpen(false);
     setIsSearchOpen(false);
+    setIsSearchExpanded(false);
     setActiveMegaMenu(null);
     setIsAccountMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isSearchExpanded) return undefined;
+    const focusTimer = window.setTimeout(() => searchInputRef.current?.focus(), 80);
+    const handleOutside = (event) => {
+      if (!searchBoxRef.current?.contains(event.target)) {
+        setIsSearchExpanded(false);
+      }
+    };
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') setIsSearchExpanded(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [isSearchExpanded]);
+
+  useEffect(() => {
+    if (!isSearchExpanded || !searchQuery.trim()) {
+      setSearchResults([]);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      api.getProducts({ search: searchQuery.trim(), limit: 5 })
+        .then(setSearchResults)
+        .catch(() => setSearchResults([]));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [isSearchExpanded, searchQuery]);
 
   useEffect(() => {
     if (!isAccountMenuOpen) return undefined;
@@ -70,15 +144,21 @@ export default function Header() {
 
   useEffect(() => {
     if (!activeMegaMenu) return undefined;
+    const syncAnchor = () => {
+      const center = measureTriggerCenter(activeMegaMenu);
+      if (center !== null) setMenuAnchorX(center);
+    };
     const closeOnOutsideClick = (event) => {
       if (!collectionMenuRef.current?.contains(event.target)) setActiveMegaMenu(null);
     };
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') setActiveMegaMenu(null);
     };
+    window.addEventListener('resize', syncAnchor);
     document.addEventListener('pointerdown', closeOnOutsideClick);
     document.addEventListener('keydown', closeOnEscape);
     return () => {
+      window.removeEventListener('resize', syncAnchor);
       document.removeEventListener('pointerdown', closeOnOutsideClick);
       document.removeEventListener('keydown', closeOnEscape);
     };
@@ -125,11 +205,12 @@ export default function Header() {
                 onMouseLeave={scheduleCloseMenu}
               >
                 <button
+                  ref={(el) => { menuTriggerRefs.current.womens = el; }}
                   type="button"
                   aria-expanded={activeMegaMenu === 'womens'}
                   aria-controls="womens-collection-menu"
                   aria-haspopup="true"
-                  onClick={() => setActiveMegaMenu((curr) => (curr === 'womens' ? null : 'womens'))}
+                  onClick={() => toggleMenu('womens')}
                   className={`flex items-center gap-1.5 whitespace-nowrap py-3 text-xs font-semibold tracking-wide transition-colors hover:text-[#B8862B] ${
                     activeMegaMenu === 'womens' || (location.pathname.startsWith('/collection') && !location.pathname.includes('kids')) || location.pathname === '/shop'
                       ? 'text-[#B8862B]'
@@ -146,11 +227,12 @@ export default function Header() {
                 onMouseLeave={scheduleCloseMenu}
               >
                 <button
+                  ref={(el) => { menuTriggerRefs.current.kids = el; }}
                   type="button"
                   aria-expanded={activeMegaMenu === 'kids'}
                   aria-controls="kids-collection-menu"
                   aria-haspopup="true"
-                  onClick={() => setActiveMegaMenu((curr) => (curr === 'kids' ? null : 'kids'))}
+                  onClick={() => toggleMenu('kids')}
                   className={`flex items-center gap-1.5 whitespace-nowrap py-3 text-xs font-semibold tracking-wide transition-colors hover:text-[#B8862B] ${
                     activeMegaMenu === 'kids' || location.pathname.includes('kids-collection')
                       ? 'text-[#B8862B]'
@@ -167,11 +249,12 @@ export default function Header() {
                 onMouseLeave={scheduleCloseMenu}
               >
                 <button
+                  ref={(el) => { menuTriggerRefs.current.hijab = el; }}
                   type="button"
                   aria-expanded={activeMegaMenu === 'hijab'}
                   aria-controls="womens-hijab-menu"
                   aria-haspopup="true"
-                  onClick={() => setActiveMegaMenu((curr) => (curr === 'hijab' ? null : 'hijab'))}
+                  onClick={() => toggleMenu('hijab')}
                   className={`flex items-center gap-1.5 whitespace-nowrap py-3 text-xs font-semibold tracking-wide transition-colors hover:text-[#B8862B] ${
                     activeMegaMenu === 'hijab' || location.pathname.startsWith('/womens-hijab')
                       ? 'text-[#B8862B]'
@@ -219,14 +302,104 @@ export default function Header() {
           </nav>
 
           <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1 lg:min-w-[140px]">
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen(true)}
-              className="hidden rounded-full p-2 text-sasta-heading transition-colors hover:bg-black/5 lg:inline-flex"
-              aria-label="Search products"
-            >
-              <Search className="h-[18px] w-[18px]" />
-            </button>
+            {/* Expandable Inline Search Bar (Desktop) + Mobile Trigger */}
+            <div ref={searchBoxRef} className="relative flex items-center">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = searchQuery.trim();
+                  if (!trimmed) return;
+                  setIsSearchExpanded(false);
+                  navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                }}
+                className={`hidden lg:flex items-center overflow-hidden rounded-full border transition-all duration-300 ease-out ${
+                  isSearchExpanded
+                    ? 'w-60 xl:w-72 border-sasta-gold bg-white px-3 py-1 shadow-sm'
+                    : 'w-9 border-transparent bg-transparent'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsSearchExpanded((prev) => !prev)}
+                  className="shrink-0 rounded-full p-1.5 text-sasta-heading transition-colors hover:bg-black/5"
+                  aria-label="Search products"
+                  aria-expanded={isSearchExpanded}
+                >
+                  <Search className="h-[18px] w-[18px]" />
+                </button>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search suits, lehengas, hijabs..."
+                  tabIndex={isSearchExpanded ? 0 : -1}
+                  className={`bg-transparent text-xs font-medium text-sasta-heading placeholder:text-sasta-muted focus:outline-none transition-all duration-300 ${
+                    isSearchExpanded ? 'ml-1.5 w-full opacity-100' : 'w-0 opacity-0 pointer-events-none'
+                  }`}
+                />
+                {isSearchExpanded && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (searchQuery) setSearchQuery('');
+                      else setIsSearchExpanded(false);
+                    }}
+                    className="ml-1 shrink-0 rounded-full p-1 text-sasta-muted hover:text-sasta-heading"
+                    aria-label="Clear or close search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </form>
+
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(true)}
+                className="inline-flex rounded-full p-2 text-sasta-heading transition-colors hover:bg-black/5 lg:hidden"
+                aria-label="Search products"
+              >
+                <Search className="h-[18px] w-[18px]" />
+              </button>
+
+              {isSearchExpanded && searchQuery.trim() && (
+                <div className="hidden lg:block absolute right-0 top-full mt-2 w-80 origin-top-right animate-origin-pop rounded-xl border border-sasta-border bg-white shadow-2xl z-50 overflow-hidden">
+                  {searchResults.length > 0 ? (
+                    <div className="divide-y divide-sasta-border/50">
+                      {searchResults.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={`/product/${item.handle}`}
+                          onClick={() => setIsSearchExpanded(false)}
+                          className="flex items-center gap-3 p-2.5 hover:bg-sasta-yellow-cream/60 transition-colors"
+                        >
+                          <img
+                            src={item.primaryImage || item.images?.[0] || '/product-placeholder.svg'}
+                            alt={item.title}
+                            className="h-12 w-9 shrink-0 rounded object-cover bg-neutral-100"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-sasta-heading">{item.title}</p>
+                            <p className="text-[11px] font-bold text-sasta-navy">£{Number(item.price || 0).toFixed(2)}</p>
+                          </div>
+                        </Link>
+                      ))}
+                      <Link
+                        to={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
+                        onClick={() => setIsSearchExpanded(false)}
+                        className="block bg-sasta-yellow-cream/50 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-sasta-navy hover:bg-sasta-gold/30"
+                      >
+                        View all results for &ldquo;{searchQuery.trim()}&rdquo;
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="p-4 text-center text-xs text-sasta-muted">
+                      No matching products found.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             <button
               type="button"
               onClick={openWishlist}
@@ -253,7 +426,7 @@ export default function Header() {
                 {isAccountMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-sasta-border bg-white p-1.5 shadow-xl z-50"
+                    className="absolute right-0 top-full mt-2 w-56 origin-top-right animate-origin-pop rounded-xl border border-sasta-border bg-white p-1.5 shadow-xl z-50"
                   >
                     <div className="px-3 py-2 border-b border-sasta-border/70">
                       <p className="text-xs font-bold text-sasta-heading truncate">{user.name}</p>
@@ -316,8 +489,13 @@ export default function Header() {
         </div>
         <MegaMenu
           activeMenu={activeMegaMenu}
+          anchorX={menuAnchorX}
+          direction={menuDirection}
           pathname={location.pathname}
-          onClose={() => setActiveMegaMenu(null)}
+          onClose={() => {
+            setActiveMegaMenu(null);
+            setMenuDirection(0);
+          }}
           onMouseEnter={() => { if (activeMegaMenu) openMenu(activeMegaMenu); }}
           onMouseLeave={scheduleCloseMenu}
         />

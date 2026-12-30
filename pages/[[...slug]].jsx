@@ -2,10 +2,11 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { safeJsonLdStringify } from '../lib/blog-seo.js';
 import { cacheAside } from '../server/services/redisCache.js';
+import { StorefrontShellSkeleton } from '../src/components/common/LoadingStates';
 
 const Storefront = dynamic(() => import('../src/App.jsx'), {
   ssr: false,
-  loading: () => <div className="min-h-screen grid place-items-center text-sm text-sasta-muted">Loading Sasta Bazaar…</div>
+  loading: () => <StorefrontShellSkeleton />
 });
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sasta-bazar-xi.vercel.app').replace(/\/+$/, '');

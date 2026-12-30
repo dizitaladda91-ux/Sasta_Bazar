@@ -58,7 +58,13 @@ async function prepareProductImage(file) {
 }
 
 export default function AdminDashboardPage() {
-  const { user, initializing } = useAuth();
+  const { user, initializing, login, verifyEmailOtp, verify2fa } = useAuth();
+  const [adminLoginForm, setAdminLoginForm] = useState({ email: '', password: '' });
+  const [adminLoginError, setAdminLoginError] = useState('');
+  const [adminLoginSubmitting, setAdminLoginSubmitting] = useState(false);
+  const [adminEmailOtpChallenge, setAdminEmailOtpChallenge] = useState('');
+  const [adminTwoFaChallenge, setAdminTwoFaChallenge] = useState('');
+  const [adminOtpCode, setAdminOtpCode] = useState('');
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'products' | 'inquiries' | 'subscribers'
   const [stats, setStats] = useState({
     totalProducts: 0,
@@ -544,12 +550,133 @@ export default function AdminDashboardPage() {
     return <div className="min-h-screen flex items-center justify-center text-sm text-sasta-muted">Checking administrator access...</div>;
   }
 
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAdminLoginError('');
+    setAdminLoginSubmitting(true);
+    try {
+      let res;
+      if (adminTwoFaChallenge) {
+        res = await verify2fa(adminTwoFaChallenge, adminOtpCode.trim());
+      } else if (adminEmailOtpChallenge) {
+        res = await verifyEmailOtp(adminEmailOtpChallenge, adminOtpCode.trim());
+      } else {
+        res = await login(adminLoginForm.email.trim(), adminLoginForm.password);
+      }
+
+      if (res?.requiresEmailOtp && res.challengeId) {
+        setAdminEmailOtpChallenge(res.challengeId);
+        setAdminOtpCode('');
+        return;
+      }
+      if (res?.requires2fa && res.challengeToken) {
+        setAdminTwoFaChallenge(res.challengeToken);
+        setAdminEmailOtpChallenge('');
+        setAdminOtpCode('');
+        return;
+      }
+      if (!res?.success) {
+        setAdminLoginError(res?.message || 'Invalid admin email or password.');
+        return;
+      }
+      if (res.user?.role !== 'admin') {
+        setAdminLoginError('This account does not have administrator access.');
+        return;
+      }
+      setAccessDenied(false);
+      setAdminEmailOtpChallenge('');
+      setAdminTwoFaChallenge('');
+      setAdminOtpCode('');
+    } finally {
+      setAdminLoginSubmitting(false);
+    }
+  };
+
   if (accessDenied || user?.role !== 'admin') {
+    const needsCode = Boolean(adminTwoFaChallenge || adminEmailOtpChallenge);
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="font-serif text-2xl font-bold text-sasta-heading">Access denied / please sign in</h1>
-        <p className="text-sm text-sasta-body">An administrator account is required to view this dashboard.</p>
-        <Link to="/login" className="bg-sasta-gold px-5 py-3 rounded font-bold text-sm">Sign in</Link>
+      <div className="min-h-screen grid place-items-center bg-sasta-yellow-cream/60 px-4">
+        <form onSubmit={handleAdminLogin} className="w-full max-w-md rounded-2xl border border-sasta-border bg-white p-7 shadow-card space-y-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sasta-gold-dark">Sasta Bazaar Store</p>
+            <h1 className="mt-1 font-serif text-2xl font-bold text-sasta-navy">Admin Portal Sign In</h1>
+            <p className="mt-1 text-xs text-sasta-body">
+              {user && user.role !== 'admin'
+                ? `Signed in as ${user.email} (customer). Please sign in with an administrator account.`
+                : 'Sign in with your administrator email and password.'}
+            </p>
+          </div>
+
+          {adminLoginError && (
+            <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+              {adminLoginError}
+            </div>
+          )}
+
+          {needsCode ? (
+            <div>
+              <label className="block text-xs font-semibold text-sasta-heading mb-1">
+                {adminTwoFaChallenge ? '2FA Authenticator / Backup Code' : 'Email Verification Code'}
+              </label>
+              <input
+                type="text"
+                required
+                value={adminOtpCode}
+                onChange={(e) => setAdminOtpCode(e.target.value)}
+                placeholder="123456"
+                className="w-full rounded-lg border border-sasta-border px-3 py-2 text-sm tracking-widest focus:border-sasta-gold focus:outline-none"
+              />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-sasta-heading mb-1">Admin Email</label>
+                <input
+                  type="email"
+                  required
+                  value={adminLoginForm.email}
+                  onChange={(e) => setAdminLoginForm((prev) => ({ ...prev, email: e.target.value }))}
+                  placeholder="admin@sastabazaarclothing.com"
+                  className="w-full rounded-lg border border-sasta-border px-3 py-2 text-sm focus:border-sasta-gold focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-sasta-heading mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  value={adminLoginForm.password}
+                  onChange={(e) => setAdminLoginForm((prev) => ({ ...prev, password: e.target.value }))}
+                  placeholder="••••••••"
+                  className="w-full rounded-lg border border-sasta-border px-3 py-2 text-sm focus:border-sasta-gold focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={adminLoginSubmitting}
+            className="w-full rounded-full bg-sasta-gold py-2.5 text-xs font-bold uppercase tracking-wider text-sasta-heading hover:bg-sasta-gold-hover disabled:opacity-60"
+          >
+            {adminLoginSubmitting ? 'Signing in...' : needsCode ? 'Verify Code' : 'Sign In to Admin Portal'}
+          </button>
+
+          {needsCode && (
+            <button
+              type="button"
+              onClick={() => {
+                setAdminTwoFaChallenge('');
+                setAdminEmailOtpChallenge('');
+                setAdminOtpCode('');
+                setAdminLoginError('');
+              }}
+              className="w-full text-xs text-sasta-muted hover:text-sasta-heading"
+            >
+              &larr; Back to Email &amp; Password
+            </button>
+          )}
+        </form>
       </div>
     );
   }

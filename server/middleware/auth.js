@@ -232,3 +232,45 @@ export function requireAdmin(req, res, next) {
     }
   });
 }
+
+export function setSeoCookie(res, email) {
+  const jti = crypto.randomUUID();
+  const token = jwt.sign(
+    { sub: 'seo-portal', role: 'seo', email, jti },
+    JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+  );
+  res.cookie('sb_seo_token', token, { ...tokenOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+}
+
+export function clearSeoCookie(res) {
+  res.clearCookie('sb_seo_token', tokenOptions);
+}
+
+export function verifySeoFromToken(token, secret = JWT_SECRET) {
+  if (!token || !secret) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  let payload;
+  try {
+    payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+  } catch {
+    throw Object.assign(new Error('Unauthorized'), { status: 401 });
+  }
+  if (!payload || typeof payload !== 'object' || payload.sub !== 'seo-portal' || payload.role !== 'seo') {
+    throw Object.assign(new Error('Forbidden'), { status: 403 });
+  }
+  return payload;
+}
+
+export function requireSeoAccess(req, res, next) {
+  const token = req.cookies?.sb_seo_token;
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'SEO Portal authentication is required.' });
+  }
+  try {
+    const payload = verifySeoFromToken(token);
+    req.seoUser = { email: payload.email, role: 'seo' };
+    return next();
+  } catch (error) {
+    return res.status(error.status || 401).json({ success: false, message: error.message || 'Unauthorized' });
+  }
+}

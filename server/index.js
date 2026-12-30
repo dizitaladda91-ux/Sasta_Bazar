@@ -9,9 +9,9 @@ import cookieParser from 'cookie-parser';
 import bcrypt from 'bcryptjs';
 import { inTransaction, pool, query } from './db.js';
 import {
-  clearAuthCookie, optionalAuth, requireAdmin, requireAuth, revokeAllUserTokensInDb, setAuthCookie,
-  signEmailVerifyToken, signPasswordResetToken, signTwoFactorChallenge,
-  verifyEmailVerifyToken, verifyPasswordResetToken, verifyTwoFactorChallenge
+  clearAuthCookie, clearSeoCookie, optionalAuth, requireAdmin, requireAuth, requireSeoAccess,
+  revokeAllUserTokensInDb, setAuthCookie, setSeoCookie, signEmailVerifyToken, signPasswordResetToken,
+  signTwoFactorChallenge, verifyEmailVerifyToken, verifyPasswordResetToken, verifyTwoFactorChallenge
 } from './middleware/auth.js';
 import {
   buildOtpAuthUri, consumeBackupCode, decryptTotpSecret, encryptTotpSecret,
@@ -110,7 +110,7 @@ app.post(['/api/webhooks/stripe', '/webhook/stripe'], express.raw({ type: 'appli
   return res.json({ received: true, duplicate: !processed });
 }));
 
-app.use('/api/admin/blog', express.json({ limit: '6mb' }), blogAdminRouter);
+app.use(['/api/seo/blog', '/api/admin/blog'], cookieParser(), express.json({ limit: '6mb' }), blogAdminRouter);
 app.get('/api/uploads/db/:id', route(async (req, res) => {
   const result = await query('SELECT mime_type, data FROM uploaded_images WHERE id=$1 LIMIT 1', [String(req.params.id || '')]);
   const row = result.rows[0];
@@ -123,9 +123,67 @@ app.use('/api/uploads', express.static(path.join(process.cwd(), 'public', 'uploa
 
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+
+let analyticsSchemaReady = false;
+async function ensureAnalyticsSchema() {
+  if (analyticsSchemaReady) return;
+  await query(`
+    ALTER TABLE analytics_events
+      ADD COLUMN IF NOT EXISTS session_id TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS referrer TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS utm_source TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS utm_medium TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS utm_campaign TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS device_type TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS browser TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS search_query TEXT NOT NULL DEFAULT ''
+  `);
+  await query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'analytics_events_event_type_check'
+      ) THEN
+        ALTER TABLE analytics_events DROP CONSTRAINT analytics_events_event_type_check;
+      END IF;
+      ALTER TABLE analytics_events
+        ADD CONSTRAINT analytics_events_event_type_check
+        CHECK (event_type IN ('page_view', 'product_view', 'add_to_cart', 'begin_checkout', 'purchase', 'search', 'lead', 'account_created'));
+    END $$;
+  `);
+  await query('CREATE INDEX IF NOT EXISTS analytics_events_created_idx ON analytics_events(created_at DESC)');
+  analyticsSchemaReady = true;
+}
+
+const ALLOWED_ANALYTICS_EVENTS = new Set([
+  'page_view',
+  'product_view',
+  'add_to_cart',
+  'begin_checkout',
+  'purchase',
+  'search',
+  'lead',
+  'account_created'
+]);
+
 app.post('/api/analytics/events', trackLimiter, route(async (req, res) => {
-  const { eventType, visitorId, pagePath = '', productHandle = '' } = req.body || {};
-  if (!['page_view', 'product_view', 'add_to_cart', 'account_created'].includes(eventType) ||
+  await ensureAnalyticsSchema();
+  const {
+    eventType,
+    visitorId,
+    sessionId = '',
+    pagePath = '',
+    productHandle = '',
+    referrer = '',
+    utmSource = '',
+    utmMedium = '',
+    utmCampaign = '',
+    deviceType = '',
+    browser = '',
+    searchQuery = ''
+  } = req.body || {};
+  if (!ALLOWED_ANALYTICS_EVENTS.has(eventType) ||
       typeof visitorId !== 'string' || !/^[a-f0-9-]{36}$/i.test(visitorId) ||
       typeof pagePath !== 'string' || pagePath.length > 300 ||
       typeof productHandle !== 'string' || productHandle.length > 200) {
@@ -140,8 +198,23 @@ app.post('/api/analytics/events', trackLimiter, route(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Product was not found.' });
   }
   await query(
-    'INSERT INTO analytics_events (event_type, visitor_id, product_id, page_path) VALUES ($1, $2, $3, $4)',
-    [eventType, visitorId, productId, pagePath.slice(0, 300)]
+    `INSERT INTO analytics_events
+      (event_type, visitor_id, session_id, product_id, page_path, referrer, utm_source, utm_medium, utm_campaign, device_type, browser, search_query)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [
+      eventType,
+      visitorId,
+      String(sessionId || '').slice(0, 80),
+      productId,
+      pagePath.slice(0, 300),
+      String(referrer || '').slice(0, 300),
+      String(utmSource || '').slice(0, 100),
+      String(utmMedium || '').slice(0, 100),
+      String(utmCampaign || '').slice(0, 150),
+      String(deviceType || '').slice(0, 40),
+      String(browser || '').slice(0, 40),
+      String(searchQuery || '').slice(0, 150)
+    ]
   );
   return res.status(202).json({ success: true });
 }));
@@ -161,7 +234,7 @@ app.use('/api', (req, res, next) => {
   }
   return res.status(403).json({ success: false, message: 'Cross-site request blocked by CSRF origin check.' });
 });
-app.use(['/api/auth', '/api/cart', '/api/admin'], (_req, res, next) => {
+app.use(['/api/auth', '/api/cart', '/api/admin', '/api/seo'], (_req, res, next) => {
   res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
   res.setHeader('Vary', 'Cookie');
   next();
@@ -1893,6 +1966,39 @@ app.get('/api/cron/release-stale-orders', requireCronSecret, route(async (_req, 
   return res.json({ success: true, ...summary, revokedTokensRemoved: cleanup.rowCount });
 }));
 
+function timingSafeTextEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+app.get('/api/seo/me', requireSeoAccess, route(async (req, res) => {
+  return res.json({ success: true, user: req.seoUser });
+}));
+
+app.post('/api/seo/login', loginPerIpLimiter, route(async (req, res) => {
+  const configuredEmail = String(process.env.SEO_PORTAL_EMAIL || '').trim();
+  const configuredPassword = String(process.env.SEO_PORTAL_PASSWORD || '');
+  if (!configuredEmail || !configuredPassword) {
+    return res.status(503).json({ success: false, message: 'SEO Portal credentials are not configured on the server.' });
+  }
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const emailOk = timingSafeTextEqual(email, configuredEmail.toLowerCase());
+  const passOk = timingSafeTextEqual(password, configuredPassword);
+  if (!emailOk || !passOk) {
+    return res.status(401).json({ success: false, message: 'Invalid SEO Portal ID or password.' });
+  }
+  setSeoCookie(res, configuredEmail);
+  return res.json({ success: true, user: { email: configuredEmail, role: 'seo' } });
+}));
+
+app.post('/api/seo/logout', (_req, res) => {
+  clearSeoCookie(res);
+  return res.json({ success: true });
+});
+
 app.use('/api/admin', requireAdmin);
 
 app.get('/api/admin/products', route(async (_req, res) => {
@@ -1919,22 +2025,335 @@ app.get('/api/admin/stats', route(async (_req, res) => {
   } });
 }));
 
-app.get('/api/admin/analytics', route(async (_req, res) => {
-  const { rows } = await query(`
-    SELECT
-      COUNT(DISTINCT visitor_id) FILTER (WHERE event_type = 'page_view')::int AS visitors,
-      COUNT(*) FILTER (WHERE event_type = 'product_view')::int AS product_views,
-      COUNT(*) FILTER (WHERE event_type = 'add_to_cart')::int AS cart_adds,
-      COUNT(*) FILTER (WHERE event_type = 'account_created')::int AS account_creations
-    FROM analytics_events
-    WHERE created_at >= NOW() - INTERVAL '30 days'
-  `);
-  res.json({ success: true, periodDays: 30, analytics: {
-    visitors: rows[0].visitors,
-    productViews: rows[0].product_views,
-    cartAdds: rows[0].cart_adds,
-    accountCreations: rows[0].account_creations
-  } });
+app.get('/api/admin/analytics', route(async (req, res) => {
+  await ensureAnalyticsSchema();
+  const rawDays = Number(req.query.days || 30);
+  const periodDays = [1, 7, 30, 90].includes(rawDays) ? rawDays : 30;
+  const intervalStr = `${periodDays} days`;
+  const doubleIntervalStr = `${periodDays * 2} days`;
+
+  const [
+    summaryRes,
+    prevSummaryRes,
+    bounceRes,
+    ordersRes,
+    prevOrdersRes,
+    realtimeRes,
+    realtimePagesRes,
+    recentEventsRes,
+    dailyEventsRes,
+    dailyOrdersRes,
+    sourcesRes,
+    campaignsRes,
+    devicesRes,
+    browsersRes,
+    topPagesRes,
+    topProductsRes,
+    topSearchesRes
+  ] = await Promise.all([
+    query(`
+      SELECT
+        COUNT(DISTINCT visitor_id) FILTER (WHERE event_type = 'page_view')::int AS visitors,
+        COUNT(DISTINCT NULLIF(session_id, '')) FILTER (WHERE event_type = 'page_view')::int AS sessions,
+        COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS page_views,
+        COUNT(*) FILTER (WHERE event_type = 'product_view')::int AS product_views,
+        COUNT(*) FILTER (WHERE event_type = 'add_to_cart')::int AS cart_adds,
+        COUNT(*) FILTER (WHERE event_type = 'begin_checkout')::int AS checkouts_started,
+        COUNT(*) FILTER (WHERE event_type = 'purchase')::int AS tracked_purchases,
+        COUNT(*) FILTER (WHERE event_type = 'account_created')::int AS account_creations,
+        COUNT(*) FILTER (WHERE event_type = 'search')::int AS searches,
+        COUNT(*) FILTER (WHERE event_type = 'lead')::int AS leads
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval
+    `, [intervalStr]),
+    query(`
+      SELECT
+        COUNT(DISTINCT visitor_id) FILTER (WHERE event_type = 'page_view')::int AS visitors,
+        COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS page_views,
+        COUNT(*) FILTER (WHERE event_type = 'product_view')::int AS product_views,
+        COUNT(*) FILTER (WHERE event_type = 'add_to_cart')::int AS cart_adds
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval AND created_at < NOW() - $2::interval
+    `, [doubleIntervalStr, intervalStr]),
+    query(`
+      WITH sess AS (
+        SELECT
+          COALESCE(NULLIF(session_id, ''), visitor_id) AS sid,
+          COUNT(*) FILTER (WHERE event_type = 'page_view') AS pv
+        FROM analytics_events
+        WHERE created_at >= NOW() - $1::interval AND event_type = 'page_view'
+        GROUP BY 1
+      )
+      SELECT
+        COUNT(*)::int AS total_sessions,
+        COUNT(*) FILTER (WHERE pv <= 1)::int AS bounced_sessions
+      FROM sess
+    `, [intervalStr]),
+    query(`
+      SELECT
+        COUNT(*)::int AS orders_count,
+        COALESCE(SUM(total - refunded_amount), 0)::numeric AS revenue
+      FROM orders
+      WHERE payment_status = 'Paid' AND created_at >= NOW() - $1::interval
+    `, [intervalStr]),
+    query(`
+      SELECT
+        COUNT(*)::int AS orders_count,
+        COALESCE(SUM(total - refunded_amount), 0)::numeric AS revenue
+      FROM orders
+      WHERE payment_status = 'Paid' AND created_at >= NOW() - $1::interval AND created_at < NOW() - $2::interval
+    `, [doubleIntervalStr, intervalStr]),
+    query(`
+      SELECT
+        COUNT(DISTINCT visitor_id) FILTER (WHERE created_at >= NOW() - INTERVAL '5 minutes')::int AS active_5m,
+        COUNT(DISTINCT visitor_id) FILTER (WHERE created_at >= NOW() - INTERVAL '30 minutes')::int AS active_30m
+      FROM analytics_events
+      WHERE created_at >= NOW() - INTERVAL '30 minutes'
+    `),
+    query(`
+      SELECT page_path, COUNT(*)::int AS views, COUNT(DISTINCT visitor_id)::int AS visitors
+      FROM analytics_events
+      WHERE created_at >= NOW() - INTERVAL '30 minutes' AND event_type = 'page_view' AND page_path <> ''
+      GROUP BY page_path
+      ORDER BY views DESC
+      LIMIT 6
+    `),
+    query(`
+      SELECT ae.event_type, ae.page_path, ae.device_type, ae.utm_source, ae.search_query, ae.created_at, p.title AS product_title
+      FROM analytics_events ae
+      LEFT JOIN products p ON p.id = ae.product_id
+      ORDER BY ae.created_at DESC
+      LIMIT 15
+    `),
+    query(`
+      SELECT
+        TO_CHAR(DATE_TRUNC('day', created_at), 'YYYY-MM-DD') AS day,
+        COUNT(DISTINCT visitor_id) FILTER (WHERE event_type = 'page_view')::int AS visitors,
+        COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS page_views,
+        COUNT(*) FILTER (WHERE event_type = 'product_view')::int AS product_views,
+        COUNT(*) FILTER (WHERE event_type = 'add_to_cart')::int AS cart_adds
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval
+      GROUP BY 1
+      ORDER BY 1 ASC
+    `, [intervalStr]),
+    query(`
+      SELECT
+        TO_CHAR(DATE_TRUNC('day', created_at), 'YYYY-MM-DD') AS day,
+        COUNT(*)::int AS orders,
+        COALESCE(SUM(total - refunded_amount), 0)::numeric AS revenue
+      FROM orders
+      WHERE payment_status = 'Paid' AND created_at >= NOW() - $1::interval
+      GROUP BY 1
+      ORDER BY 1 ASC
+    `, [intervalStr]),
+    query(`
+      SELECT
+        CASE
+          WHEN utm_source <> '' THEN LOWER(utm_source)
+          WHEN referrer ILIKE '%instagram%' THEN 'instagram'
+          WHEN referrer ILIKE '%facebook%' OR referrer ILIKE '%fb.com%' THEN 'facebook'
+          WHEN referrer ILIKE '%google%' THEN 'google'
+          WHEN referrer ILIKE '%tiktok%' THEN 'tiktok'
+          WHEN referrer <> '' THEN regexp_replace(LOWER(referrer), '^https?://(www\\.)?([^/]+).*$', '\\2')
+          ELSE 'direct'
+        END AS source,
+        COALESCE(NULLIF(LOWER(utm_medium), ''), CASE WHEN referrer <> '' THEN 'referral' ELSE 'none' END) AS medium,
+        COUNT(DISTINCT visitor_id)::int AS visitors,
+        COUNT(*) FILTER (WHERE event_type = 'page_view')::int AS page_views
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval
+      GROUP BY 1, 2
+      ORDER BY visitors DESC, page_views DESC
+      LIMIT 10
+    `, [intervalStr]),
+    query(`
+      SELECT utm_campaign AS campaign, COALESCE(NULLIF(utm_source, ''), 'unknown') AS source,
+             COUNT(DISTINCT visitor_id)::int AS visitors, COUNT(*)::int AS events
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval AND utm_campaign <> ''
+      GROUP BY 1, 2
+      ORDER BY visitors DESC
+      LIMIT 10
+    `, [intervalStr]),
+    query(`
+      SELECT COALESCE(NULLIF(device_type, ''), 'Unknown') AS device, COUNT(DISTINCT visitor_id)::int AS visitors
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval
+      GROUP BY 1
+      ORDER BY visitors DESC
+    `, [intervalStr]),
+    query(`
+      SELECT COALESCE(NULLIF(browser, ''), 'Unknown') AS browser, COUNT(DISTINCT visitor_id)::int AS visitors
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval
+      GROUP BY 1
+      ORDER BY visitors DESC
+      LIMIT 6
+    `, [intervalStr]),
+    query(`
+      SELECT page_path, COUNT(*)::int AS views, COUNT(DISTINCT visitor_id)::int AS visitors
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval AND event_type = 'page_view' AND page_path <> ''
+      GROUP BY page_path
+      ORDER BY views DESC
+      LIMIT 10
+    `, [intervalStr]),
+    query(`
+      SELECT p.id, p.handle, p.title, p.primary_image,
+             COUNT(*) FILTER (WHERE ae.event_type = 'product_view')::int AS views,
+             COUNT(*) FILTER (WHERE ae.event_type = 'add_to_cart')::int AS cart_adds
+      FROM analytics_events ae
+      JOIN products p ON p.id = ae.product_id
+      WHERE ae.created_at >= NOW() - $1::interval AND ae.event_type IN ('product_view', 'add_to_cart')
+      GROUP BY p.id, p.handle, p.title, p.primary_image
+      ORDER BY views DESC, cart_adds DESC
+      LIMIT 10
+    `, [intervalStr]),
+    query(`
+      SELECT LOWER(TRIM(search_query)) AS query, COUNT(*)::int AS count
+      FROM analytics_events
+      WHERE created_at >= NOW() - $1::interval AND event_type = 'search' AND TRIM(search_query) <> ''
+      GROUP BY 1
+      ORDER BY count DESC
+      LIMIT 10
+    `, [intervalStr])
+  ]);
+
+  const cur = summaryRes.rows[0] || {};
+  const prev = prevSummaryRes.rows[0] || {};
+  const bounce = bounceRes.rows[0] || {};
+  const ord = ordersRes.rows[0] || {};
+  const prevOrd = prevOrdersRes.rows[0] || {};
+  const rt = realtimeRes.rows[0] || {};
+
+  const visitors = Number(cur.visitors || 0);
+  const pageViews = Number(cur.page_views || 0);
+  const totalSessions = Math.max(Number(bounce.total_sessions || 0), Number(cur.sessions || 0), visitors);
+  const bouncedSessions = Number(bounce.bounced_sessions || 0);
+  const ordersCount = Number(ord.orders_count || 0);
+  const revenue = Number(ord.revenue || 0);
+  const prevRevenue = Number(prevOrd.revenue || 0);
+
+  // Fill every calendar day in the selected period so trend charts are continuous
+  const eventsByDay = new Map(dailyEventsRes.rows.map((r) => [r.day, r]));
+  const ordersByDay = new Map(dailyOrdersRes.rows.map((r) => [r.day, r]));
+  const dailyTrend = [];
+  const today = new Date();
+  for (let offset = periodDays - 1; offset >= 0; offset -= 1) {
+    const d = new Date(today);
+    d.setUTCHours(0, 0, 0, 0);
+    d.setUTCDate(d.getUTCDate() - offset);
+    const key = d.toISOString().slice(0, 10);
+    const ev = eventsByDay.get(key) || {};
+    const od = ordersByDay.get(key) || {};
+    dailyTrend.push({
+      date: key,
+      label: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+      visitors: Number(ev.visitors || 0),
+      pageViews: Number(ev.page_views || 0),
+      productViews: Number(ev.product_views || 0),
+      cartAdds: Number(ev.cart_adds || 0),
+      orders: Number(od.orders || 0),
+      revenue: Number(od.revenue || 0)
+    });
+  }
+
+  const totalDeviceVisitors = devicesRes.rows.reduce((s, r) => s + Number(r.visitors || 0), 0) || 1;
+  const totalBrowserVisitors = browsersRes.rows.reduce((s, r) => s + Number(r.visitors || 0), 0) || 1;
+
+  res.json({
+    success: true,
+    periodDays,
+    analytics: {
+      visitors,
+      prevVisitors: Number(prev.visitors || 0),
+      sessions: totalSessions,
+      pageViews,
+      prevPageViews: Number(prev.page_views || 0),
+      productViews: Number(cur.product_views || 0),
+      prevProductViews: Number(prev.product_views || 0),
+      cartAdds: Number(cur.cart_adds || 0),
+      prevCartAdds: Number(prev.cart_adds || 0),
+      checkoutsStarted: Number(cur.checkouts_started || 0),
+      purchases: ordersCount,
+      trackedPurchases: Number(cur.tracked_purchases || 0),
+      accountCreations: Number(cur.account_creations || 0),
+      searches: Number(cur.searches || 0),
+      leads: Number(cur.leads || 0),
+      revenue,
+      prevRevenue,
+      avgOrderValue: ordersCount > 0 ? Number((revenue / ordersCount).toFixed(2)) : 0,
+      conversionRate: visitors > 0 ? Number(((ordersCount / visitors) * 100).toFixed(2)) : 0,
+      bounceRate: totalSessions > 0 ? Number(((bouncedSessions / totalSessions) * 100).toFixed(1)) : 0,
+      pagesPerSession: totalSessions > 0 ? Number((pageViews / totalSessions).toFixed(2)) : 0,
+      realtime: {
+        active5m: Number(rt.active_5m || 0),
+        active30m: Number(rt.active_30m || 0),
+        activePages: realtimePagesRes.rows.map((r) => ({
+          pagePath: r.page_path,
+          views: Number(r.views || 0),
+          visitors: Number(r.visitors || 0)
+        })),
+        recentEvents: recentEventsRes.rows.map((r) => ({
+          eventType: r.event_type,
+          pagePath: r.page_path,
+          deviceType: r.device_type,
+          utmSource: r.utm_source,
+          searchQuery: r.search_query,
+          productTitle: r.product_title,
+          createdAt: r.created_at
+        }))
+      },
+      dailyTrend,
+      funnel: {
+        visitors,
+        productViews: Number(cur.product_views || 0),
+        cartAdds: Number(cur.cart_adds || 0),
+        checkoutsStarted: Number(cur.checkouts_started || 0),
+        purchases: Math.max(ordersCount, Number(cur.tracked_purchases || 0))
+      },
+      trafficSources: sourcesRes.rows.map((r) => ({
+        source: r.source,
+        medium: r.medium,
+        visitors: Number(r.visitors || 0),
+        pageViews: Number(r.page_views || 0)
+      })),
+      campaigns: campaignsRes.rows.map((r) => ({
+        campaign: r.campaign,
+        source: r.source,
+        visitors: Number(r.visitors || 0),
+        events: Number(r.events || 0)
+      })),
+      devices: devicesRes.rows.map((r) => ({
+        device: r.device,
+        visitors: Number(r.visitors || 0),
+        percentage: Math.round((Number(r.visitors || 0) / totalDeviceVisitors) * 100)
+      })),
+      browsers: browsersRes.rows.map((r) => ({
+        browser: r.browser,
+        visitors: Number(r.visitors || 0),
+        percentage: Math.round((Number(r.visitors || 0) / totalBrowserVisitors) * 100)
+      })),
+      topPages: topPagesRes.rows.map((r) => ({
+        pagePath: r.page_path,
+        views: Number(r.views || 0),
+        visitors: Number(r.visitors || 0)
+      })),
+      topProducts: topProductsRes.rows.map((r) => ({
+        id: r.id,
+        handle: r.handle,
+        title: r.title,
+        primaryImage: r.primary_image,
+        views: Number(r.views || 0),
+        cartAdds: Number(r.cart_adds || 0)
+      })),
+      topSearches: topSearchesRes.rows.map((r) => ({
+        query: r.query,
+        count: Number(r.count || 0)
+      }))
+    }
+  });
 }));
 
 app.get('/api/admin/orders', validate({ query: pageQuery }), route(async (req, res) => {
@@ -2239,6 +2658,34 @@ app.post('/api/admin/orders/:orderId/refund',
     amount: result.amount,
     fullyRefunded: result.fullyRefunded
   });
+}));
+
+app.delete('/api/admin/orders/:orderId', validate({ params: orderIdParams }), route(async (req, res) => {
+  const normalizedRef = normalizeOrderReference(req.validated.params.orderId);
+  const deleted = await inTransaction(async (client) => {
+    const current = await client.query(
+      'SELECT id, order_ref, order_status, inventory_released FROM orders WHERE order_ref=$1 FOR UPDATE',
+      [normalizedRef]
+    );
+    if (!current.rowCount) return null;
+    const row = current.rows[0];
+    if (!row.inventory_released && !['Delivered', 'Dispatched', 'Shipped'].includes(row.order_status)) {
+      await restoreOrderReservation(client, row.id);
+    }
+    await client.query('DELETE FROM orders WHERE id=$1', [row.id]);
+    return row;
+  });
+  if (!deleted) return res.status(404).json({ success: false, message: 'Order not found.' });
+  await invalidateCatalogCache();
+  await recordAdminAudit({
+    adminId: req.user?.id,
+    action: 'order.deleted',
+    targetType: 'order',
+    targetId: deleted.order_ref,
+    details: { orderStatus: deleted.order_status },
+    ip: req.ip
+  });
+  return res.json({ success: true, message: `Order ${deleted.order_ref} deleted.` });
 }));
 
 app.delete('/api/admin/products/:id', route(async (req, res) => {

@@ -6,14 +6,14 @@ import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
 import { put as putBlob } from '@vercel/blob';
 import { inTransaction, query } from '../db.js';
-import { requireAdmin } from '../middleware/auth.js';
+import { requireSeoAccess } from '../middleware/auth.js';
 import { evaluateSeoScore, escapeLikeWildcards, sanitizeBlogHtml, slugify } from '../../lib/blog-seo.js';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinary.js';
 import { isImgbbConfigured, uploadToImgbb } from '../services/imgbb.js';
 import { isAllowedImageHost } from '../../lib/image-host.js';
 
 const router = express.Router();
-router.use(requireAdmin);
+router.use(requireSeoAccess);
 
 const route = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 

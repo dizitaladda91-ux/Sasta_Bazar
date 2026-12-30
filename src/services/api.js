@@ -86,7 +86,7 @@ export const api = {
   async subscribeNewsletter(email) { return request('/newsletter', json('POST', { email })); },
   async verifyNewsletter(token) { return request('/newsletter/verify', json('POST', { token })); },
   async getAdminStats() { return request('/admin/stats'); },
-  async getAdminAnalytics() { return request('/admin/analytics'); },
+  async getAdminAnalytics(days = 30) { return request(`/admin/analytics?days=${encodeURIComponent(days)}`); },
   async getAdminProducts() { return request('/admin/products'); },
   async getAdminOrders(params = {}) {
     const query = new URLSearchParams(params).toString();
@@ -111,6 +111,7 @@ export const api = {
     return request(`/admin/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
   async updateOrderStatus(orderId, payload) { return request(`/admin/orders/${encodeURIComponent(orderId)}`, json('PATCH', payload)); },
+  async deleteOrder(orderId) { return request(`/admin/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' }); },
   async refundOrder(orderId, payload = {}) {
     return request(`/admin/orders/${encodeURIComponent(orderId)}/refund`, json('POST', payload));
   },

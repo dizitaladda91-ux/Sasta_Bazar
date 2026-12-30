@@ -110,8 +110,8 @@ export default function BlogAdminClient() {
 
   const loadDashboard = useCallback(async () => {
     const [blogRes, prodRes] = await Promise.all([
-      apiJson(`/api/admin/blog/posts?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(searchTerm)}`),
-      apiJson('/api/admin/products').catch(() => ({ products: [] }))
+      apiJson(`/api/seo/blog/posts?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(searchTerm)}`),
+      apiJson('/api/products?limit=250').catch(() => ({ products: [] }))
     ]);
     setPosts(blogRes.posts || []);
     setCategories(blogRes.categories || []);
@@ -119,9 +119,9 @@ export default function BlogAdminClient() {
   }, [statusFilter, searchTerm]);
 
   useEffect(() => {
-    apiJson('/api/auth/me')
+    apiJson('/api/seo/me')
       .then((res) => {
-        if (res.user?.role === 'admin') {
+        if (res.user?.role === 'seo') {
           setAuthState({ loading: false, user: res.user });
         } else {
           setAuthState({ loading: false, user: null });
@@ -131,7 +131,7 @@ export default function BlogAdminClient() {
   }, []);
 
   useEffect(() => {
-    if (authState.user?.role === 'admin') {
+    if (authState.user?.role === 'seo') {
       loadDashboard().catch((err) => {
         if (err.status === 401 || err.status === 403) {
           setAuthState({ loading: false, user: null });
@@ -146,25 +146,14 @@ export default function BlogAdminClient() {
     e.preventDefault();
     setLoginError('');
     try {
-      const res = twoFaChallenge
-        ? await apiJson('/api/auth/2fa/verify-login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ challengeToken: twoFaChallenge, code: twoFaCode })
-          })
-        : await apiJson('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(loginForm)
-          });
+      const res = await apiJson('/api/seo/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(loginForm)
+      });
 
-      if (res.requires2fa && res.challengeToken) {
-        setTwoFaChallenge(res.challengeToken);
-        setTwoFaCode('');
-        return;
-      }
-      if (res.user?.role !== 'admin') {
-        setLoginError('Administrator access is required.');
+      if (res.user?.role !== 'seo') {
+        setLoginError('SEO Portal access is required.');
         return;
       }
       setTwoFaChallenge('');
@@ -175,7 +164,7 @@ export default function BlogAdminClient() {
   };
 
   const handleLogout = async () => {
-    await apiJson('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    await apiJson('/api/seo/logout', { method: 'POST' }).catch(() => {});
     setAuthState({ loading: false, user: null });
   };
 
@@ -214,7 +203,7 @@ export default function BlogAdminClient() {
       }
     }
 
-    const res = await apiJson('/api/admin/blog/upload', {
+    const res = await apiJson('/api/seo/blog/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -247,7 +236,7 @@ export default function BlogAdminClient() {
 
   const openEditPost = async (id) => {
     try {
-      const { post } = await apiJson(`/api/admin/blog/posts/${id}`);
+      const { post } = await apiJson(`/api/seo/blog/posts/${id}`);
       setForm({
         id: post.id,
         title: post.title,
@@ -310,14 +299,14 @@ export default function BlogAdminClient() {
 
       let saved;
       if (form.id) {
-        saved = await apiJson(`/api/admin/blog/posts/${form.id}`, {
+        saved = await apiJson(`/api/seo/blog/posts/${form.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
         notify(saved.redirectedFrom ? `Updated! 301 redirect created from /blog/${saved.redirectedFrom}` : 'Post updated!');
       } else {
-        saved = await apiJson('/api/admin/blog/posts', {
+        saved = await apiJson('/api/seo/blog/posts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -344,7 +333,7 @@ export default function BlogAdminClient() {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this blog post permanently?')) return;
     try {
-      await apiJson(`/api/admin/blog/posts/${id}`, { method: 'DELETE' });
+      await apiJson(`/api/seo/blog/posts/${id}`, { method: 'DELETE' });
       await fetch('/api/blog-revalidate', { method: 'POST', credentials: 'include' }).catch(() => {});
       notify('Post deleted.');
       loadDashboard();
@@ -355,7 +344,7 @@ export default function BlogAdminClient() {
 
   const handleDuplicate = async (id) => {
     try {
-      await apiJson(`/api/admin/blog/posts/${id}/duplicate`, { method: 'POST' });
+      await apiJson(`/api/seo/blog/posts/${id}/duplicate`, { method: 'POST' });
       notify('Post duplicated as draft.');
       loadDashboard();
     } catch (err) {
@@ -366,7 +355,7 @@ export default function BlogAdminClient() {
   const handleAddCategory = async () => {
     if (!newCategoryName.trim()) return;
     try {
-      const res = await apiJson('/api/admin/blog/categories', {
+      const res = await apiJson('/api/seo/blog/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newCategoryName.trim() })
@@ -580,16 +569,16 @@ export default function BlogAdminClient() {
   };
 
   if (authState.loading) {
-    return <div className="min-h-screen grid place-items-center bg-sasta-yellow-cream text-sm text-sasta-muted">Checking admin session…</div>;
+    return <div className="min-h-screen grid place-items-center bg-sasta-yellow-cream text-sm text-sasta-muted">Checking SEO portal session…</div>;
   }
 
   if (!authState.user) {
     return (
       <div className="min-h-screen grid place-items-center bg-sasta-yellow-cream px-4">
         <form onSubmit={handleLogin} className="w-full max-w-md rounded-2xl border border-sasta-border bg-white p-7 shadow-card">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sasta-gold-dark">Sasta Bazaar Admin</p>
-          <h1 className="mt-1 text-2xl font-bold text-sasta-heading">Blog Portal Sign In</h1>
-          <p className="mt-1 text-xs text-sasta-body">Sign in with your administrator account to manage blog posts.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-sasta-gold-dark">Sasta Bazaar SEO</p>
+          <h1 className="mt-1 text-2xl font-bold text-sasta-heading">SEO Blog Portal Sign In</h1>
+          <p className="mt-1 text-xs text-sasta-body">Sign in with your SEO Portal ID and password configured in .env.</p>
 
           {loginError && (
             <div className="mt-4 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
@@ -613,7 +602,7 @@ export default function BlogAdminClient() {
             ) : (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-sasta-heading mb-1">Admin ID / Email</label>
+                  <label className="block text-xs font-semibold text-sasta-heading mb-1">SEO Portal ID / Email</label>
                   <input
                     type="text"
                     required
@@ -638,7 +627,7 @@ export default function BlogAdminClient() {
               type="submit"
               className="w-full rounded-full bg-sasta-gold py-2.5 text-xs font-bold uppercase tracking-wider text-sasta-heading hover:bg-sasta-gold-hover"
             >
-              {twoFaChallenge ? 'Verify 2FA Code' : 'Sign In to Blog Admin'}
+              {twoFaChallenge ? 'Verify 2FA Code' : 'Sign In to SEO Portal'}
             </button>
             {twoFaChallenge && (
               <button
@@ -682,23 +671,6 @@ export default function BlogAdminClient() {
             >
               Blog Posts
             </button>
-            <button
-              type="button"
-              onClick={() => setMode('products')}
-              className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-semibold ${
-                mode === 'products'
-                  ? 'bg-sasta-navy text-white'
-                  : 'border border-sasta-border text-sasta-heading hover:bg-sasta-yellow-light'
-              }`}
-            >
-              <Package className="h-3.5 w-3.5" /> Store Products
-            </button>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1 rounded-full border border-sasta-gold bg-sasta-yellow-cream px-3.5 py-2 text-xs font-bold text-sasta-heading hover:bg-sasta-gold"
-            >
-              Orders &amp; Store Admin
-            </Link>
             <Link href="/sitemap.xml" target="_blank" className="inline-flex items-center gap-1 rounded-full border border-sasta-border px-3.5 py-2 text-xs font-semibold text-sasta-heading hover:bg-sasta-yellow-light">
               <Globe className="h-3.5 w-3.5" /> sitemap.xml
             </Link>

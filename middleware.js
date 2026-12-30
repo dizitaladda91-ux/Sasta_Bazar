@@ -13,5 +13,5 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*', '/api/admin/:path*', '/api/products', '/api/products/:path*']
+  matcher: ['/admin', '/admin/:path*', '/seo-portal', '/seo-portal/:path*', '/api/admin/:path*', '/api/seo/:path*', '/api/products', '/api/products/:path*']
 };

@@ -1,6 +1,8 @@
 import { ENV } from '../config/env';
 
 const VISITOR_KEY = 'sb_analytics_visitor';
+const SESSION_KEY = 'sb_analytics_session';
+const UTM_KEY = 'sb_analytics_utm';
 const CURRENCY = ENV.currencyCode || 'GBP';
 
 export function getAnalyticsVisitorId() {
@@ -18,15 +20,120 @@ export function getAnalyticsVisitorId() {
   }
 }
 
-export async function trackAnalyticsEvent(eventType, { pagePath = '', productHandle = '' } = {}) {
+function getAnalyticsSessionId() {
+  if (typeof window === 'undefined') return '';
+  try {
+    let sid = window.sessionStorage.getItem(SESSION_KEY);
+    if (!sid) {
+      sid = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      window.sessionStorage.setItem(SESSION_KEY, sid);
+    }
+    return sid;
+  } catch {
+    return '';
+  }
+}
+
+function getDeviceInfo() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return { deviceType: 'Unknown', browser: 'Unknown' };
+  }
+  const ua = navigator.userAgent || '';
+  const deviceType = /iPad|Tablet|PlayBook|Silk/i.test(ua)
+    ? 'Tablet'
+    : /Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+      ? 'Mobile'
+      : 'Desktop';
+  let browser = 'Other';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
+  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome|Chromium/i.test(ua)) browser = 'Safari';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  return { deviceType, browser };
+}
+
+function getAttributionContext() {
+  if (typeof window === 'undefined') {
+    return { referrer: '', utmSource: '', utmMedium: '', utmCampaign: '' };
+  }
+  let stored = {};
+  try {
+    const raw = window.sessionStorage.getItem(UTM_KEY);
+    if (raw) stored = JSON.parse(raw) || {};
+  } catch {
+    stored = {};
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    let utmSource = params.get('utm_source') || '';
+    let utmMedium = params.get('utm_medium') || '';
+    const utmCampaign = params.get('utm_campaign') || '';
+    if (!utmSource && params.get('fbclid')) {
+      utmSource = 'facebook';
+      utmMedium = utmMedium || 'paid_social';
+    } else if (!utmSource && params.get('gclid')) {
+      utmSource = 'google';
+      utmMedium = utmMedium || 'cpc';
+    } else if (!utmSource && params.get('ttclid')) {
+      utmSource = 'tiktok';
+      utmMedium = utmMedium || 'paid_social';
+    }
+    let referrer = '';
+    if (document.referrer) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.hostname !== window.location.hostname) {
+          referrer = document.referrer.slice(0, 300);
+        }
+      } catch {
+        // Ignore invalid referrer
+      }
+    }
+    const merged = {
+      referrer: referrer || stored.referrer || '',
+      utmSource: utmSource || stored.utmSource || '',
+      utmMedium: utmMedium || stored.utmMedium || '',
+      utmCampaign: utmCampaign || stored.utmCampaign || ''
+    };
+    window.sessionStorage.setItem(UTM_KEY, JSON.stringify(merged));
+    return merged;
+  } catch {
+    return {
+      referrer: stored.referrer || '',
+      utmSource: stored.utmSource || '',
+      utmMedium: stored.utmMedium || '',
+      utmCampaign: stored.utmCampaign || ''
+    };
+  }
+}
+
+export async function trackAnalyticsEvent(eventType, { pagePath = '', productHandle = '', searchQuery = '' } = {}) {
   const visitorId = getAnalyticsVisitorId();
   if (!visitorId) return;
+  const sessionId = getAnalyticsSessionId();
+  const { deviceType, browser } = getDeviceInfo();
+  const { referrer, utmSource, utmMedium, utmCampaign } = getAttributionContext();
   try {
     await fetch(`${(process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '')}/analytics/events`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType, visitorId, pagePath, productHandle })
+      body: JSON.stringify({
+        eventType,
+        visitorId,
+        sessionId,
+        pagePath,
+        productHandle,
+        referrer,
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        deviceType,
+        browser,
+        searchQuery
+      })
     });
   } catch {
     // Analytics must not interrupt shopping when the API is unavailable.
@@ -233,6 +340,7 @@ export function trackAddToWishlist(product) {
 
 export function trackInitiateCheckout(cartItems = [], totalValue = 0) {
   if (typeof window === 'undefined' || !Array.isArray(cartItems) || cartItems.length === 0) return;
+  trackAnalyticsEvent('begin_checkout', { pagePath: window.location.pathname });
   const value = Number(Number(totalValue || 0).toFixed(2));
   const numItems = cartItems.reduce((sum, item) => sum + Math.max(1, Number(item.quantity || 1)), 0);
   const contentIds = cartItems.map((item) => String(item.id || item.handle || '')).filter(Boolean);
@@ -316,6 +424,8 @@ export function trackPurchase({ orderId = '', total = 0, items = [], currency = 
     // Ignore storage failures in private browsing.
   }
 
+  trackAnalyticsEvent('purchase', { pagePath: window.location.pathname });
+
   const value = Number(Number(total || 0).toFixed(2));
   const normalizedItems = Array.isArray(items) ? items : [];
   const numItems = normalizedItems.reduce((sum, item) => sum + Math.max(1, Number(item.quantity || 1)), 0);
@@ -375,6 +485,7 @@ export function trackSearch(searchTerm = '') {
   const query = String(searchTerm || '').trim();
   if (!query) return;
 
+  trackAnalyticsEvent('search', { pagePath: window.location.pathname, searchQuery: query });
   fireMetaPixel('Search', { search_string: query });
   fireGtag('search', { search_term: query });
   fireTikTokPixel('Search', { query });
@@ -383,6 +494,7 @@ export function trackSearch(searchTerm = '') {
 
 export function trackLead(source = 'newsletter') {
   if (typeof window === 'undefined') return;
+  trackAnalyticsEvent('lead', { pagePath: window.location.pathname });
   fireMetaPixel('Lead', { content_name: source });
   fireGtag('generate_lead', { lead_source: source });
   fireTikTokPixel('SubmitForm', { content_name: source });

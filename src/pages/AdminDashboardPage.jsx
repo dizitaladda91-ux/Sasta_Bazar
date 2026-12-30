@@ -22,6 +22,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { exportProductsToExcel, parseProductsExcelFile } from '../utils/productExcel';
 import { InlineSpinner } from '../components/common/LoadingStates';
+import AdminAnalyticsPanel from '../components/admin/AdminAnalyticsPanel';
 
 const COURIER_OPTIONS = [
   'Royal Mail Tracked 48',
@@ -69,6 +70,8 @@ export default function AdminDashboardPage() {
     totalInquiries: 0
   });
   const [analytics, setAnalytics] = useState({ visitors: 0, productViews: 0, cartAdds: 0, accountCreations: 0 });
+  const [analyticsDays, setAnalyticsDays] = useState(30);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const [orders, setOrders] = useState([]);
   const [orderPage, setOrderPage] = useState(1);
@@ -142,7 +145,7 @@ export default function AdminDashboardPage() {
         api.getAdminInquiries({ page: 1, limit: 50 }).catch(() => ({ inquiries: [] })),
         api.getAdminSubscribers({ page: 1, limit: 100 }).catch(() => ({ subscribers: [] })),
         api.getAdminReviews({ page: 1, limit: 50 }).catch(() => ({ reviews: [] })),
-        api.getAdminAnalytics().catch(() => null)
+        api.getAdminAnalytics(analyticsDays).catch(() => null)
       ]);
       if (statsRes.success) setStats(statsRes.stats);
       if (ordersRes.success) {
@@ -161,6 +164,19 @@ export default function AdminDashboardPage() {
       else showToast(error.message || 'Could not load admin data.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshAnalytics = async (days = analyticsDays) => {
+    setAnalyticsDays(days);
+    setAnalyticsLoading(true);
+    try {
+      const res = await api.getAdminAnalytics(days);
+      if (res?.analytics) setAnalytics(res.analytics);
+    } catch {
+      // Keep existing analytics state if refresh fails.
+    } finally {
+      setAnalyticsLoading(false);
     }
   };
 
@@ -201,6 +217,20 @@ export default function AdminDashboardPage() {
   const handleCancelOrder = async (orderId) => {
     if (!window.confirm(`Cancel order ${orderId}? Reserved stock will be restored automatically.`)) return;
     await handleUpdateStatus(orderId, 'Cancelled');
+  };
+
+  const handleDeleteOrder = async (orderId) => {
+    if (!window.confirm(`Permanently delete order ${orderId}? This cannot be undone.`)) return;
+    try {
+      const res = await api.deleteOrder(orderId);
+      setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+      setOrderTotal((prev) => Math.max(0, Number(prev || 0) - 1));
+      if (selectedOrder?.orderId === orderId) setSelectedOrder(null);
+      showToast(res.message || `Order ${orderId} deleted.`);
+      fetchAdminData(orderPage);
+    } catch (error) {
+      showToast(error.message || 'Could not delete order.');
+    }
   };
 
   const handleExportOrdersCsv = () => {
@@ -545,13 +575,6 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <a
-              href="/admin/blog"
-              className="inline-flex items-center gap-1.5 bg-sasta-navy text-white text-xs font-semibold px-3.5 py-2 rounded-md hover:bg-sasta-navy-light"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Blog &amp; Product Editor</span>
-            </a>
             <button
               onClick={() => fetchAdminData()}
               disabled={loading}
@@ -627,7 +650,7 @@ export default function AdminDashboardPage() {
               activeTab === 'analytics' ? 'border-sasta-navy text-sasta-navy' : 'border-transparent text-sasta-muted hover:text-sasta-heading'
             }`}
           >
-            Analytics (30 days)
+            Analytics ({analyticsDays === 1 ? '24h' : `${analyticsDays}d`})
           </button>
           <button
             onClick={() => setActiveTab('orders')}
@@ -680,28 +703,13 @@ export default function AdminDashboardPage() {
         </div>
 
         {activeTab === 'analytics' && (
-          <section className="space-y-4" aria-label="Website analytics for the last 30 days">
-            <div>
-              <h2 className="font-serif text-xl font-bold text-sasta-navy">Website activity</h2>
-              <p className="text-xs text-sasta-muted mt-1">Last 30 days · visitors are counted once per browser.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              {[
-                { label: 'Website visitors', value: analytics.visitors, icon: Users, color: 'text-blue-600' },
-                { label: 'Product views', value: analytics.productViews, icon: Eye, color: 'text-purple-600' },
-                { label: 'Added to cart', value: analytics.cartAdds, icon: ShoppingBag, color: 'text-amber-700' },
-                { label: 'Accounts created', value: analytics.accountCreations, icon: Users, color: 'text-emerald-600' }
-              ].map(({ label, value, icon: Icon, color }) => (
-                <div key={label} className="bg-white p-5 rounded-lg border border-sasta-border shadow-2xs space-y-2">
-                  <div className="flex items-center justify-between text-sasta-muted">
-                    <span className="text-xs font-semibold uppercase">{label}</span>
-                    <Icon className={`w-4 h-4 ${color}`} />
-                  </div>
-                  <div className="text-3xl font-bold text-sasta-navy">{Number(value || 0).toLocaleString()}</div>
-                </div>
-              ))}
-            </div>
-          </section>
+          <AdminAnalyticsPanel
+            analytics={analytics}
+            periodDays={analyticsDays}
+            onChangePeriod={(days) => refreshAnalytics(days)}
+            onRefresh={() => refreshAnalytics(analyticsDays)}
+            loading={analyticsLoading}
+          />
         )}
 
         {/* TAB 1: ORDERS TABLE */}
@@ -918,6 +926,15 @@ export default function AdminDashboardPage() {
                               Refund
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOrder(o.orderId)}
+                            className="inline-flex items-center gap-1 border border-red-300 bg-white hover:bg-red-50 text-red-700 text-[10px] font-bold px-2 py-1 rounded"
+                            title="Delete Order"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1041,12 +1058,6 @@ export default function AdminDashboardPage() {
                     }}
                   />
                 </label>
-                <a
-                  href="/admin/blog"
-                  className="text-xs font-semibold text-sasta-gold-dark hover:underline"
-                >
-                  Full Editor &rarr;
-                </a>
               </div>
             </div>
 
@@ -1696,6 +1707,14 @@ export default function AdminDashboardPage() {
                       Cancel Order
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteOrder(selectedOrder.orderId)}
+                    className="inline-flex items-center gap-1 border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold px-3.5 py-2 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Order</span>
+                  </button>
                 </div>
               </div>
             </div>

@@ -10,6 +10,18 @@ const Storefront = dynamic(() => import('../src/App.jsx'), {
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sasta-bazar-xi.vercel.app').replace(/\/+$/, '');
 
+const REDIRECT_TO_SHOP_HANDLES = new Set([
+  'sb43-wine-rayon-cotton-suit-with-dark-gold-print-sequence-work-neck-patch-net-designer-dupatta✨',
+  'sb42-bottle-green-rayon-cotton-suit-with-dark-gold-print-sequence-work-neck-patch-net-designer-dupatta-✨',
+  'sb41-navy-blue-rayon-cotton-suit-with-dark-gold-print-sequence-work-neck-patch-net-designer-dupatta-✨',
+  'sb40-black-rayon-cotton-suit-with-dark-gold-print-sequence-work-neck-patch-net-designer-dupatta-✨',
+  'sb38-hot-pink-3-piece-foil-print-suit-with-net-designer-dupatta-amp-plain-trousers-✨',
+  'sb37-mustard-3-piece-foil-print-suit-with-net-designer-dupatta-amp-plain-trousers-✨',
+  'sb36-reddish-maroon-3-piece-foil-print-suit-with-net-designer-dupatta-and-plain-trousers-✨',
+  'sb35-navy-blue-rayon-cotton-suit-with-dark-gold-print-sequence-work-neck-patch-amp-net-designer-dupatta-✨',
+  'sb34-grey-rayon-cotton-suit-with-dark-gold-print-sequence-work-neck-patch-net-designer-dupatta-✨'
+]);
+
 const STATIC_SEO = {
   '/': {
     title: 'SASTA BAZAAR - Everyday Luxury Ethnic Fashion | Suits, Lehengas & Hijabs',
@@ -119,6 +131,14 @@ export async function getServerSideProps({ resolvedUrl }) {
         description: seo.description
       });
     } else if (segments[0] === 'product' && segments[1]) {
+      if (REDIRECT_TO_SHOP_HANDLES.has(segments[1])) {
+        return {
+          redirect: {
+            destination: '/shop',
+            permanent: false
+          }
+        };
+      }
       const { query } = await import('../server/db.js');
       const { value: product } = await cacheAside(`seo:product:${segments[1]}`, 300, async () => {
         const result = await query(

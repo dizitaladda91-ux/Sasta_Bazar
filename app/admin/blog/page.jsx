@@ -1,10 +1,10 @@
-import BlogAdminClient from '../../../components/admin/BlogAdminClient';
+import { redirect } from 'next/navigation';
 
 export const metadata = {
-  title: 'Blog Admin Portal',
+  title: 'SEO Portal | SASTA BAZAAR',
   robots: { index: false, follow: false }
 };
 
-export default function AdminBlogPage() {
-  return <BlogAdminClient />;
+export default function AdminBlogRedirectPage() {
+  redirect('/seo-portal');
 }

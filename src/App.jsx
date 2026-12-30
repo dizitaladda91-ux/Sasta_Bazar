@@ -41,6 +41,7 @@ import ShippingPolicyPage from './pages/policies/ShippingPolicyPage';
 import RefundPolicyPage from './pages/policies/RefundPolicyPage';
 import TermsPage from './pages/policies/TermsPage';
 import CookiePolicyPage from './pages/policies/CookiePolicyPage';
+import SitemapPage from './pages/SitemapPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { trackPageView } from './utils/analytics';
 
@@ -99,6 +100,7 @@ function MainLayout() {
   else if (pathname === '/refund-policy') page = <RefundPolicyPage />;
   else if (pathname === '/terms-of-service') page = <TermsPage />;
   else if (pathname === '/cookie-policy') page = <CookiePolicyPage />;
+  else if (pathname === '/sitemap') page = <SitemapPage />;
 
   return (
     <div className="flex flex-col min-h-screen bg-white">

@@ -9,11 +9,20 @@ export const dynamic = 'force-dynamic';
 const STATIC_STORE_ROUTES = [
   { path: '/', changeFrequency: 'daily', priority: 1.0 },
   { path: '/shop', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/womens-hijab', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/womens-hijab/cotton-silk', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/womens-hijab/double-stitched', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/womens-hijab/jersey', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/womens-hijab/chiffon', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/articles', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/sitemap', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/about', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/contact', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/size-guide', changeFrequency: 'monthly', priority: 0.5 },
-  { path: '/faqs', changeFrequency: 'monthly', priority: 0.5 }
+  { path: '/faqs', changeFrequency: 'monthly', priority: 0.5 },
+  { path: '/customization', changeFrequency: 'monthly', priority: 0.5 },
+  { path: '/care-instructions', changeFrequency: 'monthly', priority: 0.5 }
 ];
 
 export default async function sitemap() {
@@ -63,5 +72,20 @@ export default async function sitemap() {
     priority: 0.7
   }));
 
-  return [...staticEntries, ...collectionSitemapEntries(collections.rows.map((row) => row.slug), siteUrl), ...categoryEntries, ...postEntries, ...productEntries];
+  const allEntries = [
+    ...staticEntries,
+    ...collectionSitemapEntries(
+      collections.rows.map((row) => row.slug).filter((slug) => slug && !['test-products', 'admin', 'seo-portal'].includes(slug)),
+      siteUrl
+    ),
+    ...categoryEntries,
+    ...postEntries,
+    ...productEntries
+  ];
+
+  // Never expose admin or SEO portal URLs in sitemap.xml
+  return allEntries.filter((entry) => {
+    const u = String(entry?.url || '').toLowerCase();
+    return !u.includes('/admin') && !u.includes('/seo-portal');
+  });
 }

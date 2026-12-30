@@ -24,12 +24,20 @@ const REDIRECT_TO_SHOP_HANDLES = new Set([
 
 const STATIC_SEO = {
   '/': {
-    title: 'SASTA BAZAAR - Everyday Luxury Ethnic Fashion | Suits, Lehengas & Hijabs',
-    description: 'Shop ladies and kids ethnic fashion at Sasta Bazaar: handcrafted suits, bridal lehengas, festive shararas, dresses, and double-stitched jersey hijabs.'
+    title: 'SASTA BAZAAR UK | Ready-to-Wear Suits, Lehengas, Shararas & Hijabs',
+    description: 'Shop ready-to-wear Pakistani & Indian ethnic wear in the UK. Designer suits, bridal lehengas, festive shararas, kids outfits & hijabs with free UK delivery.'
   },
   '/shop': {
-    title: 'Shop All Ethnic Wear | SASTA BAZAAR',
-    description: 'Browse our complete collection of ladies suits, lehenga choli, sharara sets, kids ethnic wear, unstitched suits, and premium jersey hijabs.'
+    title: 'Shop All Ethnic Wear UK | SASTA BAZAAR',
+    description: 'Browse our complete UK collection of ladies suits, lehenga choli, sharara sets, kids ethnic wear, unstitched suits, and premium jersey hijabs in GBP (£).'
+  },
+  '/womens-hijab': {
+    title: "Women's Hijabs UK | Cotton Silk, Jersey & Chiffon | SASTA BAZAAR",
+    description: 'Discover breathable everyday hijabs in cotton silk, double-stitched jersey, and chiffon. Shop modest fashion online in the UK with fast delivery.'
+  },
+  '/sitemap': {
+    title: 'HTML Sitemap | SASTA BAZAAR UK',
+    description: 'Browse all Sasta Bazaar UK collections, ethnic wear categories, hijabs, style guides, and active products in one place.'
   },
   '/about': {
     title: 'About Us | SASTA BAZAAR - Everyday Luxury',
@@ -62,8 +70,8 @@ export async function getServerSideProps({ resolvedUrl }) {
   const canonical = `${SITE_URL}${rawCleanPath === '/' ? '' : rawCleanPath}`;
 
   let seo = STATIC_SEO[cleanPath] || {
-    title: 'SASTA BAZAAR - Everyday Luxury Ethnic Fashion',
-    description: 'Shop ladies and kids ethnic fashion at Sasta Bazaar: suits, lehengas, shararas, dresses and hijabs.'
+    title: 'SASTA BAZAAR UK | Everyday Luxury Ethnic Fashion',
+    description: 'Shop ready-to-wear Pakistani & Indian ethnic wear in the UK: suits, lehengas, shararas, kids outfits & hijabs with free UK delivery.'
   };
   let ogImage = `${SITE_URL}/logo.png`;
   let ogType = 'website';

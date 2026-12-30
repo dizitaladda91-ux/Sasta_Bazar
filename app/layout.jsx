@@ -8,11 +8,11 @@ const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfa
 export const metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: 'SASTA BAZAAR - Everyday Luxury Ethnic Fashion',
+    default: 'SASTA BAZAAR UK | Ready-to-Wear Suits, Lehengas, Shararas & Hijabs',
     template: '%s | SASTA BAZAAR'
   },
   description:
-    'Shop ladies and kids ethnic fashion at Sasta Bazaar: suits, lehengas, shararas, dresses and hijabs.',
+    'Shop ready-to-wear Pakistani & Indian ethnic wear in the UK. Designer suits, bridal lehengas, festive shararas, kids outfits & hijabs with free UK delivery.',
   icons: {
     icon: [
       { url: '/favicon.png', type: 'image/png' },
@@ -38,6 +38,17 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={`${playfair.variable} bg-white text-sasta-body font-sans antialiased selection:bg-sasta-gold selection:text-sasta-heading`}>
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-NB9V4MM8"
+          strategy="beforeInteractive"
+        />
+        <Script id="gtm-gtag-init" strategy="beforeInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
         <Script id="meta-pixel-init" strategy="beforeInteractive">
           {`
             !function(f,b,e,v,n,t,s)

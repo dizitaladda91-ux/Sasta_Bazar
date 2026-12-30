@@ -214,6 +214,11 @@ export default function Footer() {
                   My Wishlist
                 </Link>
               </li>
+              <li>
+                <Link to="/sitemap" className="hover:text-sasta-gold-dark transition-colors">
+                  HTML Sitemap
+                </Link>
+              </li>
             </ul>
             <div className="pt-2 text-xs font-semibold text-sasta-heading/85">
               <span className="font-extrabold block text-sasta-heading">Store Enquiries:</span>

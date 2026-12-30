@@ -7,8 +7,8 @@ import { useLocation } from 'react-router-dom';
  * Twitter Cards, Canonical URLs, and Schema.org JSON-LD Structured Data.
  */
 export default function SEO({
-  title = 'SASTA BAZAAR | Everyday Luxury - Ladies & Kids Ethnic Fashion UK',
-  description = 'Shop affordable & premium Ladies & Kids ethnic wear at Sasta Bazaar UK. Ready-to-wear Salwar Kameez, Embroidered Shararas, Cotton Suits & Hijabs with fast tracked delivery in GBP (£).',
+  title = 'SASTA BAZAAR UK | Ready-to-Wear Suits, Lehengas, Shararas & Hijabs',
+  description = 'Shop ready-to-wear Pakistani & Indian ethnic wear in the UK. Designer suits, bridal lehengas, festive shararas, kids outfits & hijabs with free UK delivery.',
   keywords = 'sasta bazaar, pakistani suits uk, indian ethnic wear uk, salwar kameez london, everyday luxury, ready to wear suits, chickenkari kurta, lehenga choli uk, sharara suit, kids ethnic clothes, jersey hijabs uk, modest fashion uk, ladies dresses uk',
   canonical,
   ogImage = '/logo.png',

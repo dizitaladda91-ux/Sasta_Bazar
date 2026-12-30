@@ -55,8 +55,8 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
       <SEO
-        title="SASTA BAZAAR | Everyday Luxury - Ladies &amp; Kids Ethnic Fashion UK"
-        description="Shop elegant ready-to-wear Pakistani suits, Indian ethnic wear, embroidered lehengas, shararas &amp; jersey hijabs with fast tracked UK delivery in GBP (£)."
+        title="SASTA BAZAAR UK | Ready-to-Wear Suits, Lehengas, Shararas & Hijabs"
+        description="Shop ready-to-wear Pakistani & Indian ethnic wear in the UK. Designer suits, bridal lehengas, festive shararas, kids outfits & hijabs with free UK delivery."
         keywords="sasta bazaar, everyday luxury, pakistani suits uk, indian ethnic wear uk, salwar kameez online london, ready to wear suits uk, chickenkari kurta, lehenga choli uk, sharara suit, kids ethnic clothes, jersey hijabs uk, modest fashion uk, ladies dresses uk"
         canonical="/"
         schema={homeSchema}

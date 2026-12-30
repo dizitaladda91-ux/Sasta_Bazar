@@ -4,6 +4,7 @@ import { getSiteUrl } from '../lib/blog-seo';
 import { Playfair_Display } from 'next/font/google';
 
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair-display', display: 'swap' });
+const gaMeasurementId = String(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
 
 export const metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -42,11 +43,19 @@ export default function RootLayout({ children }) {
           src="https://www.googletagmanager.com/gtm.js?id=GTM-NB9V4MM8"
           strategy="beforeInteractive"
         />
+        {gaMeasurementId ? (
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
+            strategy="beforeInteractive"
+          />
+        ) : null}
         <Script id="gtm-gtag-init" strategy="beforeInteractive">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
+            window.gtag = window.gtag || gtag;
             gtag('js', new Date());
+            ${gaMeasurementId ? `gtag('config', ${JSON.stringify(gaMeasurementId)});` : ''}
           `}
         </Script>
         <Script id="meta-pixel-init" strategy="beforeInteractive">

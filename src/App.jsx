@@ -9,6 +9,7 @@ import AnnouncementBar from './components/layout/AnnouncementBar';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import CartDrawer from './components/layout/CartDrawer';
+import WishlistDrawer from './components/layout/WishlistDrawer';
 import SubscribePopup from './components/common/SubscribePopup';
 
 // Pages
@@ -111,6 +112,7 @@ function MainLayout() {
       </main>
       <Footer />
       <CartDrawer />
+      <WishlistDrawer pathname={pathname} />
       <SubscribePopup pathname={pathname} />
       <ToastAlert />
     </div>

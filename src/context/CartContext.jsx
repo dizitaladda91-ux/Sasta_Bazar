@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useState, useEffect, use
 import { getProductImageSet } from '../data/imageCatalog';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
-import { trackAddToCart } from '../utils/analytics';
+import { trackAddToCart, trackRemoveFromCart } from '../utils/analytics';
 
 const CartContext = createContext();
 
@@ -154,7 +154,11 @@ export function CartProvider({ children }) {
   };
 
   const removeFromCart = (itemKey) => {
-    setCartItems(prev => prev.filter(item => item.itemKey !== itemKey));
+    setCartItems(prev => {
+      const target = prev.find(item => item.itemKey === itemKey);
+      if (target) trackRemoveFromCart(target);
+      return prev.filter(item => item.itemKey !== itemKey);
+    });
     api.removeCartItem(itemKey).catch(() => {});
   };
 

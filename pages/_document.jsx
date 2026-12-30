@@ -1,5 +1,7 @@
 import { Html, Head, Main, NextScript } from 'next/document';
 
+const gaMeasurementId = String(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
+
 export default function Document() {
   return (
     <Html lang="en">
@@ -7,11 +9,15 @@ export default function Document() {
         <meta name="theme-color" content="#FFF8DC" />
         <meta name="google-site-verification" content="HYK1davKCJmCYM5vOSU4q036K7IKARsIXACxyRRUh3I" />
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NB9V4MM8" />
+        {gaMeasurementId && (
+          <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`} />
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`
+window.gtag = window.gtag || gtag;
+gtag('js', new Date());${gaMeasurementId ? `\ngtag('config', ${JSON.stringify(gaMeasurementId)}, { send_page_view: false });` : ''}`
           }}
         />
         <link rel="preload" as="image" href="/3.png" />

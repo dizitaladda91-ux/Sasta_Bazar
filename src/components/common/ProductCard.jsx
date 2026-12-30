@@ -4,6 +4,7 @@ import { Heart, ShoppingBag, Check } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { getDiscountPercent } from '../../utils/productDiscount.js';
+import { trackSelectItem } from '../../utils/analytics';
 
 function ProductCard({ product, imageOnly = false, preload = false, priority = false }) {
   const [isHovered, setIsHovered] = useState(false);
@@ -37,7 +38,7 @@ function ProductCard({ product, imageOnly = false, preload = false, priority = f
     >
       {/* Image Container with 2:3 aspect ratio */}
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-none bg-neutral-100">
-        <Link to={`/product/${product.handle}`} className="block w-full h-full">
+        <Link to={`/product/${product.handle}`} onClick={() => trackSelectItem(product)} className="block w-full h-full">
           {/* Primary Image */}
           <img
             src={product.primaryImage}

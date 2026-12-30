@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import { api } from '../../services/api';
 import { InlineSpinner } from '../common/LoadingStates';
+import { trackLead } from '../../utils/analytics';
 
 export default function AnnouncementBar() {
   const [email, setEmail] = useState('');
@@ -18,6 +19,7 @@ export default function AnnouncementBar() {
     setError('');
     try {
       const res = await api.subscribeNewsletter(trimmed);
+      trackLead('announcement_bar');
       if (res.couponCode) setCouponCode(res.couponCode);
       else setConfirmationMessage(res.message || 'Check your email to confirm your subscription.');
       setEmail('');

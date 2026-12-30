@@ -20,7 +20,7 @@ export default function MobileNav({ isOpen, onClose }) {
     help: false
   });
 
-  const { wishlistCount } = useWishlist();
+  const { wishlistCount, openWishlist } = useWishlist();
   const { totalCount, openCart } = useCart();
   const { user, isAuthenticated, logout } = useAuth();
 
@@ -74,14 +74,17 @@ export default function MobileNav({ isOpen, onClose }) {
               {isAuthenticated ? user?.name?.split(' ')[0] : 'Sign In'}
             </span>
           </Link>
-          <Link
-            to="/wishlist"
-            onClick={handleLinkClick}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openWishlist();
+            }}
             className="p-2.5 flex flex-col items-center justify-center gap-1 hover:bg-sasta-yellow-cream transition-colors text-sasta-heading font-medium text-center"
           >
             <Heart className="w-4 h-4 text-sasta-gold-dark" />
             <span>Wishlist ({wishlistCount})</span>
-          </Link>
+          </button>
           <button
             onClick={() => {
               onClose();

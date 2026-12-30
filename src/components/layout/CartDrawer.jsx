@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck, Truck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { trackViewCart } from '../../utils/analytics';
 
 export default function CartDrawer() {
   const {
@@ -22,13 +23,14 @@ export default function CartDrawer() {
   useEffect(() => {
     if (isCartOpen) {
       document.body.style.overflow = 'hidden';
+      trackViewCart(cartItems, subtotal);
     } else {
       document.body.style.overflow = 'auto';
     }
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [isCartOpen]);
+  }, [isCartOpen, cartItems, subtotal]);
 
   if (!isCartOpen) return null;
 

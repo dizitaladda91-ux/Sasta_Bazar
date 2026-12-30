@@ -18,7 +18,7 @@ export default function Header() {
   const accountMenuRef = useRef(null);
   const closeTimerRef = useRef(null);
   const { totalCount, openCart } = useCart();
-  const { wishlistCount } = useWishlist();
+  const { wishlistCount, openWishlist } = useWishlist();
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
 
@@ -227,14 +227,15 @@ export default function Header() {
             >
               <Search className="h-[18px] w-[18px]" />
             </button>
-            <Link
-              to="/wishlist"
+            <button
+              type="button"
+              onClick={openWishlist}
               className="relative hidden rounded-full p-2 text-sasta-heading transition-colors hover:bg-black/5 sm:inline-flex"
               aria-label={`Wishlist${wishlistCount ? `, ${wishlistCount} items` : ''}`}
             >
               <Heart className="h-[18px] w-[18px]" />
               {wishlistCount > 0 && <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#a4ed00] px-1 text-[9px] font-bold text-black">{wishlistCount}</span>}
-            </Link>
+            </button>
             {isAuthenticated && user ? (
               <div ref={accountMenuRef} className="relative hidden sm:inline-flex">
                 <button

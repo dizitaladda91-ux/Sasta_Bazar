@@ -25,6 +25,10 @@ export function WishlistProvider({ children }) {
   });
 
   const [notification, setNotification] = useState(null);
+  const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+
+  const openWishlist = () => setIsWishlistOpen(true);
+  const closeWishlist = () => setIsWishlistOpen(false);
 
   useEffect(() => {
     try {
@@ -84,6 +88,9 @@ export function WishlistProvider({ children }) {
         toggleWishlist,
         isInWishlist,
         removeFromWishlist,
+        isWishlistOpen,
+        openWishlist,
+        closeWishlist,
         notification
       }}
     >

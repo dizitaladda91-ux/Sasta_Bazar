@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { broadcastAuthEvent, subscribeAuthEvents } from '../utils/authChannel';
+import { trackLogin } from '../utils/analytics';
 
 const AuthContext = createContext();
 
@@ -96,6 +97,7 @@ export function AuthProvider({ children }) {
       if (response.success && response.user) {
         setUser(response.user);
         broadcastAuthEvent('LOGIN');
+        trackLogin('email');
         showNotification(`Welcome back, ${response.user.name.split(' ')[0]}!`);
         return { success: true, user: response.user };
       }
@@ -117,6 +119,7 @@ export function AuthProvider({ children }) {
       if (response.success && response.user) {
         setUser(response.user);
         broadcastAuthEvent('LOGIN');
+        trackLogin('email');
         showNotification(`Welcome back, ${response.user.name.split(' ')[0]}!`);
         return { success: true, user: response.user };
       }
@@ -135,6 +138,7 @@ export function AuthProvider({ children }) {
       if (response.success && response.user) {
         setUser(response.user);
         broadcastAuthEvent('LOGIN');
+        trackLogin('email');
         showNotification(`Welcome back, ${response.user.name.split(' ')[0]}!`);
         return { success: true, user: response.user };
       }

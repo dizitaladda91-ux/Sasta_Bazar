@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Scissors, CheckCircle, Send, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
 import { InlineSpinner } from '../components/common/LoadingStates';
+import { trackLead } from '../utils/analytics';
 
 export default function CustomizationPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -26,6 +27,7 @@ export default function CustomizationPage() {
     setSubmitError('');
     try {
       await api.submitCustomization(formData);
+      trackLead('customization_form');
       setSubmitted(true);
     } catch (error) {
       setSubmitError(error.message || 'Could not send your request. Please try again.');

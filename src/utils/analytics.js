@@ -509,3 +509,81 @@ export function trackCompleteRegistration(method = 'email') {
   fireTikTokPixel('CompleteRegistration', { method });
   pushDataLayer({ event: 'sign_up', method });
 }
+
+export function trackLogin(method = 'email') {
+  if (typeof window === 'undefined') return;
+  fireGtag('login', { method });
+  pushDataLayer({ event: 'login', method });
+}
+
+export function trackSelectItem(product, listName = 'Storefront') {
+  if (typeof window === 'undefined' || !product) return;
+  const item = formatGaItem(product, 1);
+  fireGtag('select_item', {
+    item_list_name: listName,
+    items: [item]
+  });
+  pushDataLayer({
+    event: 'select_item',
+    ecommerce: { item_list_name: listName, items: [item] }
+  });
+}
+
+export function trackViewItemList(products = [], listName = 'Collection') {
+  if (typeof window === 'undefined' || !Array.isArray(products) || products.length === 0) return;
+  const items = products.slice(0, 12).map((p, idx) => ({ ...formatGaItem(p, 1), index: idx }));
+  fireGtag('view_item_list', {
+    item_list_name: listName,
+    items
+  });
+  pushDataLayer({
+    event: 'view_item_list',
+    ecommerce: { item_list_name: listName, items }
+  });
+}
+
+export function trackRemoveFromCart(item) {
+  if (typeof window === 'undefined' || !item) return;
+  const qty = Math.max(1, Number(item.quantity || 1));
+  const value = Number((Number(item.price || 0) * qty).toFixed(2));
+  const gaItem = formatGaItem(item, qty);
+  fireGtag('remove_from_cart', {
+    currency: CURRENCY,
+    value,
+    items: [gaItem]
+  });
+  pushDataLayer({
+    event: 'remove_from_cart',
+    ecommerce: { currency: CURRENCY, value, items: [gaItem] }
+  });
+}
+
+export function trackViewCart(cartItems = [], totalValue = 0) {
+  if (typeof window === 'undefined' || !Array.isArray(cartItems) || cartItems.length === 0) return;
+  const value = Number(Number(totalValue || 0).toFixed(2));
+  const gaItems = cartItems.map((item) => formatGaItem(item));
+  fireGtag('view_cart', {
+    currency: CURRENCY,
+    value,
+    items: gaItems
+  });
+  pushDataLayer({
+    event: 'view_cart',
+    ecommerce: { currency: CURRENCY, value, items: gaItems }
+  });
+}
+
+export function trackShare(product) {
+  if (typeof window === 'undefined' || !product) return;
+  const itemId = String(product.id || product.handle || '');
+  fireGtag('share', {
+    method: 'web_share',
+    content_type: 'product',
+    item_id: itemId
+  });
+  pushDataLayer({
+    event: 'share',
+    content_type: 'product',
+    item_id: itemId
+  });
+}

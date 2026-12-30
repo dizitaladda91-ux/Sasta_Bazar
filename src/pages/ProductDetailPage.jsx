@@ -21,7 +21,7 @@ import ProductReviewsSection from '../components/product/ProductReviewsSection';
 import { api } from '../services/api';
 import { useProducts } from '../hooks/useProducts';
 import { ContentSkeleton } from '../components/common/LoadingStates';
-import { trackViewContent } from '../utils/analytics';
+import { trackShare, trackViewContent } from '../utils/analytics';
 import { preloadImages } from '../utils/imagePreloader';
 
 export default function ProductDetailPage() {
@@ -117,6 +117,7 @@ export default function ProductDetailPage() {
   };
 
   const handleShare = () => {
+    trackShare(product);
     if (navigator.share) {
       navigator.share({
         title: product.title,

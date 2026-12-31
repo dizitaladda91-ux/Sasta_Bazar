@@ -221,12 +221,12 @@ export default function TryTheLookSection() {
             {/* 3D No-Background Coverflow Stage */}
             <div
               style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
-              className="relative mx-auto flex h-[390px] sm:h-[480px] lg:h-[530px] items-end justify-center overflow-hidden"
+              className="relative mx-auto flex h-[380px] sm:h-[460px] lg:h-[500px] items-end justify-center overflow-hidden"
             >
               {/* Subtle studio floor shadow */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-10 bottom-3 h-7 rounded-full bg-black/10 blur-xl"
+                className="pointer-events-none absolute inset-x-10 bottom-6 h-7 rounded-full bg-black/10 blur-xl"
               />
 
               {looks.map((look, idx) => {
@@ -238,14 +238,14 @@ export default function TryTheLookSection() {
                 if (absOffset > 2) return null;
 
                 const isCenter = offset === 0;
-                const translateX = offset * (drawerOpen ? 165 : 215);
-                const translateY = absOffset * 6;
-                const translateZ = isCenter ? 70 : -absOffset * 90;
-                const rotateY = isCenter ? 0 : -offset * 8;
-                const scale = isCenter ? 1.06 : absOffset === 1 ? 0.85 : 0.72;
+                const translateX = offset * (drawerOpen ? 160 : 210);
+                const translateY = absOffset * 4;
+                const translateZ = isCenter ? 40 : -absOffset * 90;
+                const rotateY = isCenter ? 0 : -offset * 6;
+                const scale = isCenter ? 0.94 : absOffset === 1 ? 0.78 : 0.65;
                 const zIndex = 20 - absOffset * 5;
                 const opacity = isCenter ? 1 : absOffset === 1 ? 0.94 : 0.78;
-                const blurClass = isCenter ? 'blur-0' : absOffset === 1 ? 'blur-0' : 'blur-[0.6px]';
+                const blurClass = isCenter ? 'blur-0' : absOffset === 1 ? 'blur-0' : 'blur-[0.5px]';
 
                 return (
                   <button
@@ -259,28 +259,28 @@ export default function TryTheLookSection() {
                       zIndex,
                       opacity
                     }}
-                    className={`group absolute bottom-5 flex flex-col items-center bg-transparent focus:outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${blurClass}`}
+                    className={`group absolute bottom-10 flex flex-col items-center bg-transparent focus:outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${blurClass}`}
                   >
-                    <div className="relative h-[330px] w-[200px] sm:h-[420px] sm:w-[250px] lg:h-[470px] lg:w-[280px] bg-transparent">
+                    <div className="relative h-[300px] w-[185px] sm:h-[380px] sm:w-[230px] lg:h-[420px] lg:w-[255px] bg-transparent">
                       <img
                         src={look.image}
                         alt={look.title}
                         loading="lazy"
                         className={`h-full w-full object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.03] ${
                           isCenter
-                            ? 'drop-shadow-[0_22px_28px_rgba(35,23,4,0.24)]'
-                            : 'drop-shadow-[0_14px_18px_rgba(35,23,4,0.16)]'
+                            ? 'drop-shadow-[0_18px_24px_rgba(35,23,4,0.2)]'
+                            : 'drop-shadow-[0_12px_16px_rgba(35,23,4,0.14)]'
                         }`}
                       />
                       {/* Contact floor shadow under model feet */}
                       <span
                         aria-hidden="true"
                         className={`pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/20 blur-md transition-all ${
-                          isCenter ? 'h-3 w-36' : 'h-2.5 w-24'
+                          isCenter ? 'h-3 w-32' : 'h-2.5 w-20'
                         }`}
                       />
                       {isCenter && (
-                        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#f5dfa0]/60 bg-[#1f1a14]/80 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#FFF8DC] backdrop-blur-sm">
+                        <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#f5dfa0]/60 bg-[#1f1a14]/85 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#FFF8DC] backdrop-blur-sm">
                           {drawerOpen ? 'Viewing Pieces' : 'Tap to View Outfit'}
                         </span>
                       )}

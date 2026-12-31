@@ -80,6 +80,131 @@ const FEATURED_LOOKS = [
         tag: 'Dupatta'
       }
     ]
+  },
+  {
+    id: 'look-emerald-sharara',
+    title: 'Emerald Zari Festive Sharara Set',
+    subtitle: 'Rich Emerald Embroidered Kurti, Flared Sharara & Gold Zari Dupatta',
+    image: '/looks/look-emerald.jpg',
+    fallbackPrice: 54.99,
+    matchTerms: ['green', 'sharara', 'emerald'],
+    pieces: [
+      {
+        label: 'Gold-Embroidered Emerald Kurti',
+        meta: 'Festive Yoke Work • Tailored Fit',
+        tag: 'Topwear'
+      },
+      {
+        label: 'Flared Georgette Sharara',
+        meta: 'Wide Flow Silhouette • Comfort Waist',
+        tag: 'Bottomwear'
+      },
+      {
+        label: 'Scalloped Zari Border Dupatta',
+        meta: 'Lightweight Sheer Drape',
+        tag: 'Dupatta'
+      }
+    ]
+  },
+  {
+    id: 'look-royal-navy',
+    title: 'Royal Navy Embroidered Straight Suit',
+    subtitle: 'Midnight Navy Pakistani Kurta, Tailored Salwar & Organza Dupatta',
+    image: '/looks/look-navy.jpg',
+    fallbackPrice: 49.99,
+    matchTerms: ['navy', 'blue', 'suit'],
+    pieces: [
+      {
+        label: 'Zardozi Neckline Navy Kurta',
+        meta: 'Straight Silhouette • Fine Threadwork',
+        tag: 'Topwear'
+      },
+      {
+        label: 'Matching Straight Cigarette Salwar',
+        meta: 'Soft Cotton Lining • All-Day Ease',
+        tag: 'Bottomwear'
+      },
+      {
+        label: 'Embroidered Organza Dupatta',
+        meta: 'Delicate Border Detailing',
+        tag: 'Dupatta'
+      }
+    ]
+  },
+  {
+    id: 'look-mustard-chanderi',
+    title: 'Mustard Gotta Patti Chanderi Suit',
+    subtitle: 'Sunlit Mustard Chanderi Kurta, Straight Pant & Flowing Tissue Dupatta',
+    image: '/looks/look-mustard.jpg',
+    fallbackPrice: 47.99,
+    matchTerms: ['mustard', 'yellow', 'suit'],
+    pieces: [
+      {
+        label: 'Gotta Patti Chanderi Silk Kurta',
+        meta: 'Hand-Finished Neckline • Festive Sheen',
+        tag: 'Topwear'
+      },
+      {
+        label: 'Tapered Chanderi Trouser',
+        meta: 'Breathable Lining • Tailored Hem',
+        tag: 'Bottomwear'
+      },
+      {
+        label: 'Zari-Woven Mustard Dupatta',
+        meta: 'Soft Flowing 2.25m Drape',
+        tag: 'Dupatta'
+      }
+    ]
+  },
+  {
+    id: 'look-ivory-lehenga',
+    title: 'Ivory & Gold Floral Bridal Lehenga',
+    subtitle: 'Pearl Ivory Embroidered Choli, Flared Lehenga Skirt & Sheer Scallop Dupatta',
+    image: '/looks/look-ivory.jpg',
+    fallbackPrice: 89.99,
+    matchTerms: ['ivory', 'white', 'lehenga'],
+    pieces: [
+      {
+        label: 'Floral Zari Embroidered Choli',
+        meta: 'Structured Fit • Intricate Detailing',
+        tag: 'Topwear'
+      },
+      {
+        label: 'Voluminous Panelled Lehenga Skirt',
+        meta: 'Can-Can Layered Fall • Gold Hem',
+        tag: 'Bottomwear'
+      },
+      {
+        label: 'Gold-Scalloped Net Dupatta',
+        meta: 'Sheer Bridal Drape',
+        tag: 'Dupatta'
+      }
+    ]
+  },
+  {
+    id: 'look-crimson-anarkali',
+    title: 'Crimson Velvet-Touch Anarkali Set',
+    subtitle: 'Deep Crimson Flared Anarkali, Churidar Trouser & Zari Border Dupatta',
+    image: '/looks/look-crimson.jpg',
+    fallbackPrice: 64.99,
+    matchTerms: ['maroon', 'red', 'anarkali', 'dress'],
+    pieces: [
+      {
+        label: 'Floor-Length Embroidered Anarkali',
+        meta: 'Kalidar Flare • Gold Zari Yoke',
+        tag: 'Topwear'
+      },
+      {
+        label: 'Coordinated Stretch Churidar',
+        meta: 'Comfortable Ankle Fit',
+        tag: 'Bottomwear'
+      },
+      {
+        label: 'Crimson Zari-Border Dupatta',
+        meta: 'Rich Festive Drape',
+        tag: 'Dupatta'
+      }
+    ]
   }
 ];
 

@@ -6,6 +6,7 @@ import SareeCurtainReveal from '../components/home/SareeCurtainReveal';
 import SignatureCollection from '../components/home/SignatureCollection';
 import EverydayWearSection from '../components/home/EverydayWearSection';
 import ClothingRailSection from '../components/home/ClothingRailSection';
+import TryTheLookSection from '../components/home/TryTheLookSection';
 import EditorialBlocks, { ContemporaryGraceSection } from '../components/home/EditorialBlocks';
 import BestSellersCarousel from '../components/home/BestSellersCarousel';
 import ShopYourWaySection from '../components/home/ShopYourWaySection';
@@ -90,6 +91,7 @@ export default function HomePage() {
         </div>
       </section>
       <ClothingRailSection />
+      <TryTheLookSection />
       <ContemporaryGraceSection />
       <BestSellersCarousel />
       <EditorialBlocks />

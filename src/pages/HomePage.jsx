@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/common/SEO';
 import HeroBanner from '../components/home/HeroBanner';
+import SareeCurtainReveal from '../components/home/SareeCurtainReveal';
 import SignatureCollection from '../components/home/SignatureCollection';
 import EverydayWearSection from '../components/home/EverydayWearSection';
 import ClothingRailSection from '../components/home/ClothingRailSection';
@@ -60,6 +61,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
+      <SareeCurtainReveal />
       <SEO
         title="SASTA BAZAAR UK | Ready-to-Wear Suits, Lehengas, Shararas & Hijabs"
         description="Shop ready-to-wear Pakistani & Indian ethnic wear in the UK. Designer suits, bridal lehengas, festive shararas, kids outfits & hijabs with free UK delivery."

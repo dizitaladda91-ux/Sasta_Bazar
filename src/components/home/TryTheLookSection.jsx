@@ -62,12 +62,37 @@ function getPieceCropStyle(tag) {
   return undefined;
 }
 
+const CUTOUT_HANDLES = new Set([
+  'golden-beige-embriodered-peplum-flared-palazzo-set-1797412601140',
+  'mauve-embroidered-peplum-flared-palazzo-set-1797412479308',
+  'olive-green-embroidered-peplum-flared-palazzo-set-1797412377885',
+  'yellow-embroidered-peplum-flared-sharara-set-1797412192670',
+  'mauve-embroidered-peplum-flared-sharara-set-1797412115409',
+  'ivory-gold-embroidered-peplum-flared-sharara-set-1797412017212'
+]);
+
 export default function TryTheLookSection() {
   const { products: catalogProducts, loading } = useProducts({ limit: 250 });
   const { addToCart, openCart } = useCart();
 
-  // Show ONLY real dresses/outfits from the live website catalog (no external/fake looks)
+  // Show ONLY real dresses from the live website catalog that have clean transparent cutouts
   const looks = useMemo(() => {
+    const cutoutLooks = catalogProducts
+      .filter((p) => p && p.available !== false && CUTOUT_HANDLES.has(p.handle))
+      .map((p) => ({
+        id: `catalog-${p.id}`,
+        title: p.title,
+        subtitle: p.category || p.subcategory || 'Curated Ethnic Ensemble',
+        image: `/looks/cutouts/${p.handle}.png`,
+        gallery: [`/looks/cutouts/${p.handle}.png`],
+        price: Number(p.price || 0),
+        handle: p.handle,
+        product: p,
+        pieces: buildClothingPiecesForProduct(p)
+      }));
+
+    if (cutoutLooks.length > 0) return cutoutLooks;
+
     return catalogProducts
       .filter((p) => {
         if (!p || p.available === false || !p.primaryImage) return false;
@@ -79,7 +104,7 @@ export default function TryTheLookSection() {
         }
         return true;
       })
-      .slice(0, 10)
+      .slice(0, 6)
       .map((p) => ({
         id: `catalog-${p.id}`,
         title: p.title,
@@ -213,14 +238,14 @@ export default function TryTheLookSection() {
                 if (absOffset > 2) return null;
 
                 const isCenter = offset === 0;
-                const translateX = offset * (drawerOpen ? 140 : 185);
-                const translateY = absOffset * 8;
-                const translateZ = isCenter ? 60 : -absOffset * 110;
-                const rotateY = isCenter ? 0 : -offset * 15;
-                const scale = isCenter ? 1.04 : absOffset === 1 ? 0.85 : 0.7;
+                const translateX = offset * (drawerOpen ? 165 : 215);
+                const translateY = absOffset * 6;
+                const translateZ = isCenter ? 70 : -absOffset * 90;
+                const rotateY = isCenter ? 0 : -offset * 8;
+                const scale = isCenter ? 1.06 : absOffset === 1 ? 0.85 : 0.72;
                 const zIndex = 20 - absOffset * 5;
-                const opacity = isCenter ? 1 : absOffset === 1 ? 0.86 : 0.52;
-                const blurClass = isCenter ? 'blur-0' : absOffset === 1 ? 'blur-[0.5px]' : 'blur-[1.4px]';
+                const opacity = isCenter ? 1 : absOffset === 1 ? 0.94 : 0.78;
+                const blurClass = isCenter ? 'blur-0' : absOffset === 1 ? 'blur-0' : 'blur-[0.6px]';
 
                 return (
                   <button
@@ -236,15 +261,15 @@ export default function TryTheLookSection() {
                     }}
                     className={`group absolute bottom-5 flex flex-col items-center bg-transparent focus:outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${blurClass}`}
                   >
-                    <div className="relative h-[330px] w-[225px] sm:h-[420px] sm:w-[285px] lg:h-[470px] lg:w-[320px] bg-transparent">
+                    <div className="relative h-[330px] w-[200px] sm:h-[420px] sm:w-[250px] lg:h-[470px] lg:w-[280px] bg-transparent">
                       <img
                         src={look.image}
                         alt={look.title}
                         loading="lazy"
-                        className={`h-full w-full object-contain object-bottom mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.03] ${
+                        className={`h-full w-full object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.03] ${
                           isCenter
-                            ? 'drop-shadow-[0_22px_28px_rgba(35,23,4,0.22)]'
-                            : 'drop-shadow-[0_14px_18px_rgba(35,23,4,0.14)]'
+                            ? 'drop-shadow-[0_22px_28px_rgba(35,23,4,0.24)]'
+                            : 'drop-shadow-[0_14px_18px_rgba(35,23,4,0.16)]'
                         }`}
                       />
                       {/* Contact floor shadow under model feet */}
@@ -386,7 +411,7 @@ export default function TryTheLookSection() {
       </div>
 
       {/* Bottom Ambient Marquee Ticker */}
-      <div className="border-t border-[#d8c8ad]/40 bg-[#1f1a14] py-2.5 text-[#f6e4b4] overflow-hidden">
+      <div className="border-t border-[#d8c8ad]/40 bg-[#4a1828] py-2.5 text-[#fcebb6] overflow-hidden">
         <div className="flex w-max animate-look-marquee items-center gap-8 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.24em]">
           <span>&#9670; Try the Look — Live Store Ensembles</span>
           <span>&#9670; Ready to Wear — Suits, Shararas &amp; Lehengas</span>

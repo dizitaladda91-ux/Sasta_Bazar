@@ -10,10 +10,16 @@ import BestSellersCarousel from '../components/home/BestSellersCarousel';
 import ShopYourWaySection from '../components/home/ShopYourWaySection';
 import CustomerReviews from '../components/home/CustomerReviews';
 import TrustStrip from '../components/home/TrustStrip';
+import { trackPageContentView } from '../utils/analytics';
 
 export default function HomePage() {
   useEffect(() => {
     window.scrollTo(0, 0);
+    trackPageContentView({
+      contentName: 'SASTA BAZAAR Storefront Home',
+      contentCategory: 'Home',
+      contentType: 'product_group'
+    });
   }, []);
 
   const homeSchema = {

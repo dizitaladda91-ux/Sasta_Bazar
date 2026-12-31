@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Filter, X, ChevronDown, SlidersHorizontal, ArrowUpDown, LayoutGrid, Square } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
@@ -8,6 +8,7 @@ import Pagination from '../components/common/Pagination';
 import { useProducts } from '../hooks/useProducts';
 import { useProductColors } from '../hooks/useProductColors';
 import { ProductGridSkeleton } from '../components/common/LoadingStates';
+import { trackPageContentView } from '../utils/analytics';
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,6 +23,7 @@ export default function ShopPage() {
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'featured');
   const [squareCards, setSquareCards] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const lastTrackedViewRef = useRef('');
   const PAGE_SIZE = 24;
   const { products: catalogProducts, loading } = useProducts({ limit: 250 });
   const maxCatalogPrice = Math.max(
@@ -35,6 +37,19 @@ export default function ShopPage() {
     document.title = 'Shop All Products | SASTA BAZAAR - Everyday Luxury';
     window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const viewKey = `shop:${selectedCategory}`;
+    if (lastTrackedViewRef.current === viewKey) return;
+    lastTrackedViewRef.current = viewKey;
+    trackPageContentView({
+      contentName: selectedCategory === 'All' ? 'All Products' : selectedCategory,
+      contentCategory: selectedCategory,
+      contentType: 'product_group',
+      products: catalogProducts
+    });
+  }, [loading, selectedCategory, catalogProducts]);
 
   useEffect(() => {
     const cat = searchParams.get('category');

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { ArrowLeft, LayoutGrid, SlidersHorizontal, Square, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
@@ -9,6 +9,7 @@ import { useProducts } from '../hooks/useProducts';
 import { useStorefrontContent } from '../hooks/useStorefrontContent';
 import { useProductColors } from '../hooks/useProductColors';
 import { ContentSkeleton, ProductGridSkeleton } from '../components/common/LoadingStates';
+import { trackPageContentView } from '../utils/analytics';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Free Size'];
 
@@ -72,6 +73,7 @@ export default function CollectionPage() {
   const [selectedColor, setSelectedColor] = useState('All');
   const [selectedSize, setSelectedSize] = useState('All');
   const [squareCards, setSquareCards] = useState(false);
+  const lastTrackedViewRef = useRef('');
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 24;
 
@@ -162,6 +164,19 @@ export default function CollectionPage() {
     document.title = `${collectionInfo.title} | SASTA BAZAAR`;
     window.scrollTo(0, 0);
   }, [collectionInfo, slug]);
+
+  useEffect(() => {
+    if (!collectionInfo || !products.length) return;
+    const viewKey = `collection:${slug}:${collectionInfo.title}`;
+    if (lastTrackedViewRef.current === viewKey) return;
+    lastTrackedViewRef.current = viewKey;
+    trackPageContentView({
+      contentName: collectionInfo.title,
+      contentCategory: slug || collectionInfo.title,
+      contentType: 'product_group',
+      products
+    });
+  }, [collectionInfo, slug, products]);
 
   if (!collectionInfo) return collectionsLoading
     ? <div className="max-w-7xl mx-auto px-4 py-12 space-y-8"><ContentSkeleton /><ProductGridSkeleton count={8} /></div>

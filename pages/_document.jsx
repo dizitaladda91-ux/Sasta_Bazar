@@ -1,6 +1,9 @@
 import { Html, Head, Main, NextScript } from 'next/document';
 
-const gaMeasurementId = String(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
+const rawGaId = String(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
+const gaMeasurementId = rawGaId
+  ? (/^(G|GT|AW|DC)-/i.test(rawGaId) ? rawGaId : `G-${rawGaId}`)
+  : '';
 
 export default function Document() {
   return (

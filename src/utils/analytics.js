@@ -255,6 +255,52 @@ export function trackViewContent(product) {
   });
 }
 
+export function trackPageContentView({
+  contentName = 'SASTA BAZAAR',
+  contentCategory = 'Storefront',
+  contentType = 'product_group',
+  contentIds = [],
+  value = 0,
+  products = []
+} = {}) {
+  if (typeof window === 'undefined') return;
+  const resolvedIds = contentIds.length > 0
+    ? contentIds.slice(0, 20)
+    : products.slice(0, 20).map((item) => String(item.id || item.handle || '')).filter(Boolean);
+
+  fireMetaPixel('ViewContent', {
+    content_name: contentName,
+    content_category: contentCategory,
+    content_type: contentType,
+    ...(resolvedIds.length ? { content_ids: resolvedIds } : {}),
+    ...(Number(value) > 0 ? { value: Number(value) } : {}),
+    currency: CURRENCY
+  });
+
+  fireTikTokPixel('ViewContent', {
+    content_name: contentName,
+    content_type: contentType,
+    ...(resolvedIds.length ? { content_id: resolvedIds[0] } : {}),
+    ...(Number(value) > 0 ? { value: Number(value) } : {}),
+    currency: CURRENCY
+  });
+
+  if (products.length > 0) {
+    const items = products.slice(0, 10).map((p) => formatGaItem(p, 1));
+    fireGtag('view_item_list', {
+      item_list_name: contentName,
+      items
+    });
+    pushDataLayer({
+      event: 'view_item_list',
+      ecommerce: {
+        item_list_name: contentName,
+        items
+      }
+    });
+  }
+}
+
 export function trackAddToCart(product, quantity = 1, { size = null, color = null } = {}) {
   if (typeof window === 'undefined' || !product) return;
   const qty = Math.max(1, Number(quantity || 1));

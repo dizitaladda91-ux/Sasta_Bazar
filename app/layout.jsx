@@ -4,7 +4,10 @@ import { getSiteUrl } from '../lib/blog-seo';
 import { Playfair_Display } from 'next/font/google';
 
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair-display', display: 'swap' });
-const gaMeasurementId = String(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
+const rawGaId = String(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
+const gaMeasurementId = rawGaId
+  ? (/^(G|GT|AW|DC)-/i.test(rawGaId) ? rawGaId : `G-${rawGaId}`)
+  : '';
 
 export const metadata = {
   metadataBase: new URL(getSiteUrl()),

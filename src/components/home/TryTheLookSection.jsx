@@ -63,7 +63,7 @@ function getPieceCropStyle(tag) {
 }
 
 export default function TryTheLookSection() {
-  const { products: catalogProducts, loading } = useProducts({ limit: 80 });
+  const { products: catalogProducts, loading } = useProducts({ limit: 250 });
   const { addToCart, openCart } = useCart();
 
   // Show ONLY real dresses/outfits from the live website catalog (no external/fake looks)
@@ -123,7 +123,26 @@ export default function TryTheLookSection() {
   };
 
   if (!loading && !looks.length) return null;
-  if (!looks.length) return null;
+  if (loading && !looks.length) {
+    return (
+      <section
+        aria-label="Try the Look"
+        className="relative overflow-hidden bg-gradient-to-b from-[#faf8f4] via-[#f4efe6] to-[#ebe4d7] py-16 px-4 sm:px-8 lg:px-12"
+      >
+        <div className="mx-auto max-w-[1600px] space-y-6">
+          <div className="space-y-2">
+            <div className="h-3 w-44 animate-pulse rounded bg-[#e2d6c2]" />
+            <div className="h-10 w-64 animate-pulse rounded bg-[#e2d6c2]" />
+          </div>
+          <div className="mx-auto flex h-[380px] items-center justify-center gap-6">
+            <div className="h-[300px] w-[200px] animate-pulse rounded-2xl bg-[#e7dcc9]/70" />
+            <div className="h-[360px] w-[240px] animate-pulse rounded-2xl bg-[#dfd2bc]" />
+            <div className="h-[300px] w-[200px] animate-pulse rounded-2xl bg-[#e7dcc9]/70" />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

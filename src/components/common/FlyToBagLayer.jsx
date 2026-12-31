@@ -1,71 +1,48 @@
 import { useEffect, useRef } from 'react';
 
 const FALLBACK_IMG = '/product-placeholder.svg';
+const BAG_IMG = '/sasta-bazar-bag.png';
 
 function buildSastaBazaarBagNode() {
   const wrap = document.createElement('div');
   wrap.setAttribute('aria-hidden', 'true');
   wrap.style.position = 'fixed';
   wrap.style.left = '50%';
-  wrap.style.bottom = '40px';
-  wrap.style.width = '148px';
-  wrap.style.height = '184px';
-  wrap.style.marginLeft = '-74px';
+  wrap.style.bottom = '36px';
+  wrap.style.width = '164px';
+  wrap.style.height = '204px';
+  wrap.style.marginLeft = '-82px';
   wrap.style.zIndex = '120';
   wrap.style.pointerEvents = 'none';
   wrap.style.transformOrigin = 'center bottom';
+  wrap.style.filter = 'drop-shadow(0 18px 30px rgba(35, 20, 24, 0.28))';
 
-  // Back interior & handles (z-index 1 — clothes drop in front of this, behind front face)
-  const back = document.createElement('div');
-  back.style.position = 'absolute';
-  back.style.inset = '0';
-  back.style.zIndex = '1';
-  back.innerHTML = `
-    <svg viewBox="0 0 148 184" width="148" height="184" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Back Handle -->
-      <path d="M50 48 C50 18, 98 18, 98 48" stroke="#9A7220" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-      <!-- Bag Interior Shadow -->
-      <path d="M18 48 L130 48 L138 172 C138 177, 134 180, 129 180 L19 180 C14 180, 10 177, 10 172 Z" fill="#D5BE8A" stroke="#B8862B" stroke-width="1.5"/>
-      <!-- Inner Dark Mouth -->
-      <path d="M22 48 L126 48 L123 64 L25 64 Z" fill="#4A3818" opacity="0.72"/>
-    </svg>
-  `;
+  // Back top slice (handles + open mouth behind the dropping clothes, z-index 1)
+  const backImg = document.createElement('img');
+  backImg.src = BAG_IMG;
+  backImg.alt = '';
+  backImg.style.position = 'absolute';
+  backImg.style.inset = '0';
+  backImg.style.width = '100%';
+  backImg.style.height = '100%';
+  backImg.style.objectFit = 'contain';
+  backImg.style.zIndex = '1';
+  backImg.style.clipPath = 'inset(0 0 68% 0)';
 
-  // Front face of the SASTA BAZAAR shopping bag (z-index 3 — clothes pass BEHIND this!)
-  const front = document.createElement('div');
-  front.style.position = 'absolute';
-  front.style.inset = '0';
-  front.style.zIndex = '3';
-  front.innerHTML = `
-    <svg viewBox="0 0 148 184" width="148" height="184" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="sbBagGrad" x1="0" y1="48" x2="148" y2="180" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFFDF5"/>
-          <stop offset="60%" stop-color="#FFF6DA"/>
-          <stop offset="100%" stop-color="#F2E1B3"/>
-        </linearGradient>
-      </defs>
-      <!-- Front Body -->
-      <path d="M14 54 L134 54 L140 172 C140 178, 135 182, 129 182 L19 182 C13 182, 8 178, 8 172 Z" fill="url(#sbBagGrad)" stroke="#B8862B" stroke-width="2"/>
-      <!-- Top Gold Cuff -->
-      <path d="M14 54 L134 54 L135 66 L13 66 Z" fill="#B8862B" opacity="0.16"/>
-      <line x1="14" y1="66" x2="134" y2="66" stroke="#B8862B" stroke-width="1.2" opacity="0.65"/>
-      <!-- Side Gusset Shading -->
-      <path d="M126 54 L134 54 L140 172 C140 177, 136 181, 131 182 L127 182 Z" fill="#D4B26A" opacity="0.28"/>
-      <!-- Front Rope Handle -->
-      <path d="M46 56 C46 22, 102 22, 102 56" stroke="#B8862B" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <circle cx="46" cy="59" r="3.5" fill="#1B2340" stroke="#B8862B" stroke-width="1.2"/>
-      <circle cx="102" cy="59" r="3.5" fill="#1B2340" stroke="#B8862B" stroke-width="1.2"/>
-      <!-- Brand Crest & SASTA BAZAAR Wordmark -->
-      <rect x="26" y="88" width="96" height="58" rx="6" fill="#FFFFFF" fill-opacity="0.72" stroke="#B8862B" stroke-opacity="0.55" stroke-width="1"/>
-      <text x="74" y="111" text-anchor="middle" fill="#1B2340" font-family="Georgia, serif" font-size="11.5" font-weight="700" letter-spacing="1.2">SASTA</text>
-      <text x="74" y="126" text-anchor="middle" fill="#1B2340" font-family="Georgia, serif" font-size="11.5" font-weight="700" letter-spacing="1.2">BAZAAR</text>
-      <text x="74" y="138" text-anchor="middle" fill="#9A7220" font-family="sans-serif" font-size="6" font-weight="700" letter-spacing="1.8">EVERYDAY LUXURY</text>
-    </svg>
-  `;
+  // Front bag body (from the front paper rim downward, z-index 3 — clothes drop BEHIND this!)
+  const frontImg = document.createElement('img');
+  frontImg.src = BAG_IMG;
+  frontImg.alt = '';
+  frontImg.style.position = 'absolute';
+  frontImg.style.inset = '0';
+  frontImg.style.width = '100%';
+  frontImg.style.height = '100%';
+  frontImg.style.objectFit = 'contain';
+  frontImg.style.zIndex = '3';
+  frontImg.style.clipPath = 'inset(30% 0 0 0)';
 
-  wrap.appendChild(back);
-  wrap.appendChild(front);
+  wrap.appendChild(backImg);
+  wrap.appendChild(frontImg);
   return wrap;
 }
 

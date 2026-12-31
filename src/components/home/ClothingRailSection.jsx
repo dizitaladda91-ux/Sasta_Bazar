@@ -7,52 +7,36 @@ import ProgressButton from '../common/ProgressButton';
 
 const BOUTIQUE_ITEMS = [
   {
-    image: '/Gemini_Generated_Image%20(6).png',
-    matchAll: ['sb54']
+    image: '/rail-v2/rail-1-black-lehenga.png',
+    matchAll: ['black', 'lehenga']
   },
   {
-    image: '/rail/lehenga-black.jpg',
-    matchAll: ['black net lehenga']
-  },
-  {
-    image: '/rail/hijab-red.jpg',
+    image: '/rail-v2/rail-2-red-hijab.png',
     matchAll: ['red jersey hijab']
   },
   {
-    image: '/Gemini_Generated_Image%20(5).png',
-    matchAll: ['sb50']
-  },
-  {
-    image: '/Gemini_Generated_Image%20(4).png',
-    matchAll: ['sb55']
-  },
-  {
-    image: '/rail/lehenga-green.jpg',
+    image: '/rail-v2/rail-3-green-lehenga.png',
     matchAll: ['bottle green', 'lehenga']
   },
   {
-    image: '/Gemini_Generated_Image%20(3).png',
-    matchAll: ['sb52']
-  },
-  {
-    image: '/rail/hijab-blush.jpg',
+    image: '/rail-v2/rail-4-blush-hijab.png',
     matchAll: ['blush pink', 'cotton silk hijab']
   },
   {
-    image: '/Gemini_Generated_Image%20(2).png',
+    image: '/rail-v2/rail-5-gold-palazzo.png',
     matchAll: ['gold', 'palazzo']
   },
   {
-    image: '/Gemini_Generated_Image%20(7).png',
+    image: '/rail-v2/rail-6-black-palazzo.jpg',
     matchAll: ['black', 'palazzo']
   },
   {
-    image: '/Gemini_Generated_Image%20(1).png',
+    image: '/rail-v2/rail-7-black-sharara.jpg',
     matchAll: ['black', 'sharara']
   },
   {
-    image: '/Gemini_Generated_Image.png',
-    matchAll: ['pink', 'sharara']
+    image: '/rail-v2/rail-8-ivory-sharara.jpg',
+    matchAll: ['ivory', 'sharara']
   }
 ];
 
@@ -237,9 +221,9 @@ export default function ClothingRailSection() {
 
         {/* Horizontal Metallic Clothing Rail + Hanging Garments */}
         <div className="relative w-full">
-          {/* Full-width Metallic Clothing Rail Bar */}
+          {/* Full-width Metallic Clothing Rail Bar aligned with photo hanger hooks */}
           <div
-            className="pointer-events-none absolute left-0 right-0 top-[9px] h-[5px] z-10 bg-gradient-to-b from-neutral-300 via-neutral-500 to-neutral-300 shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
+            className="pointer-events-none absolute left-0 right-0 top-[22px] sm:top-[24px] h-[5px] z-10 bg-gradient-to-b from-neutral-300 via-neutral-500 to-neutral-300 shadow-[0_2px_6px_rgba(0,0,0,0.18)]"
             aria-hidden="true"
           />
 
@@ -286,15 +270,12 @@ export default function ClothingRailSection() {
                       : 'w-14 sm:w-16 md:w-20 opacity-90 hover:opacity-100 z-10 -mx-1 sm:-mx-0.5'
                   }`}
                 >
-                  {/* Wooden Hanger attached to the rail */}
-                  <WoodenHanger isActive={isActive} />
-
-                  {/* Frameless Hanging Dress (tucked onto wooden hanger) */}
+                  {/* Frameless Hanging Dress (photo includes built-in wooden hanger & hook on the rail) */}
                   <div
                     className={`relative z-20 block w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive
-                        ? '-mt-16 sm:-mt-20 h-72 sm:h-80 md:h-[22rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
-                        : '-mt-14 sm:-mt-16 h-64 sm:h-72 md:h-[19rem] drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
+                        ? 'h-80 sm:h-96 md:h-[26rem] drop-shadow-[0_18px_24px_rgba(0,0,0,0.18)]'
+                        : 'h-72 sm:h-80 md:h-[22rem] drop-shadow-[0_10px_14px_rgba(0,0,0,0.14)] brightness-95'
                     }`}
                   >
                     <Link

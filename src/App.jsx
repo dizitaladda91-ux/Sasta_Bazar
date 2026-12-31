@@ -11,6 +11,7 @@ import Footer from './components/layout/Footer';
 import CartDrawer from './components/layout/CartDrawer';
 import WishlistDrawer from './components/layout/WishlistDrawer';
 import SubscribePopup from './components/common/SubscribePopup';
+import FlyToBagLayer from './components/common/FlyToBagLayer';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -114,6 +115,7 @@ function MainLayout() {
       <CartDrawer />
       <WishlistDrawer pathname={pathname} />
       <SubscribePopup pathname={pathname} />
+      <FlyToBagLayer />
       <ToastAlert />
     </div>
   );

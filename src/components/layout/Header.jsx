@@ -22,6 +22,7 @@ export default function Header() {
   const [menuAnchorX, setMenuAnchorX] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [bagPopped, setBagPopped] = useState(false);
   const collectionMenuRef = useRef(null);
   const menuTriggerRefs = useRef({});
   const accountMenuRef = useRef(null);
@@ -82,6 +83,20 @@ export default function Header() {
   };
 
   useEffect(() => () => cancelCloseTimer(), []);
+
+  useEffect(() => {
+    let popTimer;
+    const handleBagLanded = () => {
+      setBagPopped(true);
+      window.clearTimeout(popTimer);
+      popTimer = window.setTimeout(() => setBagPopped(false), 420);
+    };
+    window.addEventListener('sb:fly-to-bag-landed', handleBagLanded);
+    return () => {
+      window.removeEventListener('sb:fly-to-bag-landed', handleBagLanded);
+      window.clearTimeout(popTimer);
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 12);
@@ -476,12 +491,19 @@ export default function Header() {
             )}
             <button
               type="button"
+              data-cart-bag-target="true"
               onClick={openCart}
-              className="relative rounded-full p-2 text-sasta-heading transition-colors hover:bg-black/5"
+              className={`relative rounded-full p-2 text-sasta-heading transition-all duration-300 hover:bg-black/5 ${
+                bagPopped ? 'scale-125 bg-[#F6ECD9] ring-2 ring-[#B8862B]/60' : ''
+              }`}
               aria-label={`Shopping bag${totalCount ? `, ${totalCount} items` : ''}`}
             >
               <ShoppingBag className="h-[19px] w-[19px]" />
-              <span className="absolute -right-0.5 -top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#a4ed00] px-1 text-[9px] font-bold text-black">
+              <span
+                className={`absolute -right-0.5 -top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#a4ed00] px-1 text-[9px] font-bold text-black transition-transform duration-300 ${
+                  bagPopped ? 'scale-125' : ''
+                }`}
+              >
                 {totalCount}
               </span>
             </button>

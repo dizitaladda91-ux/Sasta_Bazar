@@ -90,6 +90,15 @@ export function CartProvider({ children }) {
     const defaultSize = selectedSize || product.sizes?.[0] || null;
     const defaultColor = selectedColor || product.colors?.[0] || null;
     trackAddToCart(product, quantity, { size: defaultSize, color: defaultColor });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('sb:fly-to-bag', {
+          detail: {
+            image: product.primaryImage || product.images?.[0] || '/product-placeholder.svg'
+          }
+        })
+      );
+    }
     const itemKey = `${product.id}_${defaultSize}_${defaultColor || ''}`;
     const selectedVariant = product.variants?.find((variant) =>
       (!defaultSize || variant.size === defaultSize) && (!defaultColor || variant.color === defaultColor)

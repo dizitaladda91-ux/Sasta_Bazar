@@ -17,17 +17,20 @@ const FEATURED_LOOKS = [
       {
         label: 'Neck-Embroidered Paisley Kurta',
         meta: 'Soft Cotton-Silk Blend • Straight Cut',
-        tag: 'Topwear'
+        tag: 'Topwear',
+        image: '/looks/pieces/grey-kurta.jpg'
       },
       {
         label: 'Woven Striped Straight Palazzo',
         meta: 'Comfort Elasticated Waist • Breathable',
-        tag: 'Bottomwear'
+        tag: 'Bottomwear',
+        image: '/looks/pieces/grey-palazzo.jpg'
       },
       {
         label: 'Blush-Border Printed Dupatta',
         meta: 'Full-Length 2.25m Drape with Tassels',
-        tag: 'Dupatta'
+        tag: 'Dupatta',
+        image: '/looks/pieces/grey-dupatta.jpg'
       }
     ]
   },
@@ -42,17 +45,20 @@ const FEATURED_LOOKS = [
       {
         label: 'V-Neck Paisley Embroidered Kurta',
         meta: 'Artisanal Zari Neckline • 3/4 Sleeves',
-        tag: 'Topwear'
+        tag: 'Topwear',
+        image: '/looks/pieces/pink-kurta.jpg'
       },
       {
         label: 'Striped Geometric Wide-Leg Trouser',
         meta: 'Tailored Fall • All-Day Comfort',
-        tag: 'Bottomwear'
+        tag: 'Bottomwear',
+        image: '/looks/pieces/pink-palazzo.jpg'
       },
       {
         label: 'Teal-Trimmed Flowing Paisley Dupatta',
         meta: 'Lightweight Printed Silk-Cotton',
-        tag: 'Dupatta'
+        tag: 'Dupatta',
+        image: '/looks/pieces/pink-dupatta.jpg'
       }
     ]
   },
@@ -231,6 +237,13 @@ function buildClothingPiecesForProduct(product) {
   ];
 }
 
+function getPieceCropClass(tag) {
+  if (tag === 'Topwear') return 'scale-[2.35] object-[50%_28%]';
+  if (tag === 'Bottomwear') return 'scale-[2.7] object-[50%_82%]';
+  if (tag === 'Dupatta') return 'scale-[2.6] object-[22%_56%]';
+  return 'object-center';
+}
+
 export default function TryTheLookSection() {
   const { products: catalogProducts } = useProducts({ limit: 80 });
   const { addToCart, openCart } = useCart();
@@ -238,6 +251,9 @@ export default function TryTheLookSection() {
   const looks = useMemo(() => {
     const matchedFeatured = FEATURED_LOOKS.map((look) => {
       const matched = catalogProducts.find((p) => {
+        if (p?.available === false || Number(p?.price || 0) < 15) return false;
+        const cat = String(p?.category || '').toLowerCase();
+        if (cat.includes('hijab') || cat.includes('scarf')) return false;
         const hay = `${p.title || ''} ${p.category || ''} ${p.color || ''}`.toLowerCase();
         return look.matchTerms.some((term) => hay.includes(term));
       });
@@ -473,9 +489,9 @@ export default function TryTheLookSection() {
                   <li key={`${activeLook.id}-${pieceIdx}`} className="flex items-center gap-3 py-3">
                     <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg border border-sasta-border bg-[#faf6ee]">
                       <img
-                        src={activeLook.image}
+                        src={piece.image || activeLook.image}
                         alt={piece.label}
-                        className="h-full w-full object-cover object-center"
+                        className={`h-full w-full object-cover ${piece.image ? 'object-center' : getPieceCropClass(piece.tag)}`}
                       />
                     </div>
                     <div className="min-w-0 flex-1">

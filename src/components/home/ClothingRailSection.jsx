@@ -27,15 +27,15 @@ const BOUTIQUE_ITEMS = [
     matchAll: ['gold', 'palazzo']
   },
   {
-    image: '/rail-v2/rail-6-black-palazzo.jpg',
+    image: '/rail-v2/rail-6-black-palazzo.png',
     matchAll: ['black', 'palazzo']
   },
   {
-    image: '/rail-v2/rail-7-black-sharara.jpg',
+    image: '/rail-v2/rail-7-black-sharara.png',
     matchAll: ['black', 'sharara']
   },
   {
-    image: '/rail-v2/rail-8-ivory-sharara.jpg',
+    image: '/rail-v2/rail-8-ivory-sharara.png',
     matchAll: ['ivory', 'sharara']
   }
 ];
@@ -249,7 +249,6 @@ export default function ClothingRailSection() {
               const imgSrc = product.railImage || product.primaryImage || product.images?.[0];
               const tag = getHangTag(product);
               const isAdded = addedProductId === product.id;
-              const tiltAngle = isActive ? '0deg' : '62deg';
 
               return (
                 <div
@@ -261,13 +260,12 @@ export default function ClothingRailSection() {
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
                   style={{
-                    transform: `rotateY(${tiltAngle}) scale(${isActive ? 1 : 0.94})`,
-                    transformStyle: 'preserve-3d'
+                    transform: `scale(${isActive ? 1.03 : 0.92})`
                   }}
                   className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
-                      ? 'w-56 sm:w-64 md:w-72 z-30 mx-4 sm:mx-6'
-                      : 'w-14 sm:w-16 md:w-20 opacity-90 hover:opacity-100 z-10 -mx-1 sm:-mx-0.5'
+                      ? 'w-56 sm:w-64 md:w-72 z-30 mx-2 sm:mx-4'
+                      : 'w-36 sm:w-44 md:w-48 opacity-95 hover:opacity-100 z-10 mx-0.5 sm:mx-1'
                   }`}
                 >
                   {/* Frameless Hanging Dress (photo includes built-in wooden hanger & hook on the rail) */}

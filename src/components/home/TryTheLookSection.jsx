@@ -62,60 +62,73 @@ function getPieceCropStyle(tag) {
   return undefined;
 }
 
-const CUTOUT_HANDLES = new Set([
-  'golden-beige-embriodered-peplum-flared-palazzo-set-1797412601140',
-  'mauve-embroidered-peplum-flared-palazzo-set-1797412479308',
-  'olive-green-embroidered-peplum-flared-palazzo-set-1797412377885',
-  'yellow-embroidered-peplum-flared-sharara-set-1797412192670',
-  'mauve-embroidered-peplum-flared-sharara-set-1797412115409',
-  'ivory-gold-embroidered-peplum-flared-sharara-set-1797412017212'
-]);
+const TRY_LOOK_ITEMS = [
+  {
+    id: 'look-yellow-sharara',
+    image: '/looks/v2/look-1-yellow.png',
+    matchHandle: 'yellow-embroidered-peplum-flared-sharara-set-1797412192670',
+    matchAll: ['yellow', 'sharara']
+  },
+  {
+    id: 'look-mauve-palazzo',
+    image: '/looks/v2/look-2-mauve-palazzo.png',
+    matchHandle: 'mauve-embroidered-peplum-flared-palazzo-set-1797412479308',
+    matchAll: ['mauve', 'palazzo']
+  },
+  {
+    id: 'look-wine-suit',
+    image: '/looks/v2/look-3-wine-suit.png',
+    matchHandle: null,
+    matchAll: ['wine', 'suit']
+  },
+  {
+    id: 'look-lavender-sharara',
+    image: '/looks/v2/look-4-lavender-sharara.png',
+    matchHandle: 'zareen-lavendar-embroidered-sharara-suit-set-1797409102524',
+    matchAll: ['lavendar', 'sharara']
+  },
+  {
+    id: 'look-black-lehenga',
+    image: '/looks/v2/look-5-black-lehenga.png',
+    matchHandle: null,
+    matchAll: ['black', 'lehenga']
+  },
+  {
+    id: 'look-navy-lehenga',
+    image: '/looks/v2/look-6-navy-lehenga.png',
+    matchHandle: null,
+    matchAll: ['blue', 'lehenga']
+  }
+];
 
 export default function TryTheLookSection() {
   const { products: catalogProducts, loading } = useProducts({ limit: 250 });
   const { addToCart, openCart } = useCart();
 
-  // Show ONLY real dresses from the live website catalog that have clean transparent cutouts
+  // Match each of the 6 clean PNG cutouts strictly to its live website catalog product
   const looks = useMemo(() => {
-    const cutoutLooks = catalogProducts
-      .filter((p) => p && p.available !== false && CUTOUT_HANDLES.has(p.handle))
-      .map((p) => ({
-        id: `catalog-${p.id}`,
-        title: p.title,
-        subtitle: p.category || p.subcategory || 'Curated Ethnic Ensemble',
-        image: `/looks/cutouts/${p.handle}.png`,
-        gallery: [`/looks/cutouts/${p.handle}.png`],
-        price: Number(p.price || 0),
-        handle: p.handle,
-        product: p,
-        pieces: buildClothingPiecesForProduct(p)
-      }));
+    return TRY_LOOK_ITEMS.map((item) => {
+      const matched =
+        (item.matchHandle && catalogProducts.find((p) => p?.handle === item.matchHandle)) ||
+        catalogProducts.find((p) => {
+          if (!p || p.available === false) return false;
+          const hay = `${p.title || ''} ${p.handle || ''} ${p.category || ''}`.toLowerCase();
+          return item.matchAll.every((kw) => hay.includes(kw));
+        });
 
-    if (cutoutLooks.length > 0) return cutoutLooks;
-
-    return catalogProducts
-      .filter((p) => {
-        if (!p || p.available === false || !p.primaryImage) return false;
-        if (Number(p.price || 0) < 10) return false;
-        const cat = String(p.category || p.subcategory || '').toLowerCase();
-        const title = String(p.title || '').toLowerCase();
-        if (cat.includes('hijab') || cat.includes('scarf') || cat.includes('shifon') || cat.includes('double stitched') || title.includes('hijab')) {
-          return false;
-        }
-        return true;
-      })
-      .slice(0, 6)
-      .map((p) => ({
-        id: `catalog-${p.id}`,
-        title: p.title,
-        subtitle: p.category || p.subcategory || 'Curated Ethnic Ensemble',
-        image: p.primaryImage,
-        gallery: Array.isArray(p.images) ? p.images : [p.primaryImage],
-        price: Number(p.price || 0),
-        handle: p.handle,
-        product: p,
-        pieces: buildClothingPiecesForProduct(p)
-      }));
+      if (!matched) return null;
+      return {
+        id: `catalog-${matched.id}`,
+        title: matched.title,
+        subtitle: matched.category || matched.subcategory || 'Curated Ethnic Ensemble',
+        image: item.image,
+        gallery: [item.image],
+        price: Number(matched.price || 0),
+        handle: matched.handle,
+        product: matched,
+        pieces: buildClothingPiecesForProduct(matched)
+      };
+    }).filter(Boolean);
   }, [catalogProducts]);
 
   const [centerIndex, setCenterIndex] = useState(0);

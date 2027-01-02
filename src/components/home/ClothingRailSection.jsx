@@ -260,7 +260,7 @@ export default function ClothingRailSection() {
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
                   style={{
-                    transform: `scale(${isActive ? 1.03 : 0.92})`
+                    transform: `scale(${isActive ? 1 : 0.9})`
                   }}
                   className={`relative shrink-0 flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
@@ -294,11 +294,10 @@ export default function ClothingRailSection() {
                         <img
                           src={imgSrc}
                           alt={product.title}
-                          loading="lazy"
+                          decoding="async"
                           draggable={false}
-                          className={`h-full w-auto max-w-none object-contain object-top mix-blend-multiply transition-transform duration-700 ${
-                            isActive ? 'scale-105' : 'scale-100'
-                          }`}
+                          style={{ imageRendering: '-webkit-optimize-contrast' }}
+                          className="h-full w-auto max-w-none object-contain object-top transition-transform duration-500"
                         />
                       </div>
 

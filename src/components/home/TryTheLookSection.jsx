@@ -231,11 +231,8 @@ export default function TryTheLookSection() {
               <ChevronRight className="h-5 w-5" />
             </button>
 
-            {/* 3D No-Background Coverflow Stage */}
-            <div
-              style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
-              className="relative mx-auto flex h-[380px] sm:h-[460px] lg:h-[500px] items-end justify-center overflow-hidden"
-            >
+            {/* High-Resolution No-Background Coverflow Stage (2D GPU-sharp without 3D texture blur) */}
+            <div className="relative mx-auto flex h-[380px] sm:h-[460px] lg:h-[500px] items-end justify-center overflow-hidden">
               {/* Subtle studio floor shadow */}
               <div
                 aria-hidden="true"
@@ -252,13 +249,10 @@ export default function TryTheLookSection() {
 
                 const isCenter = offset === 0;
                 const translateX = offset * (drawerOpen ? 160 : 210);
-                const translateY = absOffset * 4;
-                const translateZ = isCenter ? 40 : -absOffset * 90;
-                const rotateY = isCenter ? 0 : -offset * 6;
-                const scale = isCenter ? 0.94 : absOffset === 1 ? 0.78 : 0.65;
+                const translateY = absOffset * 8;
+                const scale = isCenter ? 1 : absOffset === 1 ? 0.84 : 0.7;
                 const zIndex = 20 - absOffset * 5;
-                const opacity = isCenter ? 1 : absOffset === 1 ? 0.94 : 0.78;
-                const blurClass = isCenter ? 'blur-0' : absOffset === 1 ? 'blur-0' : 'blur-[0.5px]';
+                const opacity = isCenter ? 1 : absOffset === 1 ? 0.94 : 0.8;
 
                 return (
                   <button
@@ -268,20 +262,21 @@ export default function TryTheLookSection() {
                     aria-pressed={drawerOpen && isCenter}
                     aria-label={`Inspect ${look.title}`}
                     style={{
-                      transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                      transform: `translate3d(${translateX}px, ${translateY}px, 0) scale(${scale})`,
                       zIndex,
                       opacity
                     }}
-                    className={`group absolute bottom-10 flex flex-col items-center bg-transparent focus:outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${blurClass}`}
+                    className="group absolute bottom-10 flex flex-col items-center bg-transparent focus:outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   >
-                    <div className="relative h-[300px] w-[185px] sm:h-[380px] sm:w-[230px] lg:h-[420px] lg:w-[255px] bg-transparent">
+                    <div className="relative h-[300px] w-[195px] sm:h-[380px] sm:w-[240px] lg:h-[420px] lg:w-[265px] bg-transparent">
                       <img
                         src={look.image}
                         alt={look.title}
-                        loading="lazy"
-                        className={`h-full w-full object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.03] ${
+                        decoding="async"
+                        style={{ imageRendering: '-webkit-optimize-contrast' }}
+                        className={`h-full w-full object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.02] ${
                           isCenter
-                            ? 'drop-shadow-[0_18px_24px_rgba(35,23,4,0.2)]'
+                            ? 'drop-shadow-[0_18px_24px_rgba(35,23,4,0.22)]'
                             : 'drop-shadow-[0_12px_16px_rgba(35,23,4,0.14)]'
                         }`}
                       />
